@@ -647,8 +647,12 @@ testAsync("§Undo: spec-driven enable/disable, reason, two-tap confirm sends und
   const undo = () => host.findAll((n) => n._classes.has("v2-undo"))[0];
   const reason = host.findAll((n) => n._classes.has("v2-undo-reason"))[0];
   assert.equal(undo().disabled, true, "disabled when can_undo is false");
-  assert.ok(reason.textContent.includes("no year to undo"),
-            "server reason shown");
+  assert.equal(reason.textContent, "",
+               "no visible reason text when undo is unavailable (M5 polish)");
+  assert.ok(undo().title.includes("no year to undo"),
+            "server reason moves to the tooltip");
+  assert.ok((undo().getAttribute("aria-label") || "").includes(
+    "no year to undo"), "server reason mirrored in aria-label");
   undo().click();
   assert.equal(calls.length, 0, "disabled button never sends");
 

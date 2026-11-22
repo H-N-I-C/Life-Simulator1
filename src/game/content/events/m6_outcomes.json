@@ -1,0 +1,725 @@
+{
+ "schema_version": 3,
+ "_comment": "M6 completion outcomes (Kimi C). One prj_out_{catalogue_id} event per project; the project_done leaf (catalogue_id + unserved) serves each exactly once per life via m6_outcomes_phase (env['m6_outcomes_served']). Free options only; rewards in the frozen v3 vocab; M3c context rules.",
+ "events": [
+  {
+   "id": "prj_out_learn_violin",
+   "title": "The First Real Tune",
+   "text": "The violin project is complete — my fingers finally obey, and the tunes hold together start to finish.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "learn_violin",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play",
+     "label": "Play something for real",
+     "effects": {
+      "stats": {
+       "happiness": 5
+      }
+     },
+     "outcome_text": "I played a whole tune on the violin without a single apology. The room went quiet in the good way."
+    },
+    {
+     "id": "busk",
+     "label": "Try a little busking",
+     "effects": {
+      "money": 90,
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I busked with my violin on a shopping street and made $90 in small change and one enormous compliment."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_learn_guitar",
+   "title": "Campfire Certified",
+   "text": "The guitar project is done: chords ring clean, changes are smooth, and my hands remember everything.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "learn_guitar",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play",
+     "label": "Play for friends",
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I played guitar at a gathering and everyone sang along off-key, which is the correct way to sing."
+    },
+    {
+     "id": "write",
+     "label": "Write your own song",
+     "effects": {
+      "stats": {
+       "happiness": 3,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I finished the guitar project by writing one small song. It is not good, but it is mine, which is better."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_learn_piano",
+   "title": "Both Hands at Last",
+   "text": "The piano project is complete — both hands, real pieces, the works.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "learn_piano",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "recital",
+     "label": "Play a small recital",
+     "effects": {
+      "stats": {
+       "happiness": 5
+      }
+     },
+     "outcome_text": "I played a short piano recital for people I love. My hands shook on the first page and then remembered their job."
+    },
+    {
+     "id": "teach",
+     "label": "Teach a beginner",
+     "effects": {
+      "money": 60,
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I taught a neighbour's kid their first piano scale for $60 and a drawing of a dinosaur."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_write_novel",
+   "title": "The Manuscript",
+   "text": "The novel is finished — an actual stack of chapters with an ending and everything.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "write_novel",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "submit",
+     "label": "Send it to publishers",
+     "effects": {
+      "stats": {
+       "happiness": 3,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I submitted my finished novel to publishers. The first rejection letter was oddly thrilling — proof it is real."
+    },
+    {
+     "id": "print",
+     "label": "Print one copy for the shelf",
+     "effects": {
+      "money": -40,
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I spent $40 printing one copy of my novel. It sits on the shelf looking down at me, deservedly."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_write_memoir",
+   "title": "A Life on Paper",
+   "text": "The memoir is done — my own years, in order, with the embarrassing parts left in on purpose.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "write_memoir",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "share",
+     "label": "Share it with family",
+     "effects": {
+      "stats": {
+       "happiness": 5
+      }
+     },
+     "outcome_text": "My family read the finished memoir and argued happily about which chapter was best. It was the family chapter."
+    },
+    {
+     "id": "archive",
+     "label": "Put it in a drawer for later",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I shelved the finished memoir for a future reader. It keeps better than most things I have made."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_write_poems",
+   "title": "The Little Collection",
+   "text": "The poetry project is complete — a small stack of poems that mostly say what I meant.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "write_poems",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "read",
+     "label": "Read them aloud somewhere",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I read my poems aloud at an open mic and discovered my voice only shakes for the first line."
+    },
+    {
+     "id": "gift",
+     "label": "Gift the collection to a friend",
+     "effects": {
+      "stats": {
+       "happiness": 3,
+       "relationship": 2
+      }
+     },
+     "outcome_text": "I bound my poems and gave them to my oldest friend, who pretended not to cry and failed."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_train_marathon",
+   "title": "Race Morning",
+   "text": "The marathon training is done. All that remains is the start line and several thousand metres of proof.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "train_marathon",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "run",
+     "label": "Run the race",
+     "effects": {
+      "stats": {
+       "health": 3,
+       "happiness": 5
+      }
+     },
+     "outcome_text": "I finished the marathon upright, slower than planned and happier than planned. The medal is mostly a receipt for stubbornness."
+    },
+    {
+     "id": "crew",
+     "label": "Volunteer instead this year",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I handed water to other runners on race day and called it research for next year's attempt."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_train_swim_goal",
+   "title": "Across and Back",
+   "text": "The long swim training is complete — the distance that once looked impossible is now just a Saturday.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "train_swim_goal",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "swim",
+     "label": "Do the swim",
+     "effects": {
+      "stats": {
+       "health": 3,
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I swam the full distance I trained for, climbed out on wobbling legs, and laughed at nothing."
+    },
+    {
+     "id": "race",
+     "label": "Enter a local swim race",
+     "effects": {
+      "money": 30,
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I entered a local swim race and won $30, mostly by not being the person who zigzagged."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_train_strength",
+   "title": "Heavier Than Last Year",
+   "text": "The strength project is done — the weights that used to own me now move when asked.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "train_strength",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "test",
+     "label": "Test your maxes",
+     "effects": {
+      "stats": {
+       "health": 2,
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I tested my lifts and beat every number from a year ago. The barbell remains unimpressed, but I know."
+    },
+    {
+     "id": "help",
+     "label": "Help a friend start training",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I coached a friend through their first session and remembered being the person who could not find the lightest dumbbell."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_craft_woodwork",
+   "title": "The First Proper Piece",
+   "text": "The woodwork project is complete — joints fit, surfaces lie flat, and the bench has learned my habits.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "craft_woodwork",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "gift",
+     "label": "Make a gift",
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I made a wooden gift with my own hands and joints. It wobbles by a millimetre, lovingly."
+    },
+    {
+     "id": "sell",
+     "label": "Sell a small piece",
+     "effects": {
+      "money": 140,
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I sold a small wooden piece I made for $140. Someone paid money for my sawdust and patience, which still surprises me."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_craft_quilt",
+   "title": "The Last Stitch",
+   "text": "The family quilt is finished — years of scraps and patience, sewn into one warm record.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "craft_quilt",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "gift",
+     "label": "Give it to the family",
+     "effects": {
+      "stats": {
+       "happiness": 5
+      }
+     },
+     "outcome_text": "I gave the finished quilt to the family and watched everyone find their favourite square."
+    },
+    {
+     "id": "keep",
+     "label": "Keep it on your own bed",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I kept the quilt for my own bed. Every square is a year I almost did not finish it."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_craft_pottery",
+   "title": "Centre Found",
+   "text": "The pottery project is done — the wheel and I have reached an understanding.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "craft_pottery",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "keep",
+     "label": "Keep your best piece",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I kept my best pot from the pottery project. It is slightly lopsided and entirely correct."
+    },
+    {
+     "id": "sell",
+     "label": "Sell a small batch",
+     "effects": {
+      "money": 110,
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I sold a small batch of pots at a market stall for $110. Three of them were bought by people I know, which counts double."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_language_french",
+   "title": "Enfin",
+   "text": "The French project is complete — I can follow a film, argue about bread, and dream in it occasionally.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "language_french",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "travel",
+     "label": "Plan a trip to use it",
+     "effects": {
+      "stats": {
+       "happiness": 4,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I ordered an entire meal in French and only gestured at the menu once, which my waiter kindly ignored."
+    },
+    {
+     "id": "read",
+     "label": "Read a book in French",
+     "effects": {
+      "stats": {
+       "smarts": 3
+      }
+     },
+     "outcome_text": "I read a whole novel in French, dictionary in hand, and finished it feeling slightly bilingual."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_language_spanish",
+   "title": "Por Fin",
+   "text": "The Spanish project is done — the radio makes sense now, and so do the fast-talking relatives.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "language_spanish",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "talk",
+     "label": "Hold a real conversation",
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I held an entire conversation in Spanish and only built one accidental nonsense word, which was forgiven."
+    },
+    {
+     "id": "cook",
+     "label": "Master a recipe in Spanish",
+     "effects": {
+      "stats": {
+       "health": 1,
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I cooked a recipe from a Spanish cookbook and only mistranslated one ingredient, to general approval."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "prj_out_language_sign",
+   "title": "Hands That Speak",
+   "text": "The sign language project is complete — my hands can say whole sentences now.",
+   "conditions": {
+    "min_age": 0,
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "language_sign",
+      "unserved": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "volunteer",
+     "label": "Volunteer where it is used",
+     "effects": {
+      "stats": {
+       "happiness": 5
+      }
+     },
+     "outcome_text": "I volunteered at an event where my signing finally pulled its weight. A whole conversation, hands only."
+    },
+    {
+     "id": "teach",
+     "label": "Teach a friend the basics",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I taught a friend their first signs and we now gossip silently across rooms, which feels like a superpower."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

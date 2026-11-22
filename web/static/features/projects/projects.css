@@ -1,0 +1,281 @@
+/* v2 Projects module styles (Kimi B, M6). Namespace: v2pr-*. Consumes the
+ * frozen §Tokens (theme.css loads after module stylesheets); fallback
+ * defaults keep a bare test host working. No !important on tokens. */
+
+.v2pr-scope {
+  --v2pr-fallback-accent: #2a63e6;
+  --v2pr-fallback-ink: #16203a;
+  --v2pr-fallback-muted: #6b7690;
+  --v2pr-fallback-card: #ffffff;
+  --v2pr-fallback-track: #e7ebf3;
+  --v2pr-fallback-good: #15803d;
+  --v2pr-fallback-bad: #b3261e;
+  --v2pr-fallback-warn: #b45309;
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-gap, 10px);
+  color: var(--v2-ink, var(--v2pr-fallback-ink));
+  margin-bottom: 12px;
+}
+
+.v2pr-empty, .v2pr-note {
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+  font-size: .9rem;
+}
+
+.v2pr-card {
+  background: var(--v2-card, var(--v2pr-fallback-card));
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 10px 12px;
+}
+.v2pr-title { margin: 0 0 6px; font-size: 1rem; }
+
+/* ---- commitment bar -------------------------------------------------- */
+.v2pr-commit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.v2pr-commit-label {
+  font-size: .85rem;
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+  font-weight: 700;
+}
+.v2pr-commit-value { font-weight: 900; white-space: nowrap; }
+.v2pr-overcommit .v2pr-commit-value { color: var(--v2pr-fallback-bad); }
+.v2pr-overcommit {
+  border: 2px solid var(--v2pr-fallback-warn);
+}
+.v2pr-overcommit-tag {
+  margin-left: 8px;
+  font-size: .72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(179, 38, 30, .12);
+  color: var(--v2-bad, var(--v2pr-fallback-bad));
+}
+
+.v2pr-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--v2-bar-track, var(--v2pr-fallback-track));
+  overflow: hidden;
+}
+.v2pr-bar-fill { height: 100%; background: var(--v2-bar-good, var(--v2pr-fallback-good)); }
+.v2pr-bar-fill.v2pr-bar-mid { background: var(--v2pr-fallback-warn); }
+.v2pr-bar-fill.v2pr-bar-low { background: var(--v2-bad, var(--v2pr-fallback-bad)); }
+/* progress bars: one neutral accent colour at every pct */
+.v2pr-bar-fill.v2pr-bar-progress {
+  background: var(--v2-accent, var(--v2pr-fallback-accent));
+}
+
+/* ---- project rows ----------------------------------------------------- */
+.v2pr-row { padding: 6px 0; border-top: 1px solid var(--v2pr-fallback-track); }
+.v2pr-row:first-of-type { border-top: 0; }
+.v2pr-row-body { min-width: 0; }
+.v2pr-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.v2pr-label { font-weight: 700; }
+
+.v2pr-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.v2pr-meter .v2pr-bar { flex: 1; }
+.v2pr-pct {
+  font-size: .8rem;
+  font-weight: 800;
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+  min-width: 36px;
+  text-align: right;
+}
+
+.v2pr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.v2pr-tag {
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--v2pr-fallback-track);
+}
+.v2pr-tag-active { background: rgba(42, 99, 230, .12); color: var(--v2-accent, var(--v2pr-fallback-accent)); }
+.v2pr-tag-completed { background: rgba(21, 128, 61, .14); color: var(--v2-bar-good, var(--v2pr-fallback-good)); }
+.v2pr-tag-abandoned { background: rgba(107, 118, 144, .16); color: var(--v2-muted, var(--v2pr-fallback-muted)); }
+
+.v2pr-minis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.v2pr-mini {
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--v2pr-fallback-track);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.v2pr-mini[disabled] { opacity: .6; cursor: not-allowed; }
+
+/* ---- remembered consequences ------------------------------------------ */
+.v2pr-remembered { border: 1px dashed var(--v2pr-fallback-track); }
+.v2pr-csn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--v2pr-fallback-track);
+}
+.v2pr-csn:first-of-type { border-top: 0; }
+.v2pr-csn-label { min-width: 0; }
+.v2pr-csn-chip {
+  flex: 0 0 auto;
+  font-size: .72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(180, 83, 9, .12);
+  color: var(--v2pr-fallback-warn);
+  white-space: nowrap;
+}
+
+/* ---- collapsed catalogue toggle (M7 review) ---------------------------- */
+.v2pr-start-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.v2pr-start-toggle-label {
+  font-weight: 800;
+  font-size: 1rem;
+}
+.v2pr-start-chev {
+  margin-left: auto;
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+  font-size: .8rem;
+}
+.v2pr-start-toggle + .v2pr-tiles { margin-top: 8px; }
+
+/* ---- start tiles + confirm -------------------------------------------- */
+.v2pr-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.v2pr-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  border: 1px solid var(--v2pr-fallback-track);
+  border-radius: 12px;
+  background: var(--v2-card, var(--v2pr-fallback-card));
+  padding: 9px 11px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.v2pr-tile:active { transform: scale(.98); }
+.v2pr-tile-label { font-weight: 700; }
+.v2pr-tile-cost {
+  font-size: .78rem;
+  font-weight: 800;
+  color: var(--v2-bad, var(--v2pr-fallback-bad));
+}
+.v2pr-reason {
+  font-size: .74rem;
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+}
+.v2pr-tile[disabled] { opacity: .65; cursor: not-allowed; }
+.v2pr-tile-on { border-color: var(--v2-accent, var(--v2pr-fallback-accent)); }
+
+.v2pr-confirm {
+  margin-top: 10px;
+  border: 1px solid var(--v2-accent, var(--v2pr-fallback-accent));
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.v2pr-confirm-title { font-weight: 800; }
+.v2pr-budget-line {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+}
+.v2pr-input { display: flex; flex-direction: column; gap: 3px; }
+.v2pr-input-label { font-size: .8rem; font-weight: 700; }
+.v2pr-input select, .v2pr-input input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--v2pr-fallback-track);
+  border-radius: 8px;
+}
+.v2pr-trade {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .85rem;
+  font-weight: 700;
+  color: var(--v2pr-fallback-warn);
+}
+.v2pr-error {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--v2-bad, var(--v2pr-fallback-bad));
+}
+.v2pr-confirm-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.v2pr-confirm-go {
+  font: inherit;
+  font-weight: 800;
+  color: #fff;
+  background: var(--v2-accent, var(--v2pr-fallback-accent));
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.v2pr-cancel {
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--v2pr-fallback-track);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  color: var(--v2-muted, var(--v2pr-fallback-muted));
+}

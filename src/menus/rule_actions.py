@@ -572,22 +572,30 @@ def yearly_education_phase(player, turn_id, rng):
 
 
 def debt_service_phase(player, turn_id, rng):
-    """debt_service phase: legacy student-loan repayment (player.py
-    random_events). Cash moves via money_entries (A posts); the liability
-    balance itself is model state and is reduced here exactly once."""
+    """debt_service phase: income-contingent student-loan repayment
+    (A's frozen rule, src/game/features/education/repayment.py —
+    BACKLOG: the legacy flat repayment posted with no income and drove
+    unemployed graduates below zero). Cash moves via money_entries
+    (A posts); the liability balance itself is model state and is
+    reduced here exactly once. Below the income threshold there is NO
+    payment; the debt remains and accrues the configured interest."""
     money = []
     events = []
     if player.student_loan > 0:
-        amount = min(rng.randint(1000, 3000) for _ in range(3))
-        amount = min(amount, player.student_loan)
-        money.append(_money("debt_service", "student_loan", "repay", player,
-                            "loan_repay", -amount,
-                            "Student loan repayment"))
-        player.student_loan -= amount
-        if player.student_loan == 0:
-            events.append(_event(
-                "finances", "You've fully paid off your student loan",
-                player))
+        from src.game.features.education import repayment as \
+            _student_repayment
+        amount = _student_repayment.income_contingent_repayment(player)
+        if amount > 0:
+            money.append(_money("debt_service", "student_loan", "repay",
+                                player, "loan_repay", -amount,
+                                "Student loan repayment"))
+            player.student_loan -= amount
+            if player.student_loan == 0:
+                events.append(_event(
+                    "finances", "You've fully paid off your student loan",
+                    player))
+        else:
+            _student_repayment.accrue_interest(player)
     return _result(events=events, money_entries=money,
                    continuation={"phase_id": "family_events",
                                  "item_cursor": 0})
@@ -940,10 +948,17 @@ def action_specs(context):
     predicate drives both this projection and the dispatcher. Pure read."""
     p = _player(context)
     if p.is_in_school():
+        # M7 places are NOT school-blocked (an 18+ university student
+        # can move, adopt, travel and go out) — advertise them in both
+        # branches; M5/M6 stay adult-branch (their commands are
+        # school-blocked by design)
         return (_school_action_specs(p) + _relationship_specs(context, p)
-                + _activity_specs(p, context) + _social_specs(context, p))
+                + _activity_specs(p, context) + _social_specs(context, p)
+                + place_specs(context) + goal_specs(context))
     specs = (_work_action_specs(p) + _relationship_specs(context, p)
-             + _activity_specs(p, context) + _social_specs(context, p))
+             + _activity_specs(p, context) + _social_specs(context, p)
+             + asset_specs(context) + project_specs(context)
+             + place_specs(context) + goal_specs(context))
     if p.age >= 18 and p.marital_status == 0 and p.date_options > 0:
         specs.append({"id": "find_partner", "category": "relationships",
                       "label": "Find a Partner", "enabled": True,
@@ -1001,6 +1016,17 @@ ACTION_IDS = (
     # M4 social actions (C-owned; A's social appliers mutate state)
     "club_join", "club_leave", "social_spend_time", "social_befriend",
     "social_stand_up", "social_tell_someone", "social_reconcile",
+    # M5 assets actions (C-owned; A's assets appliers mutate state)
+    "rent_home", "end_tenancy", "buy_home", "sell_home", "take_loan",
+    "repay_loan", "buy_car", "sell_car", "insure_car", "buy_possession",
+    "sell_possession",
+    # M6 project actions (C-owned; A's projects appliers mutate state)
+    "start_project", "add_hours", "abandon_project",
+    # M7 place actions (C-owned; A's places appliers mutate state)
+    "move_city", "adopt_pet", "rehome_pet", "pet_care",
+    "licence_test", "book_holiday", "nightlife_visit",
+    # M8 legacy actions (C-owned; A's legacy appliers mutate state)
+    "adopt_goal", "abandon_goal",
 )
 
 _ACTIONS = {
@@ -1069,6 +1095,19 @@ def apply_action(context, action_id, payload, rng):
         # relation — resolve it inside the handlers, before the
         # relation-target interception below.
         return _SOCIAL_SELF_ACTIONS[action_id](context, p, payload, rng)
+    if action_id in _ASSET_SELF_ACTIONS:
+        # M5 assets actions (C-owned): envelope asset actions dispatched
+        # before the relation-target interception below.
+        return _ASSET_SELF_ACTIONS[action_id](context, p, payload, rng)
+    if action_id in _PROJECT_SELF_ACTIONS:
+        # M6 project actions (C-owned): envelope project actions.
+        return _PROJECT_SELF_ACTIONS[action_id](context, p, payload, rng)
+    if action_id in _PLACE_SELF_ACTIONS:
+        # M7 place actions (C-owned): envelope place actions.
+        return _PLACE_SELF_ACTIONS[action_id](context, p, payload, rng)
+    if action_id in _LEGACY_SELF_ACTIONS:
+        # M8 legacy actions (C-owned): envelope goal actions.
+        return _LEGACY_SELF_ACTIONS[action_id](context, p, payload, rng)
     if action_id == "find_job":
         _check(p.age >= 18, "not_allowed", "you are too young to work")
         _check(not p.has_job, "not_allowed", "you already have a job")
@@ -2625,6 +2664,10 @@ _SCHOOL_BLOCKED_ACTIONS = {
     "try_for_baby", "break_up", "propose", "call_off_engagement",
     "plan_wedding", "divorce", "renew_vows", "find_partner",
     "dating_app", "courtship_offer", "union_proposal",
+    # M5: homes/cars/loans wait for adulthood (possessions stay
+    # pocket-money legal for any age)
+    "rent_home", "end_tenancy", "buy_home", "sell_home", "take_loan",
+    "repay_loan", "buy_car", "sell_car", "insure_car",
 }
 
 
@@ -3980,6 +4023,2049 @@ _CONTEXT_SELF_ACTIONS = {
     "union_proposal": lambda c, p, payload, r: sample_targeted_offer(
         c, p, payload, r, "union_proposal"),
 }
+
+
+# =============================================================== M5 ASSETS
+# Money/homes/cars content rules (Kimi C). Catalogues live in
+# src/game/content/assets (labels, tier pricing, product tables);
+# asset/loan/tenancy STATE is A's env["assets"] and mutates ONLY
+# through A's appliers (src/game/features/assets). Every command:
+# typed errors before mutation, single-source gates shared with
+# asset_specs, tier-adjusted quoting through the content accessors, and
+# a journal line from the asset_lines pool (cosmetic stream only).
+_ASSET_ACTION_IDS = (
+    "rent_home", "end_tenancy", "buy_home", "sell_home", "take_loan",
+    "repay_loan", "buy_car", "sell_car", "insure_car", "buy_possession",
+    "sell_possession",
+)
+
+
+def _asset_line(player, situation, **fmt):
+    """Asset-beat journal line: drawn through C's frozen pick_year_line
+    on the cosmetic stream; the no-repeat window persists on the player
+    object (envelope-riding, undo/replay-safe)."""
+    from src.game.content.journal import asset_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = asset_lines.lines_for(situation)
+    recents = getattr(player, "_asset_line_recents", None)
+    if recents is None:
+        recents = player._asset_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _assets_env(context):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "asset actions need the game service context")
+    return env
+
+
+def _assets_state(env):
+    return env.get("assets") or {}
+
+
+def _assets_engine():
+    """A's assets feature module when landed, else None (commands then
+    refuse with a typed 409 — never a silent half-mutation)."""
+    try:
+        from src.game.features import assets as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_assets_engine():
+    engine = _assets_engine()
+    _check(engine is not None, "not_allowed",
+           "the assets engine has not reached this save yet")
+    return engine
+
+
+def _engine_call(fn, *args, **kwargs):
+    """A's appliers raise ValueError/PermissionError (A's typed
+    errors); map them onto the rule-action dialect exactly like the
+    M3/M4 social commands."""
+    try:
+        return fn(*args, **kwargs)
+    except ValueError as exc:
+        raise RuleError("invalid_input", str(exc)) from exc
+    except PermissionError as exc:
+        raise RuleError("not_allowed", str(exc)) from exc
+
+
+def _register_fn(engine, kind):
+    """A's record-only acquisition applier (register_car /
+    register_possession): posted by the package __init__ or the state
+    submodule, depending on A's export preference."""
+    fn = getattr(engine, "register_" + kind, None)
+    if fn is None:
+        from src.game.features.assets import state as engine_state
+        fn = getattr(engine_state, "register_" + kind, None)
+    _check(fn is not None, "not_allowed",
+           "buying %ss is not available in this save yet" % kind)
+    return fn
+
+
+def _purchase_fees(price):
+    """A's purchase fee (frozen: max(MIN_FEE, price // FEE_RATE_DIV)) —
+    the preview must charge what A's purchase leg charges."""
+    try:
+        from src.game.features.assets import purchase_fee
+        return purchase_fee(price)
+    except ImportError:
+        return max(500, price // 50)
+
+
+def _a_tier(env):
+    """Bridge for A's engine tier vocab (A keyed its tables high/mid/
+    low; C's frozen catalogue says high/medium/low — same three tiers,
+    one name differs)."""
+    from src.game.content import assets as assets_content
+    tier = assets_content.tier_for_country(_country(env))
+    return {"medium": "mid"}.get(tier, tier)
+
+
+def _asset_book(env):
+    """C-owned bookkeeping for the commands (A's state never carries
+    product ids): product_id -> loan_id for active loans taken through
+    the commands. Envelope-riding, additive, pickle/undo-safe."""
+    book = env.setdefault("asset_rules_state", {"loan_products": {}})
+    book.setdefault("loan_products", {})
+    return book
+
+
+def _country(env):
+    return env.get("country") or ""
+
+
+def _tenanted_home(state):
+    for h in (state.get("homes") or {}).values():
+        if h.get("tenancy") or h.get("status") == "rented":
+            return h
+    return None
+
+
+def _owned_home(state):
+    for h in (state.get("homes") or {}).values():
+        if h.get("status") == "owned":
+            return h
+    return None
+
+
+def _car_insured(state, asset_id):
+    for pol in (state.get("policies") or {}).values():
+        if pol.get("asset_id") == asset_id:
+            return pol
+    return None
+
+
+def _rent_gate(env, person, home):
+    """Single source for advertised specs AND dispatch. Pure read."""
+    from src.game.content import assets as assets_content
+    if getattr(person, "age", 0) < home.get("min_age", 18):
+        return False, "you must be %d or older to rent this place" \
+            % home.get("min_age", 18)
+    if "rent" not in home["tenure"]:
+        return False, "this home is not for rent"
+    if _tenanted_home(_assets_state(env)) is not None:
+        return False, "you are already renting a home"
+    deposit = assets_content.home_deposit(home, _country(env))
+    rent = assets_content.home_rent(home, _country(env))
+    if person.money < deposit + rent:
+        return False, "cannot afford the deposit and the first year's rent"
+    return True, None
+
+
+def _buy_home_gate(env, person, home):
+    from src.game.content import assets as assets_content
+    if getattr(person, "age", 0) < home.get("min_age", 18):
+        return False, "you must be %d or older to buy this place" \
+            % home.get("min_age", 18)
+    if "buy" not in home["tenure"]:
+        return False, "this home is not for sale"
+    if _owned_home(_assets_state(env)) is not None:
+        return False, "you already own a home"
+    price = assets_content.home_price(home, _country(env))
+    # Cash buyers skip the income rule entirely (Amendment 1)
+    if person.money >= price:
+        return True, None
+    product = assets_content.loan_product("home_mortgage")
+    deposit = price * product["deposit_fraction"]
+    if person.money < deposit:
+        return False, "cannot afford the deposit"
+    # Amendment 1 (mortgage affordability): a mortgage needs a steady
+    # income — a current job with yearly income at least INCOME_COVER
+    # times the yearly repayment, or cash for the full price (above).
+    # The repayment mirrors A's frozen amortisation one year of simple
+    # interest plus an equal principal slice.
+    principal = price - int(round(price * product["deposit_fraction"]))
+    rate = product["rate_bp_by_band"][assets_content.credit_band(person, env)]
+    term = sorted(product["term_years"])[len(product["term_years"]) // 2]
+    payment = round(principal * rate / 10000) \
+        + max(1, round(principal / max(1, term)))
+    income = getattr(person, "salary", 0) or 0
+    if not (getattr(person, "has_job", False)
+            and income >= payment * MORTGAGE_INCOME_COVER):
+        return False, "needs a steady income: the bank wants a job " \
+            "paying at least %sx the yearly repayment" \
+            % ("%g" % MORTGAGE_INCOME_COVER)
+    return True, None
+
+
+# Mortgage affordability (Amendment 1, M5/02-contracts-C.md): yearly
+# income must cover this multiple of the yearly repayment, or the
+# buyer needs cash for the full price.
+MORTGAGE_INCOME_COVER = 2.5
+
+
+def _take_loan_gate(env, person, product):
+    if product["kind"] == "mortgage":
+        return False, "mortgages are arranged when you buy a home"
+    # A's loan records do not carry product ids, so the one-active-
+    # product-per-life rule rides C's own bookkeeping
+    book = _asset_book(env)["loan_products"]
+    loan_id = book.get(product["product_id"])
+    if loan_id is not None:
+        loan = (_assets_state(env).get("loans") or {}).get(loan_id)
+        if loan is not None and loan.get("status") == "active":
+            return False, "you already have an active loan of this kind"
+    return True, None
+
+
+def _repay_loan_gate(env, person, loan, amount):
+    if loan is None:
+        return False, "no such loan"
+    if loan.get("status") != "active":
+        return False, "that loan is already settled"
+    if amount > loan.get("principal_remaining", 0):
+        return False, "that is more than the outstanding balance"
+    if person.money < amount:
+        return False, "cannot afford that repayment"
+    return True, None
+
+
+def _buy_car_gate(env, person, car, condition):
+    from src.game.content import assets as assets_content
+    if getattr(person, "age", 0) < car.get("min_age", 18):
+        return False, "you are too young to buy a car"
+    price = assets_content.car_price(car, _country(env), condition)
+    if person.money < price:
+        return False, "cannot afford it"
+    return True, None
+
+
+def cmd_rent_home(context, p, payload, rng):
+    env = _assets_env(context)
+    from src.game.content import assets as assets_content
+    hid = (payload or {}).get("home_id")
+    _check(isinstance(hid, str) and hid, "invalid_input",
+           "home_id must be a non-empty string")
+    home = assets_content.home(hid)
+    _check(home is not None, "invalid_input", "unknown home: %r" % (hid,))
+    ok, reason = _rent_gate(env, p, home)
+    _check(ok, "not_allowed", reason)
+    engine = _require_assets_engine()
+    rent = assets_content.home_rent(home, _country(env))
+    _engine_call(engine.rent_home, env, p, home_id=hid, label=home["label"],
+                 tier=_a_tier(env), rent_per_year=rent)
+    deposit = assets_content.home_deposit(home, _country(env))
+    money = []
+    if deposit:
+        money.append(_money("finance", "fin:rent:deposit:%s" % hid,
+                            "deposit", p, "expenses", -deposit,
+                            "Rental deposit: %s" % home["label"]))
+    return _result(events=[_event("assets", _asset_line(
+        p, "rented_home", label=home["label"]), p)],
+        money_entries=money)
+
+
+def cmd_end_tenancy(context, p, payload, rng):
+    env = _assets_env(context)
+    _check(_tenanted_home(_assets_state(env)) is not None, "not_allowed",
+           "you are not renting a home")
+    engine = _require_assets_engine()
+    _engine_call(engine.end_tenancy, env, p)
+    return _result()
+
+
+def cmd_buy_home(context, p, payload, rng):
+    env = _assets_env(context)
+    from src.game.content import assets as assets_content
+    hid = (payload or {}).get("home_id")
+    _check(isinstance(hid, str) and hid, "invalid_input",
+           "home_id must be a non-empty string")
+    home = assets_content.home(hid)
+    _check(home is not None, "invalid_input", "unknown home: %r" % (hid,))
+    ok, reason = _buy_home_gate(env, p, home)
+    _check(ok, "not_allowed", reason)
+    engine = _require_assets_engine()
+    product = assets_content.loan_product("home_mortgage")
+    price = assets_content.home_price(home, _country(env))
+    deposit = int(round(price * product["deposit_fraction"]))
+    principal = price - deposit
+    rate = product["rate_bp_by_band"][
+        assets_content.credit_band(p, env)]
+    term = sorted(product["term_years"])[len(product["term_years"]) // 2]
+    from src.game.features.assets.state import _scheduled_payment
+    _engine_call(engine.acquire_home, env, p, home_id=hid,
+                 label=home["label"], tier=_a_tier(env), price=price,
+                 funding={"mortgage": {
+                     "principal": principal, "annual_rate_bp": rate,
+                     "term_years": term,
+                     "payment_per_year": _scheduled_payment(
+                         principal, rate, term)}})
+    return _result(events=[_event("assets", _asset_line(
+        p, "bought_home", label=home["label"]), p)])
+
+
+def cmd_sell_home(context, p, payload, rng):
+    env = _assets_env(context)
+    owned = _owned_home(_assets_state(env))
+    _check(owned is not None, "not_allowed", "you do not own a home")
+    engine = _require_assets_engine()
+    _engine_call(engine.sell_asset, env, p, asset_id=owned["asset_id"])
+    return _result(events=[_event("assets", _asset_line(
+        p, "sold_home", label=owned.get("label", "my home"),
+        amount=owned.get("current_value", 0)), p)])
+
+
+def cmd_take_loan(context, p, payload, rng):
+    env = _assets_env(context)
+    from src.game.content import assets as assets_content
+    pid = (payload or {}).get("product_id")
+    _check(isinstance(pid, str) and pid, "invalid_input",
+           "product_id must be a non-empty string")
+    product = assets_content.loan_product(pid)
+    _check(product is not None, "invalid_input",
+           "unknown loan product: %r" % (pid,))
+    amount = _require_int(payload, "amount", product["min_amount"],
+                          product["max_amount"])
+    ok, reason = _take_loan_gate(env, p, product)
+    _check(ok, "not_allowed", reason)
+    term = payload.get("term_years")
+    if term is not None:
+        term = _require_int(payload, "term_years", 1, 30)
+        _check(term in product["term_years"], "invalid_input",
+               "term must be one of %s" % product["term_years"])
+    else:
+        term = sorted(product["term_years"])[
+            len(product["term_years"]) // 2]
+    engine = _require_assets_engine()
+    rate = product["rate_bp_by_band"][
+        assets_content.credit_band(p, env)]
+    loan_id = _engine_call(engine.take_loan, env, p, amount=amount,
+                           kind=product["kind"], term_years=term,
+                           rate_bp=rate, product={
+                               "min_amount": product["min_amount"],
+                               "max_amount": product["max_amount"],
+                               "min_term_years": min(product["term_years"]),
+                               "max_term_years": max(product["term_years"]),
+                               "rate_bp": rate})
+    if loan_id is not None:
+        _asset_book(env)["loan_products"][product["product_id"]] = loan_id
+    return _result(events=[_event("assets", _asset_line(
+        p, "took_loan", label=product["label"].lower(),
+        amount=amount), p)])
+
+
+def cmd_repay_loan(context, p, payload, rng):
+    env = _assets_env(context)
+    loan_id = (payload or {}).get("loan_id")
+    _check(isinstance(loan_id, str) and loan_id, "invalid_input",
+           "loan_id must be a non-empty string")
+    loan = (_assets_state(env).get("loans") or {}).get(loan_id)
+    _check(loan is not None, "not_found", "no such loan")
+    amount = _require_int(payload, "amount", 1, 10 ** 12)
+    ok, reason = _repay_loan_gate(env, p, loan, amount)
+    _check(ok, "not_allowed", reason)
+    # Claude's ruling RETRACTED then re-issued via A's M5 amendment:
+    # manual repayments post the per-call key fin:repay:{loan_id}:{n}
+    # (envelope counter, undo-safe), so several repays in one year are
+    # distinct legs — no same-year gate, no LedgerConflict possible.
+    engine = _require_assets_engine()
+    paid = _engine_call(engine.repay_loan, env, p, loan_id, amount)
+    if paid is not None and loan.get("status") != "active":
+        book = _asset_book(env)["loan_products"]
+        for pid, lid in list(book.items()):
+            if lid == loan_id:
+                del book[pid]
+    return _result(events=[_event("assets", _asset_line(
+        p, "repaid_loan",
+        label=(loan.get("kind") or "loan").replace("_", " "),
+        amount=paid if paid is not None else amount), p)])
+
+
+def cmd_buy_car(context, p, payload, rng):
+    env = _assets_env(context)
+    from src.game.content import assets as assets_content
+    cid = (payload or {}).get("car_id")
+    _check(isinstance(cid, str) and cid, "invalid_input",
+           "car_id must be a non-empty string")
+    car = assets_content.car(cid)
+    _check(car is not None, "invalid_input", "unknown car: %r" % (cid,))
+    condition = (payload or {}).get("condition", "used")
+    _check(condition in ("new", "used"), "invalid_input",
+           "condition must be 'new' or 'used'")
+    ok, reason = _buy_car_gate(env, p, car, condition)
+    _check(ok, "not_allowed", reason)
+    engine = _require_assets_engine()
+    price = assets_content.car_price(car, _country(env), condition)
+    asset_id = _engine_call(
+        _register_fn(engine, "car"), env, p, car_id=cid,
+        label=car["label"], price=price,
+        age_years=0 if condition == "new" else 5)
+    money = [_money("finance", "fin:buy:%s" % asset_id, "purchase", p,
+                    "expenses", -price,
+                    "Purchase: %s (%s)" % (car["label"], condition))]
+    return _result(events=[_event("assets", _asset_line(
+        p, "bought_car", label=car["label"], amount=price), p)],
+        money_entries=money)
+
+
+def cmd_sell_car(context, p, payload, rng):
+    env = _assets_env(context)
+    asset_id = (payload or {}).get("asset_id")
+    _check(isinstance(asset_id, str) and asset_id, "invalid_input",
+           "asset_id must be a non-empty string")
+    car = (_assets_state(env).get("cars") or {}).get(asset_id)
+    _check(car is not None, "not_found", "you do not own that car")
+    engine = _require_assets_engine()
+    _engine_call(engine.sell_asset, env, p, asset_id=asset_id)
+    return _result(events=[_event("assets", _asset_line(
+        p, "sold_car", label=car.get("label", "my car"),
+        amount=car.get("current_value", 0)), p)])
+
+
+def cmd_insure_car(context, p, payload, rng):
+    env = _assets_env(context)
+    from src.game.content import assets as assets_content
+    asset_id = (payload or {}).get("asset_id")
+    _check(isinstance(asset_id, str) and asset_id, "invalid_input",
+           "asset_id must be a non-empty string")
+    car = (_assets_state(env).get("cars") or {}).get(asset_id)
+    _check(car is not None, "not_found", "you do not own that car")
+    pid = (payload or {}).get("product_id")
+    _check(isinstance(pid, str) and pid, "invalid_input",
+           "product_id must be a non-empty string")
+    product = assets_content.insurance_product(pid)
+    _check(product is not None and product["kind"] == "car_insurance",
+           "invalid_input", "unknown insurance product: %r" % (pid,))
+    _check(_car_insured(_assets_state(env), asset_id) is None,
+           "not_allowed", "that car is already insured")
+    engine = _require_assets_engine()
+    catalogue_car = assets_content.car(car.get("catalogue_id")
+                                       or car.get("car_id") or "")
+    premium = assets_content.car_premium(
+        product, catalogue_car or {"insurance_group": 2},
+        car.get("current_value", 0), _country(env))
+    _engine_call(engine.insure, env, p, asset_id, policy={
+        "kind": "car_insurance", "product_id": pid,
+        "premium_per_year": premium})
+    return _result(events=[_event("assets", _asset_line(
+        p, "insured_car", label=car.get("label", "my car"),
+        amount=premium), p)])
+
+
+def cmd_buy_possession(context, p, payload, rng):
+    env = _assets_env(context)
+    from src.game.content import assets as assets_content
+    pid = (payload or {}).get("possession_id")
+    _check(isinstance(pid, str) and pid, "invalid_input",
+           "possession_id must be a non-empty string")
+    item = assets_content.possession(pid)
+    _check(item is not None, "invalid_input",
+           "unknown possession: %r" % (pid,))
+    _check(getattr(p, "age", 0) >= item.get("min_age", 0),
+           "not_allowed", "you are too young for that")
+    price = assets_content.quote(item["base_price"], _country(env))
+    _check(p.money >= price, "not_allowed", "cannot afford it")
+    engine = _require_assets_engine()
+    price = assets_content.quote(item["base_price"], _country(env))
+    asset_id = _engine_call(
+        _register_fn(engine, "possession"), env, p, possession_id=pid,
+        label=item["label"], category=item["category"], price=price)
+    money = [_money("finance", "fin:buy:%s" % asset_id, "purchase", p,
+                    "expenses", -price,
+                    "Purchase: %s" % item["label"])]
+    return _result(events=[_event("assets", _asset_line(
+        p, "bought_possession", label=item["label"], amount=price), p)],
+        money_entries=money)
+
+
+def cmd_sell_possession(context, p, payload, rng):
+    env = _assets_env(context)
+    asset_id = (payload or {}).get("asset_id")
+    _check(isinstance(asset_id, str) and asset_id, "invalid_input",
+           "asset_id must be a non-empty string")
+    item = (_assets_state(env).get("possessions") or {}).get(asset_id)
+    _check(item is not None, "not_found", "you do not own that")
+    engine = _require_assets_engine()
+    _engine_call(engine.sell_asset, env, p, asset_id=asset_id)
+    return _result(events=[_event("assets", _asset_line(
+        p, "sold_possession", label=item.get("label", "my things"),
+        amount=item.get("current_value", 0)), p)])
+
+
+_ASSET_SELF_ACTIONS = {
+    "rent_home": cmd_rent_home,
+    "end_tenancy": cmd_end_tenancy,
+    "buy_home": cmd_buy_home,
+    "sell_home": cmd_sell_home,
+    "take_loan": cmd_take_loan,
+    "repay_loan": cmd_repay_loan,
+    "buy_car": cmd_buy_car,
+    "sell_car": cmd_sell_car,
+    "insure_car": cmd_insure_car,
+    "buy_possession": cmd_buy_possession,
+    "sell_possession": cmd_sell_possession,
+}
+
+
+def asset_specs(context):
+    """C-owned M5 action specs (B's Assets tab renders these): one spec
+    per available action with tier-adjusted known_costs, enabled+reason
+    from the SAME gates the dispatcher checks. Pure read."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    p = _player(context)
+    if p.is_in_school():
+        return []
+    from src.game.content import assets as assets_content
+    country = _country(env)
+    state = _assets_state(env)
+    person_cash = getattr(p, "money", 0)
+    specs = []
+    base = {"category": "assets", "limits": []}
+    for home in assets_content.homes():
+        if "rent" in home["tenure"]:
+            ok, reason = _rent_gate(env, p, home)
+            deposit = assets_content.home_deposit(home, country)
+            rent = assets_content.home_rent(home, country)
+            costs = [{"label": "Deposit", "amount": deposit}]
+            if home.get("deposit_months", 0) != 1 or deposit != rent:
+                costs.append({"label": "Rent per year", "amount": rent})
+            specs.append({**base, "id": "rent_home",
+                          "label": "Rent %s" % home["label"],
+                          "home_id": home["home_id"], "enabled": ok,
+                          "reason": reason, "known_costs": costs})
+        if "buy" in home["tenure"]:
+            ok, reason = _buy_home_gate(env, p, home)
+            product = assets_content.loan_product("home_mortgage")
+            price = assets_content.home_price(home, country)
+            deposit = int(round(price * product["deposit_fraction"]))
+            # D finding: the preview must match the charge — A's
+            # purchase leg covers deposit + fees, so the advertised
+            # figure is deposit + purchase_fee(price)
+            fees = _purchase_fees(price)
+            costs = []
+            if person_cash >= price:
+                costs.append({"label": "Price + fees", "amount": price
+                              + fees})
+            else:
+                costs.append({"label": "Deposit + fees",
+                              "amount": deposit + fees})
+            specs.append({**base, "id": "buy_home",
+                          "label": "Buy %s" % home["label"],
+                          "home_id": home["home_id"], "enabled": ok,
+                          "reason": reason, "known_costs": costs})
+    for car in assets_content.cars():
+        for condition in ("used", "new"):
+            price = assets_content.car_price(car, country, condition)
+            ok, reason = _buy_car_gate(env, p, car, condition)
+            word = "Used" if condition == "used" else "New"
+            specs.append({**base, "id": "buy_car",
+                          "label": "Buy %s %s" % (word.lower(),
+                                                  car["label"]),
+                          "car_id": car["car_id"], "condition": condition,
+                          "enabled": ok, "reason": reason,
+                          "known_costs": [{"label": "Price",
+                                           "amount": price}]})
+    for item in assets_content.possessions():
+        price = assets_content.quote(item["base_price"], country)
+        can_afford = p.money >= price
+        specs.append({**base, "id": "buy_possession",
+                      "label": "Buy %s" % item["label"],
+                      "possession_id": item["possession_id"],
+                      "enabled": can_afford and p.age >= item.get(
+                          "min_age", 0),
+                      "reason": None if can_afford else "cannot afford it",
+                      "known_costs": [{"label": "Price",
+                                       "amount": price}]})
+    if _tenanted_home(state) is not None:
+        specs.append({**base, "id": "end_tenancy",
+                      "label": "End the tenancy", "enabled": True,
+                      "reason": None, "known_costs": []})
+    owned = _owned_home(state)
+    if owned is not None:
+        specs.append({**base, "id": "sell_home",
+                      "label": "Sell %s" % owned.get("label",
+                                                     "my home"),
+                      "enabled": True, "reason": None, "known_costs": []})
+    for car in (state.get("cars") or {}).values():
+        specs.append({**base, "id": "sell_car",
+                      "label": "Sell %s" % car.get("label", "my car"),
+                      "target_id": car.get("asset_id"),
+                      "target_label": car.get("label"),
+                      "asset_id": car.get("asset_id"), "enabled": True,
+                      "reason": None, "known_costs": []})
+        if _car_insured(state, car.get("asset_id")) is None:
+            for product in assets_content.insurance_products():
+                specs.append({**base, "id": "insure_car",
+                              "label": "Insure %s (%s)" % (
+                                  car.get("label", "my car"),
+                                  product["label"]),
+                              "asset_id": car.get("asset_id"),
+                              "product_id": product["product_id"],
+                              "enabled": True, "reason": None,
+                              "known_costs": [{"label": "Premium per year",
+                                               "amount": assets_content.car_premium(
+                                                   product,
+                                                   assets_content.car(
+                                                       car.get("catalogue_id")
+                                                       or car.get("car_id")
+                                                       or "")
+                                                   or {"insurance_group": 2},
+                                                   car.get("current_value", 0),
+                                                   country)}]})
+    for product in assets_content.loan_products():
+        if product["kind"] == "mortgage":
+            continue
+        ok, reason = _take_loan_gate(env, p, product)
+        specs.append({**base, "id": "take_loan",
+                      "label": "Take a %s" % product["label"].lower(),
+                      "product_id": product["product_id"], "enabled": ok,
+                      "reason": reason,
+                      "known_costs": [{"label": "Borrow",
+                                       "amount": product["min_amount"]}]})
+    for loan in (state.get("loans") or {}).values():
+        if loan.get("status") != "active":
+            continue
+        remaining = loan.get("principal_remaining", 0)
+        specs.append({**base, "id": "repay_loan",
+                      "label": "Repay %s (%s%d left)" % (
+                          (loan.get("kind") or "loan").replace("_", " "),
+                          "$", remaining),
+                      "target_id": loan.get("loan_id"),
+                      "target_label": (loan.get("kind") or "loan"
+                                       ).replace("_", " "),
+                      "loan_id": loan.get("loan_id"), "enabled": True,
+                      "reason": None,
+                      "known_costs": [{"label": "Outstanding balance",
+                                       "amount": remaining}]})
+    for item in (state.get("possessions") or {}).values():
+        specs.append({**base, "id": "sell_possession",
+                      "label": "Sell %s" % item.get("label", "my things"),
+                      "asset_id": item.get("asset_id"), "enabled": True,
+                      "reason": None, "known_costs": []})
+    return specs
+
+
+def _next_phase_after(phase_id, default="family_events"):
+    """The phase that follows `phase_id` in A's PHASE_ORDER (fallback
+    for the window before A wires the m5 phase in)."""
+    try:
+        from src.game.coordinator import PHASE_ORDER
+        if phase_id in PHASE_ORDER:
+            idx = PHASE_ORDER.index(phase_id)
+            if idx + 1 < len(PHASE_ORDER):
+                return PHASE_ORDER[idx + 1]
+    except Exception:
+        pass
+    return default
+
+
+def _owns_car(state):
+    return any(c.get("status") == "owned"
+               for c in (state.get("cars") or {}).values())
+
+
+def m5_events_phase(context, rng):
+    """Yearly M5 money events, TWO slots (D finding: one pool per year
+    diluted car events below visibility — no breakdown in 12 years
+    across 3 seeds):
+
+    Slot 1 — car owners get a dedicated m5_car_ draw (breakdowns,
+    bills, fines), served with `_keep_phase` so the phase re-runs after
+    the resolve. Requires A's PHASE_ORDER wiring for the re-run.
+    Slot 2 — the general m5_home_/m5_money_ draw.
+
+    Cadence: a two-year cooldown per event id (not once-per-life), so
+    breakdowns and bills recur."""
+    from src.game import events as event_mod
+    from src.game import rule_adapter
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict) and "graph" in env and
+           "next_decision_num" in env, "invalid_input",
+           "m5_events needs the game service context")
+    player = env["player"]
+    done = {"phase_id": _next_phase_after("m5_events"), "item_cursor": 0}
+    if env.get("pending"):
+        return _result(continuation=done)
+    seen = env.setdefault("m5_seen", {})
+    age = getattr(player, "age", 0)
+    seen_ids = [eid for eid, seen_age in seen.items()
+                if age - seen_age < 2]
+    engine = event_mod.EventEngine(event_mod.load_event_files())
+    v3_context = event_mod.GameContext(env, context._service)
+
+    def _serve(ev, bindings):
+        seen[ev["id"]] = age
+        seq = env["next_decision_num"]
+        env["next_decision_num"] += 1
+        pending = event_mod.EventEngine.instantiate3(
+            ev, seq, rng, v3_context, prebound=bindings)
+        if pending.get("pre_effects"):
+            rule_adapter.apply_effects_bundle(
+                env, context._service, player, pending["pre_effects"],
+                occurrence="%s:pre" % ev["id"],
+                person_ids=pending.get("_pre_person_ids_extra") or [],
+                journal_kind="event",
+                outcome_text=pending["text"],
+                audience=pending.get("audience") or "public",
+                fact_id=pending.get("fact_id"))
+            pending["pre_applied"] = True
+        return pending
+
+    if env.get("m5_car_slot_year") != age \
+            and _owns_car(_assets_state(env)):
+        ev, bindings = engine.sample_v3(
+            rng, age, seen_ids, v3_context, prefixes=("m5_car_",),
+            actor_id=player.person_id)
+        if ev is not None:
+            env["m5_car_slot_year"] = age
+            pending = _serve(ev, bindings)
+            result = _result(
+                pending_decision=pending,
+                continuation={"phase_id": "m5_events", "item_cursor": 0})
+            result["_keep_phase"] = True
+            return result
+
+    ev, bindings = engine.sample_v3(
+        rng, age, seen_ids, v3_context,
+        prefixes=("m5_home_", "m5_money_"),
+        actor_id=player.person_id)
+    if ev is None:
+        return _result(continuation=done)
+    return _result(pending_decision=_serve(ev, bindings),
+                   continuation=done)
+
+
+# register the phase (same pattern as romance_events)
+_PHASES["m5_events"] = m5_events_phase
+
+
+# =============================================================== M6 PROJECTS
+# Long projects & remembered consequences (Kimi C content slice).
+# Catalogues live in src/game/content/projects; project/consequence
+# STATE is A's env["projects"]/env["consequences"] (features/projects)
+# and mutates ONLY through A's appliers. Commands follow the M5
+# dialect: typed errors before mutation, single-source gates shared
+# with project_specs, money through the one poster.
+_PROJECT_ACTION_IDS = ("start_project", "add_hours", "abandon_project")
+
+# C's advertisement of the engine's overcommit cost (A's numbers are
+# authoritative; this text never quotes different figures)
+TRADEOFF_NOTICE = ("over the 40 h weekly budget — costs health and "
+                   "stress every year until back within budget")
+
+
+def _project_line(player, situation, **fmt):
+    """Project-beat journal line through C's frozen pick_year_line on
+    the cosmetic stream (no-repeat window on the player object,
+    envelope-riding)."""
+    from src.game.content.journal import project_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = project_lines.lines_for(situation)
+    recents = getattr(player, "_project_line_recents", None)
+    if recents is None:
+        recents = player._project_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _projects_env(context):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "project actions need the game service context")
+    return env
+
+
+def _projects_engine():
+    try:
+        from src.game.features import projects as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_projects_engine():
+    engine = _projects_engine()
+    _check(engine is not None, "not_allowed",
+           "the projects engine has not reached this save yet")
+    return engine
+
+
+def _project_entries(env):
+    projects_env = env.get("projects")
+    if not isinstance(projects_env, dict):
+        return {}
+    return projects_env.get("entries") or {}
+
+
+def _active_project(env, project_id, person=None):
+    entry = _project_entries(env).get(project_id)
+    if entry is None or entry.get("status") != "active":
+        return None
+    if person is not None and entry.get("owner_id") not in (
+            None, getattr(person, "person_id", None)):
+        return None
+    return entry
+
+
+def _resumable_entry(env, person, catalogue_id):
+    """An ABANDONED project of this owner with the same catalogue id:
+    A's start_project reactivates it (A Amendment 3/h), so C skips the
+    second charge and labels the action a resume."""
+    for entry in _project_entries(env).values():
+        if entry.get("status") == "abandoned" \
+                and entry.get("catalogue_id") == catalogue_id \
+                and entry.get("owner_id") in (
+                    None, getattr(person, "person_id", None)):
+            return entry
+    return None
+
+
+def _start_project_gate(env, person, project, hours_per_week=None,
+                        resume=False):
+    """Single source for advertised specs AND dispatch (Codex #7: the
+    specs call this with hours_per_week=None, skipping only the
+    per-option check; a resume skips the price check — the instrument
+    was already paid for). Pure read."""
+    from src.game.content import projects as content
+    age = getattr(person, "age", 0)
+    if age < project.get("min_age", 0):
+        return False, "you must be %d or older for that" \
+            % project.get("min_age", 0)
+    max_age = project.get("max_age")
+    if max_age is not None and age > max_age:
+        return False, "that is a project for a younger you"
+    gate = content.trait_gate(project)
+    if gate is not None:
+        traits = set(getattr(person, "traits", None) or [])
+        if not traits & set(gate["any_of"]):
+            return False, gate["reason"]
+    for entry in _project_entries(env).values():
+        if entry.get("status") == "active" \
+                and entry.get("catalogue_id") == project["project_id"] \
+                and entry.get("owner_id") in (
+                    None, getattr(person, "person_id", None)):
+            return False, "that project is already active"
+    if hours_per_week is not None \
+            and hours_per_week not in content.hours_options(project):
+        return False, "%d h/week is not an option for that project" \
+            % hours_per_week
+    if not resume:
+        price = content.quote_price(project, env.get("country") or "")
+        if price and person.money < price:
+            return False, "cannot afford it"
+    return True, None
+
+
+def _tradeoff_needed(env, person, added_hours):
+    """Single source for the budget crossing (specs AND dispatch read
+    A's accessors, ruling 8 + Codex #6: free_hours, never the
+    hardcoded 40; `added_hours` is the DELTA for re-budgeting, so
+    reducing hours never needs a tradeoff)."""
+    engine = _projects_engine()
+    if engine is None or added_hours <= 0:
+        return False
+    committed = engine.committed_hours(env, person)
+    return committed + added_hours > engine.free_hours(env, person)
+
+
+def cmd_start_project(context, p, payload, rng):
+    env = _projects_env(context)
+    from src.game.content import projects as content
+    cid = (payload or {}).get("catalogue_id")
+    _check(isinstance(cid, str) and cid, "invalid_input",
+           "catalogue_id must be a non-empty string")
+    project = content.project(cid)
+    _check(project is not None, "invalid_input",
+           "unknown project: %r" % (cid,))
+    hours = _require_int(payload, "hours_per_week", 1, 24)
+    _check(hours in content.hours_options(project), "invalid_input",
+           "%d h/week is not an option for that project" % hours)
+    resume = _resumable_entry(env, p, cid) is not None
+    tradeoff = bool((payload or {}).get("tradeoff", False))
+    ok, reason = _start_project_gate(env, p, project, hours,
+                                     resume=resume)
+    _check(ok, "not_allowed", reason)
+    if _tradeoff_needed(env, p, hours) and not tradeoff:
+        raise RuleError("not_allowed",
+                        "over the weekly time budget — %s"
+                        % TRADEOFF_NOTICE)
+    engine = _require_projects_engine()
+    _engine_call(engine.start_project, env, p, catalogue_id=cid,
+                 label=project["label"], required=project["required"],
+                 hours_per_week=hours, tradeoff=tradeoff)
+    price = 0 if resume else content.quote_price(
+        project, env.get("country") or "")
+    money = []
+    if price:
+        money.append(_money("projects", "proj:start:%s" % cid, "start",
+                            p, "expenses", -price,
+                            "Project start: %s" % project["label"]))
+    return _result(events=[_event("projects", _project_line(
+        p, "restarted" if resume else "started",
+        label=project["label"]), p)], money_entries=money)
+
+
+def cmd_add_hours(context, p, payload, rng):
+    env = _projects_env(context)
+    from src.game.content import projects as content
+    project_id = (payload or {}).get("project_id")
+    _check(isinstance(project_id, str) and project_id, "invalid_input",
+           "project_id must be a non-empty string")
+    entry = _active_project(env, project_id, p)
+    _check(entry is not None, "not_found",
+           "no such active project")
+    hours = _require_int(payload, "hours_per_week", 1, 24)
+    project = content.project(entry.get("catalogue_id"))
+    _check(project is not None, "not_found", "unknown project catalogue")
+    _check(hours in content.hours_options(project), "invalid_input",
+           "%d h/week is not an option for that project" % hours)
+    tradeoff = bool((payload or {}).get("tradeoff", False))
+    # Codex #6: the budget check is on the DELTA — reducing hours is
+    # always free of the tradeoff requirement
+    added = hours - entry.get("hours_per_week", 0)
+    if _tradeoff_needed(env, p, added) and not tradeoff:
+        raise RuleError("not_allowed",
+                        "over the weekly time budget — %s"
+                        % TRADEOFF_NOTICE)
+    engine = _require_projects_engine()
+    _engine_call(engine.add_hours, env, p, project_id, hours,
+                 tradeoff=tradeoff)
+    return _result(events=[_event("projects", _project_line(
+        p, "progress_year", label=entry.get("label",
+                                            project["label"])), p)])
+
+
+def cmd_abandon_project(context, p, payload, rng):
+    env = _projects_env(context)
+    from src.game.content import projects as content
+    project_id = (payload or {}).get("project_id")
+    _check(isinstance(project_id, str) and project_id, "invalid_input",
+           "project_id must be a non-empty string")
+    entry = _active_project(env, project_id, p)
+    _check(entry is not None, "not_found",
+           "no such active project")
+    engine = _require_projects_engine()
+    _engine_call(engine.abandon_project, env, p, project_id)
+    project = content.project(entry.get("catalogue_id"))
+    label = entry.get("label", project["label"] if project
+                      else "the project")
+    hook = content.abandon_hook(project) if project else None
+    if hook:
+        # a second abandonment in a later year must not re-record the
+        # same chain — but the guard is per LIFE (Codex R3): keyed by
+        # (owner_id, source_key), so a parent's abandonment never
+        # suppresses the heir's own remembered consequence
+        existing = ((env.get("consequences") or {})
+                    .get("entries") or {}).values()
+        if not any(c.get("source_key") == hook["source_key"]
+                   and c.get("owner_id", p.person_id) == p.person_id
+                   for c in existing):
+            cons = _engine_call(engine.record_consequence, env, p,
+                                source_key=hook["source_key"],
+                                due_age_offset=hook["due_age_offset"],
+                                effects=hook["effects"],
+                                journal_text=hook["journal_text"])
+            _check(cons is not None, "invalid_input",
+                   "could not record the abandonment consequence")
+    return _result(events=[_event("projects", _project_line(
+        p, "abandoned", label=label), p)])
+
+
+_PROJECT_SELF_ACTIONS = {
+    "start_project": cmd_start_project,
+    "add_hours": cmd_add_hours,
+    "abandon_project": cmd_abandon_project,
+}
+
+
+def project_specs(context):
+    """C-owned M6 action specs (B's Projects module renders these):
+    one start_project spec per catalogue entry (hours_options inline),
+    one add_hours/abandon_project per active project. Budget figures
+    read A's committed_hours accessor (ruling 8), never the
+    projection. Pure read."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    p = _player(context)
+    from src.game.content import projects as content
+    country = env.get("country") or ""
+    specs = []
+    base = {"category": "projects", "limits": []}
+    engine = _projects_engine()
+    for project in content.projects():
+        # Codex #7: the spec reuses the COMMAND gate (hours=None skips
+        # only the per-option check), so a spec is disabled with the
+        # dispatch reason whenever the command would refuse — parity
+        # at $0 / exact price / $1 short. A resumable abandoned record
+        # (A Amendment 3/h) advertises as a free "Resume".
+        resume_entry = _resumable_entry(env, p, project["project_id"])
+        ok, reason = _start_project_gate(env, p, project, None,
+                                         resume=resume_entry
+                                         is not None)
+        price = 0 if resume_entry is not None else \
+            content.quote_price(project, country)
+        costs = [{"label": "Cost", "amount": price}] if price else []
+        spec = {**base, "id": "start_project",
+                "label": "%s %s" % ("Resume" if resume_entry
+                                    else "Start", project["label"]),
+                "catalogue_id": project["project_id"],
+                "resume": resume_entry is not None,
+                "hours_options": content.hours_options(project),
+                "enabled": ok, "reason": reason,
+                "known_costs": costs}
+        if engine is not None and ok:
+            for h in content.hours_options(project):
+                if _tradeoff_needed(env, p, h):
+                    spec["tradeoff_notice"] = TRADEOFF_NOTICE
+                    break
+        specs.append(spec)
+    for entry in _project_entries(env).values():
+        if entry.get("status") != "active" or entry.get("owner_id") \
+                not in (None, getattr(p, "person_id", None)):
+            continue
+        project = content.project(entry.get("catalogue_id"))
+        label = entry.get("label", project["label"] if project
+                          else "the project")
+        pid = entry.get("project_id")
+        specs.append({**base, "id": "add_hours",
+                      "label": "Change hours on %s" % label,
+                      "target_id": pid, "target_label": label,
+                      "project_id": pid, "enabled": True, "reason": None,
+                      "known_costs": [],
+                      "hours_options": content.hours_options(project)
+                      if project else []})
+        abandon = {**base, "id": "abandon_project",
+                   "label": "Abandon %s" % label, "target_id": pid,
+                   "target_label": label, "project_id": pid,
+                   "enabled": True, "reason": None, "known_costs": []}
+        hook = content.abandon_hook(project) if project else None
+        if hook:
+            abandon["reason"] = "progress is kept, but it may come " \
+                "back to you"
+        specs.append(abandon)
+    return specs
+
+
+def m6_outcomes_phase(context, rng):
+    """Yearly completion-outcome slot: serves at most ONE prj_out_*
+    v3 event — a completed project's outcome that C has not served
+    this life (the project_done leaf reads A's env["projects"] plus
+    C's env["m6_outcomes_served"], ruling 7). Runs after A's
+    `projects` phase; A wires PHASE_ORDER."""
+    from src.game import events as event_mod
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict) and "graph" in env and
+           "next_decision_num" in env, "invalid_input",
+           "m6_outcomes needs the game service context")
+    player = env["player"]
+    done = {"phase_id": _next_phase_after("m6_outcomes"), "item_cursor": 0}
+    if env.get("pending"):
+        return _result(continuation=done)
+    engine = event_mod.EventEngine(event_mod.load_event_files())
+    v3_context = event_mod.GameContext(env, context._service)
+    ev, bindings = engine.sample_v3(
+        rng, getattr(player, "age", 0), [], v3_context,
+        prefixes=("prj_out_",), actor_id=player.person_id)
+    if ev is None:
+        return _result(continuation=done)
+    # per-life served marking (Codex R2): keyed by person_id so a
+    # parent's served outcomes never suppress the heir's own
+    served = env.setdefault("m6_outcomes_served", {})
+    if not isinstance(served, dict):
+        served = env["m6_outcomes_served"] = {}
+    life_served = served.setdefault(player.person_id, [])
+    seq = env["next_decision_num"]
+    env["next_decision_num"] += 1
+    pending = event_mod.EventEngine.instantiate3(
+        ev, seq, rng, v3_context, prebound=bindings)
+    ref = ev["id"]
+    life_served.append(ref)
+    return _result(pending_decision=pending, continuation=done)
+
+
+# register the phase (same pattern as m5_events)
+_PHASES["m6_outcomes"] = m6_outcomes_phase
+
+# =============================================================== M7 PLACES
+# Places & everyday life content rules (Kimi C). Catalogues live in
+# src/game/content/places; place/pet/licence STATE is A's
+# env["places"]/env["pets"]/env["licences"] (features/places) and
+# mutates ONLY through A's appliers. Commands follow the M5/M6
+# dialect: typed errors before mutation, single-source gates shared
+# with place_specs, money only through the one poster, the fixed 18+
+# nightlife rule, price variation ONLY via the M5 tier multiplier
+# (ruling 1 - no exchange rates).
+_PLACE_ACTION_IDS = (
+    "move_city", "adopt_pet", "rehome_pet", "pet_care",
+    "licence_test", "book_holiday", "nightlife_visit",
+)
+
+
+def _place_line(player, situation, **fmt):
+    """Place-beat journal line through C's frozen pick_year_line on
+    the cosmetic stream."""
+    from src.game.content.journal import place_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = place_lines.lines_for(situation)
+    recents = getattr(player, "_place_line_recents", None)
+    if recents is None:
+        recents = player._place_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _pet_line(player, situation, **fmt):
+    from src.game.content.journal import pet_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = pet_lines.lines_for(situation)
+    recents = getattr(player, "_pet_line_recents", None)
+    if recents is None:
+        recents = player._pet_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _mid_sentence(label):
+    """Lower-case a leading indefinite/definite article so catalogue
+    titles read correctly inside a sentence template ('Book A week at
+    the beach' -> 'Book a week at the beach')."""
+    for article in ("A ", "An ", "The "):
+        if label.startswith(article):
+            return article.strip().lower() + " " + label[len(article):]
+    return label
+
+
+def _places_env(context):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "place actions need the game service context")
+    return env
+
+
+def _local_quote(env, person, base):
+    """M7 Amendment 1: price = round(quote(base, residence_country)
+    x city.living_cost_multiplier), through A's local_price accessor
+    ONLY (Codex R3: no silent fallback — accessor errors propagate;
+    C never re-implements the arithmetic). A $0 base stays free; the
+    engine-absent path keeps the plain M5 creator-country quote so
+    content loads standalone."""
+    if not base:
+        return 0
+    engine = _places_engine()
+    if engine is not None:
+        return int(engine.local_price(env, person, base))
+    from src.game.content import places as places_content
+    return places_content.quote(base, env.get("country") or "")
+
+
+def _places_engine():
+    try:
+        from src.game.features import places as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_places_engine():
+    engine = _places_engine()
+    _check(engine is not None, "not_allowed",
+           "the places engine has not reached this save yet")
+    return engine
+
+
+def _residence_city(env):
+    places_env = env.get("places")
+    if isinstance(places_env, dict):
+        res = places_env.get("residence")
+        if isinstance(res, dict) and res.get("city_id"):
+            return res["city_id"]
+    # A section 8: residence resolves lazily to the creator country's
+    # first city - mirror that fallback for gates before A lands
+    try:
+        from src.game.content import places as places_content
+        home = env.get("country") or ""
+        for c in places_content.cities():
+            if c["country"] == home:
+                return c["city_id"]
+    except Exception:
+        pass
+    return None
+
+
+def _pet_entries(env):
+    pets_env = env.get("pets")
+    if isinstance(pets_env, dict):
+        return pets_env.get("entries") or {}
+    return {}
+
+
+def _licence_stage_now(env, person, licence_id):
+    """The stored stage through A's accessor (entries are keyed per
+    owner — raw dict reads miss the composite key)."""
+    engine = _places_engine()
+    if engine is None:
+        return "none"
+    try:
+        if engine.licence_stage(env, person, licence_id,
+                                level="full"):
+            return "full"
+        if engine.licence_stage(env, person, licence_id,
+                                level="learner"):
+            return "learner"
+    except Exception:
+        pass
+    return "none"
+
+
+def _licence_attempts_used(env, person, licence_id):
+    engine = _places_engine()
+    if engine is not None:
+        try:
+            from src.game.features.places.licences import \
+                attempts_used_this_year
+            return attempts_used_this_year(env, person, licence_id)
+        except Exception:
+            pass
+    turn = env.get("turn", {}).get("turn_id")
+    env_l = env.get("licences")
+    if isinstance(env_l, dict):
+        for entry in (env_l.get("entries") or {}).values():
+            if entry.get("licence_id") == licence_id and entry.get(
+                    "owner_id") in (None, getattr(
+                        person, "person_id", None)):
+                return dict((entry.get("attempts") or {}).get(turn)
+                            or {})
+    return {"theory": 0, "practical": 0}
+
+
+def _household_count(env, person):
+    """The moving party: player + visible household (partner +
+    children)."""
+    n = 1
+    n += len(getattr(person, "children", None) or [])
+    if getattr(person, "partner", None) is not None:
+        n += 1
+    return n
+
+
+def _move_cost(env, person, city):
+    from src.game.content import places as places_content
+    table = places_content.load_moving()
+    current = places_content.city(_residence_city(env) or "")
+    abroad = current is None or current["country"] != city["country"]
+    if not abroad:
+        return _local_quote(env, person, table["same_country"]["base"])
+    base = _local_quote(env, person, table["abroad"]["base"])
+    members = _household_count(env, person)
+    per = _local_quote(env, person, table["abroad"]["per_family_member"])
+    return base + per * max(0, members - 1)
+
+
+def _move_gate(env, person, city):
+    """Single source for the move spec AND dispatch (Codex #4):
+    DELEGATES to A's move_eligibility probe (A landed it for Codex
+    #2) with the mirrored fallback only while the engine is absent.
+    C adds nothing here — the cost check lives in cmd/specs on top."""
+    engine = _places_engine()
+    if engine is not None:
+        try:
+            ok, reason = engine.move_eligibility(
+                env, person, city["city_id"])
+            if reason is None and not ok:
+                reason = "unknown city"
+            return ok, reason
+        except Exception:
+            pass
+    current = _residence_city(env)
+    if city["city_id"] == current:
+        return False, "that is already your home"
+    if getattr(person, "age", 0) < 18:
+        return False, "you must be 18 or older to move on your own"
+    requirements = city.get("move_requirements") or {}
+    min_cash = int(requirements.get("min_cash") or 0)
+    if person.money < min_cash:
+        return False, "you need $%s saved to make the move" \
+            % format(min_cash, ",")
+    visa = requirements.get("visa", "none")
+    if visa == "job_offer":
+        try:
+            from src.game.features.careers import core as careers_core
+            assignment = careers_core.active_assignment(
+                env, person.person_id)
+            tags = set(city.get("job_tags") or [])
+            ok = False
+            if assignment is not None and tags:
+                roles, _ = careers_core.data()
+                role = roles.get(assignment.get("role_id")) or {}
+                ok = role.get("path") in tags
+        except Exception:
+            ok = False
+        if not ok:
+            return False, "you need a job offer in that city to " \
+                "get a visa"
+    elif visa == "family":
+        close = False
+        for rel in getattr(person, "relations", []) or []:
+            if type(rel).__name__ in ("Parent", "Sibling", "Partner",
+                                      "Child"):
+                close = True
+                break
+        if not close:
+            return False, "you need family there to get a visa"
+    return True, None
+
+
+def cmd_move_city(context, p, payload, rng):
+    env = _places_env(context)
+    from src.game.content import places as places_content
+    cid = (payload or {}).get("city_id")
+    _check(isinstance(cid, str) and cid, "invalid_input",
+           "city_id must be a non-empty string")
+    city = places_content.city(cid)
+    _check(city is not None, "invalid_input", "unknown city: %r" % (cid,))
+    ok, reason = _move_gate(env, p, city)
+    _check(ok, "not_allowed", reason)
+    cost = _move_cost(env, p, city)
+    _check(p.money >= cost, "not_allowed",
+           "cannot afford the move (%d needed)" % cost)
+    engine = _require_places_engine()
+    _engine_call(engine.move_residence, env, p, city_id=cid)
+    money = [_money("places", "m7:move:%s" % cid, "move", p,
+                    "expenses", -cost,
+                    "Move to %s" % city["label"])]
+    return _result(events=[_event("places", _place_line(
+        p, "moved", label=city["label"]), p)], money_entries=money)
+
+
+def _renting_pets_banned(env):
+    from src.game.content import assets as assets_content
+    state = env.get("assets") or {}
+    for h in (state.get("homes") or {}).values():
+        if h.get("tenancy"):
+            home = assets_content.home(h.get("catalogue_id") or "")
+            if home is not None and home.get("pets_allowed") is False:
+                return True
+    return False
+
+
+def _adopt_pet_gate(env, person, entry):
+    """Single source for the adopt_pet spec AND dispatch (B finding
+    1, Codex #4): mirrors A's frozen age rule (16 solo, 8 with a
+    living household parent) and housing rule (A's own
+    has_pet_housing accessor), with A's exact refusal reasons, plus
+    the fee check."""
+    from src.game.content import places as places_content
+    min_age = int(entry.get("min_age") or 16)
+    effective = 8 if _household_has_parent(person) else min_age
+    if getattr(person, "age", 0) < effective:
+        return False, "you must be at least %d to adopt a pet" \
+            % effective
+    if entry.get("housing_gate") == "no_rental_ban":
+        engine = _places_engine()
+        if engine is not None:
+            try:
+                if not engine.has_pet_housing(env, person):
+                    return False, "your current home does not " \
+                        "allow pets"
+            except Exception:
+                if _renting_pets_banned(env):
+                    return False, "your current home does not " \
+                        "allow pets"
+        elif _renting_pets_banned(env):
+            return False, "your current home does not allow pets"
+    fee = _local_quote(env, person, entry["adoption_fee"])
+    if person.money < fee:
+        return False, "cannot afford it"
+    return True, None
+
+
+def _household_has_parent(player):
+    """Mirror of A's pets._household_has_parent (kept in sync until
+    A exports the probe): any living Parent in the relation list."""
+    from src.people.classes.parent import Parent
+    for rel in getattr(player, "relations", []) or []:
+        if isinstance(rel, Parent):
+            return True
+    return False
+
+
+def cmd_adopt_pet(context, p, payload, rng):
+    env = _places_env(context)
+    from src.game.content import places as places_content
+    sid = (payload or {}).get("species_id")
+    _check(isinstance(sid, str) and sid, "invalid_input",
+           "species_id must be a non-empty string")
+    entry = places_content.pet_species(sid)
+    _check(entry is not None, "invalid_input",
+           "unknown species: %r" % (sid,))
+    name = (payload or {}).get("name")
+    _check(isinstance(name, str) and name.strip() and len(name) <= 24,
+           "invalid_input", "name must be 1-24 characters")
+    ok, reason = _adopt_pet_gate(env, p, entry)
+    _check(ok, "not_allowed", reason)
+    fee = _local_quote(env, p, entry["adoption_fee"])
+    engine = _require_places_engine()
+    _engine_call(engine.adopt_pet, env, p, species_id=sid,
+                 name=name.strip())
+    money = []
+    if fee:
+        money.append(_money("places", "m7:pet:adopt:%s" % sid, "adopt",
+                            p, "expenses", -fee,
+                            "Adopted %s" % entry["label"]))
+    return _result(events=[_event("places", _pet_line(
+        p, "adopted", name=name.strip(), label=entry["label"]), p)],
+        money_entries=money)
+
+
+def cmd_rehome_pet(context, p, payload, rng):
+    env = _places_env(context)
+    pet_id = (payload or {}).get("pet_id")
+    _check(isinstance(pet_id, str) and pet_id, "invalid_input",
+           "pet_id must be a non-empty string")
+    entry = _pet_entries(env).get(pet_id)
+    _check(entry is not None, "not_found", "no such pet")
+    _check(entry.get("status") == "alive", "not_allowed",
+           "that pet is no longer with you")
+    engine = _require_places_engine()
+    _engine_call(engine.rehome_pet, env, p, pet_id)
+    return _result(events=[_event("places", _pet_line(
+        p, "goodbye", name=entry.get("name", "my pet"),
+        label=entry.get("label", "pet")), p)])
+
+
+def cmd_pet_care(context, p, payload, rng):
+    env = _places_env(context)
+    from src.game.content import places as places_content
+    pet_id = (payload or {}).get("pet_id")
+    _check(isinstance(pet_id, str) and pet_id, "invalid_input",
+           "pet_id must be a non-empty string")
+    entry = _pet_entries(env).get(pet_id)
+    _check(entry is not None, "not_found", "no such pet")
+    _check(entry.get("status") == "alive", "not_allowed",
+           "that pet is no longer with you")
+    kind = (payload or {}).get("kind")
+    options = places_content.care_options()
+    _check(kind in options, "invalid_input",
+           "kind must be one of %s" % sorted(options))
+    cost = _local_quote(env, p, options[kind])
+    _check(p.money >= cost, "not_allowed", "cannot afford it")
+    engine = _require_places_engine()
+    year = getattr(p, "age", 0)
+    label = places_content.care_labels().get(kind, kind)
+    money = [_money("places", "m7:pet:care:%s:%s:%s"
+                    % (pet_id, year, kind),
+                    "care", p, "expenses", -cost,
+                    "%s: %s" % (label, entry.get("name", pet_id)))]
+    return _result(events=[_event("places", _pet_line(
+        p, "vet_year", name=entry.get("name", "my pet"),
+        label=entry.get("label", "pet")), p)], money_entries=money)
+
+
+def _licence_gate(env, person, entry, stage):
+    """Single source for the licence spec AND dispatch (Codex #4):
+    stage order (theory before practical), the smarts floor for
+    theory, the age ladder, and the annual attempt cap — all with
+    the dispatch reasons."""
+    age = getattr(person, "age", 0)
+    stage_now = _licence_stage_now(env, person, entry["licence_id"])
+    if stage == "theory":
+        if stage_now != "none":
+            return False, "you have already passed the theory"
+        if age < entry["learner_min_age"]:
+            return False, "you must be %d or older to start" \
+                % entry["learner_min_age"]
+        if getattr(person, "smarts", 0) < entry["theory"]["min_smarts"]:
+            return False, "study more before you sit the theory"
+    else:
+        if stage_now == "full":
+            return False, "you already hold a full licence"
+        if stage_now != "learner":
+            return False, "you must hold a learner licence first"
+        if age < entry["full_min_age"]:
+            return False, "you must be %d or older for the practical" \
+                % entry["full_min_age"]
+    used = _licence_attempts_used(env, person,
+                                  entry["licence_id"]).get(stage, 0)
+    if used >= entry["practical"]["attempts_per_year"]:
+        return False, "no %s attempts left this year" % stage
+    fee = None
+    return True, None
+
+
+def cmd_licence_test(context, p, payload, rng):
+    env = _places_env(context)
+    from src.game.content import places as places_content
+    lid = (payload or {}).get("licence_id")
+    _check(isinstance(lid, str) and lid, "invalid_input",
+           "licence_id must be a non-empty string")
+    entry = places_content.licence(lid)
+    _check(entry is not None, "invalid_input",
+           "unknown licence: %r" % (lid,))
+    stage = (payload or {}).get("stage")
+    _check(stage in ("theory", "practical"), "invalid_input",
+           "stage must be 'theory' or 'practical'")
+    ok, reason = _licence_gate(env, p, entry, stage)
+    _check(ok, "not_allowed", reason)
+    fee = _local_quote(env, p, entry[stage]["fee"])
+    _check(p.money >= fee, "not_allowed", "cannot afford it")
+    # Codex #6: the outcome is a REAL draw on the command's seeded
+    # rng, stored through A — either way the fee posts exactly once
+    # and the journal tells the truth
+    draw_rng = rng if rng is not None else __import__("random")
+    passed = draw_rng.random() < entry[stage]["pass_chance"]
+    engine = _require_places_engine()
+    _engine_call(engine.record_licence_attempt, env, p, lid, stage,
+                 bool(passed))
+    # n = this year's attempt count for the frozen occurrence key
+    n = _licence_attempts_used(env, p, lid).get(stage, 1)
+    money = [_money("places", "m7:licence:%s:%s:%d" % (lid, stage, n),
+                    stage, p, "expenses", -fee,
+                    "%s test: %s (attempt %d)"
+                    % (stage.capitalize(), entry["label"], n))]
+    return _result(events=[_event("places", _place_line(
+        p, "licence_passed" if passed else "licence_failed",
+        label="%s %s" % (entry["label"], stage)), p)],
+        money_entries=money)
+
+
+def cmd_book_holiday(context, p, payload, rng):
+    env = _places_env(context)
+    from src.game.content import places as places_content
+    pid = (payload or {}).get("package_id")
+    _check(isinstance(pid, str) and pid, "invalid_input",
+           "package_id must be a non-empty string")
+    entry = places_content.package(pid)
+    _check(entry is not None, "invalid_input",
+           "unknown package: %r" % (pid,))
+    _check(getattr(p, "age", 0) >= entry.get("min_age", 0),
+           "not_allowed", "you are too young for that trip")
+    _check(_residence_city(env) is not None, "not_allowed",
+           "settle somewhere first")
+    cost = _local_quote(env, p, entry["base_price"])
+    _check(p.money >= cost, "not_allowed", "cannot afford it")
+    # ruling 6: state.trip is STRUCK - C keeps its own holiday
+    # content state; the m7_events phase serves the package's
+    # events_while_away from this record. Codex #7: the booking is
+    # owned by THIS life; a successor never inherits the trip.
+    env["m7_trip"] = {"package_id": pid,
+                      "owner_id": p.person_id,
+                      "booked_turn": env.get("turn", {})
+                      .get("turn_id"),
+                      "booked_age": getattr(p, "age", 0),
+                      "events_served": []}
+    money = [_money("places", "m7:holiday:%s" % pid, "holiday", p,
+                    "expenses", -cost, "Holiday: %s" % entry["label"])]
+    return _result(events=[_event("places", _place_line(
+        p, "moved", label="booked %s" % _mid_sentence(
+            entry["label"])), p)], money_entries=money)
+
+
+def cmd_nightlife_visit(context, p, payload, rng):
+    env = _places_env(context)
+    from src.game.content import places as places_content
+    vid = (payload or {}).get("venue_id")
+    _check(isinstance(vid, str) and vid, "invalid_input",
+           "venue_id must be a non-empty string")
+    entry = places_content.venue(vid)
+    _check(entry is not None, "invalid_input",
+           "unknown venue: %r" % (vid,))
+    # the fixed 18+ rule (ruling 2, M4 Amendment 1 pattern)
+    _check(getattr(p, "age", 0) >= 18, "not_allowed",
+           "you must be 18 or older to go out there")
+    _check(_residence_city(env) in entry["city_gate"], "not_allowed",
+           "there is no such place in your city")
+    cost = _local_quote(env, p, entry["cover_charge"])
+    _check(p.money >= cost, "not_allowed", "cannot afford it")
+    money = []
+    if cost:
+        money.append(_money("places", "m7:night:%s" % vid, "cover", p,
+                            "expenses", -cost,
+                            "Night out: %s" % entry["label"]))
+    return _result(events=[_event("places", _place_line(
+        p, "moved", label="a night at %s" % entry["label"]), p)],
+        money_entries=money)
+
+
+_PLACE_SELF_ACTIONS = {
+    "move_city": cmd_move_city,
+    "adopt_pet": cmd_adopt_pet,
+    "rehome_pet": cmd_rehome_pet,
+    "pet_care": cmd_pet_care,
+    "licence_test": cmd_licence_test,
+    "book_holiday": cmd_book_holiday,
+    "nightlife_visit": cmd_nightlife_visit,
+}
+
+
+def place_specs(context):
+    """C-owned M7 action specs (B renders these; move eligibility is
+    deliberately spec-advertised, not projected - A section 9).
+    Pure read."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    p = _player(context)
+    from src.game.content import places as places_content
+    specs = []
+    base = {"category": "places", "limits": []}
+    current = _residence_city(env)
+    for city in places_content.cities():
+        cost = _move_cost(env, p, city)
+        ok, reason = _move_gate(env, p, city)
+        if ok and p.money < cost:
+            ok, reason = False, "cannot afford the move (%d needed)" \
+                % cost
+        specs.append({**base, "id": "move_city",
+                      "label": "Move to %s" % city["label"],
+                      "city_id": city["city_id"],
+                      "visa": city["move_requirements"]["visa"],
+                      "enabled": ok, "reason": reason,
+                      "known_costs": [{"label": "Moving costs",
+                                       "amount": cost}]})
+    labels = places_content.care_labels()
+    for sp in places_content.species():
+        ok, reason = _adopt_pet_gate(env, p, sp)
+        fee = _local_quote(env, p, sp["adoption_fee"])
+        costs = ([{"label": "Adoption fee", "amount": fee}]
+                 if fee else [])
+        specs.append({**base, "id": "adopt_pet",
+                      "label": "Adopt a %s" % sp["label"].lower(),
+                      "species_id": sp["species_id"],
+                      "min_age": sp["min_age"], "enabled": ok,
+                      "reason": reason, "known_costs": costs,
+                      "inputs": [{"id": "name", "type": "text",
+                                  "label": "Name", "required": True,
+                                  "max": 24}]})
+    for pet_id, pet in _pet_entries(env).items():
+        if pet.get("status") != "alive" \
+                or pet.get("owner_id") not in (
+                    None, getattr(p, "person_id", None)):
+            continue
+        specs.append({**base, "id": "rehome_pet",
+                      "label": "Rehome %s" % pet.get("name", "pet"),
+                      "target_id": pet_id,
+                      "target_label": pet.get("name"),
+                      "pet_id": pet_id, "enabled": True, "reason": None,
+                      "known_costs": []})
+        for kind, price in places_content.care_options().items():
+            cost = _local_quote(env, p, price)
+            specs.append({**base, "id": "pet_care",
+                          "label": "%s for %s" % (labels.get(
+                              kind, kind.capitalize()),
+                                                  pet.get("name",
+                                                          "pet")),
+                          "target_id": pet_id,
+                          "target_label": pet.get("name"),
+                          "pet_id": pet_id, "kind": kind,
+                          "enabled": p.money >= cost,
+                          "reason": None if p.money >= cost
+                          else "cannot afford it",
+                          "known_costs": [{"label": kind.capitalize(),
+                                           "amount": cost}]})
+    for l in places_content.licences():
+        fee_by_stage = {stage: _local_quote(env, p, l[stage]["fee"])
+                        for stage in ("theory", "practical")}
+        for stage in ("theory", "practical"):
+            ok, reason = _licence_gate(env, p, l, stage)
+            if ok and p.money < fee_by_stage[stage]:
+                ok, reason = False, "cannot afford it"
+            specs.append({**base, "id": "licence_test",
+                          "label": "Sit the %s (%s)" % (
+                              stage, l["label"][0].lower()
+                              + l["label"][1:]),
+                          "licence_id": l["licence_id"], "stage": stage,
+                          "enabled": ok, "reason": reason,
+                          "known_costs": [{"label": "%s fee" % stage,
+                                           "amount": fee_by_stage[
+                                               stage]}]})
+    for pkg in places_content.packages():
+        cost = _local_quote(env, p, pkg["base_price"])
+        age = getattr(p, "age", 0)
+        if age < pkg.get("min_age", 0):
+            ok, reason = False, "you are too young for that trip"
+        elif p.money < cost:
+            ok, reason = False, "cannot afford it"
+        else:
+            ok, reason = True, None
+        specs.append({**base, "id": "book_holiday",
+                      "label": "Book %s" % _mid_sentence(
+                          pkg["label"]),
+                      "package_id": pkg["package_id"], "enabled": ok,
+                      "reason": reason,
+                      "known_costs": [{"label": "Trip",
+                                       "amount": cost}]})
+    for v in places_content.venues():
+        cost = _local_quote(env, p, v["cover_charge"])
+        age = getattr(p, "age", 0)
+        if age < 18:
+            ok, reason = False, "you must be 18 or older to go out " \
+                                "there"
+        elif current not in v["city_gate"]:
+            ok, reason = False, "there is no such place in your city"
+        elif p.money < cost:
+            ok, reason = False, "cannot afford it"
+        else:
+            ok, reason = True, None
+        specs.append({**base, "id": "nightlife_visit",
+                      "label": "A night at %s" % v["label"],
+                      "venue_id": v["venue_id"], "enabled": ok,
+                      "reason": reason,
+                      "known_costs": ([{"label": "Cover charge",
+                                        "amount": cost}] if cost
+                                      else [])})
+    return specs
+
+
+def _memory_slot(env, person):
+    """The remembered-consequence slot (BACKLOG: 6 chains at weight 1
+    in a 207-event pool meant ~41% of lives never saw one). Returns
+    (state_dict, served_ids, due) where due means at most one chain
+    every 3 years per life, tracked per person like the outcome
+    markers."""
+    state = env.setdefault("m6_mem_state", {})
+    if not isinstance(state, dict):
+        state = env["m6_mem_state"] = {}
+    pid = getattr(person, "person_id", None)
+    mine = state.setdefault(pid, {"last": None})
+    served_env = env.get("m6_mem_served")
+    if not isinstance(served_env, dict):
+        served_env = env["m6_mem_served"] = {}
+    served = served_env.setdefault(pid, [])
+    age = getattr(person, "age", 0)
+    due = mine.get("last") is None or age - mine["last"] >= 3
+    return mine, served, due
+
+
+def m7_events_phase(context, rng):
+    """Yearly M7 slot (after m6_outcomes, before family_events -
+    ruling 9), served through the single v3 dispatch path. Trip
+    events named by a booked holiday package are served FIRST while
+    the trip record is open (A's places.serve_trip_event marks them);
+    m7_pet_rainbow_day is excluded - A's pet-death seam serves it
+    (ruling 10: a quiet moment, never from the general pool).
+    Cadence: two-year cooldown per event id, so everyday life
+    recurs without spam."""
+    from src.game import events as event_mod
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict) and "graph" in env and
+           "next_decision_num" in env, "invalid_input",
+           "m7_events needs the game service context")
+    player = env["player"]
+    done = {"phase_id": _next_phase_after("m7_events"), "item_cursor": 0}
+    if env.get("pending"):
+        return _result(continuation=done)
+    seen_env = env.setdefault("m7_seen", {})
+    if not isinstance(seen_env, dict):
+        seen_env = env["m7_seen"] = {}
+    seen = seen_env.setdefault(player.person_id, {})
+    age = getattr(player, "age", 0)
+    seen_ids = [eid for eid, seen_age in seen.items()
+                if age - seen_age < 2]
+    seen_ids.append("m7_pet_rainbow_day")  # A's death seam owns it
+    # chain events plant per-life consequences (A's store dedups the
+    # source_key): exclude every chain this life already served
+    mem_state, mem_served, mem_due = _memory_slot(env, player)
+    seen_ids.extend(mem_served)
+    engine = event_mod.EventEngine(event_mod.load_event_files())
+    v3_context = event_mod.GameContext(env, context._service)
+    trip = env.get("m7_trip")
+    if isinstance(trip, dict) and trip.get("owner_id") not in (
+            None, player.person_id):
+        # Codex #7: the predecessor's unfinished booking expires with
+        # their life; archive it for the record, never serve it
+        env.setdefault("m7_trip_archive", []).append(trip)
+        env["m7_trip"] = None
+        trip = None
+    if isinstance(trip, dict):
+        pkg = None
+        try:
+            from src.game.content import places as _places_content
+            pkg = _places_content.package(trip.get("package_id") or "")
+        except Exception:
+            pkg = None
+        away = [eid for eid in ((pkg or {}).get("events_while_away")
+                                or [])
+                if eid not in (trip.get("events_served") or [])]
+        if away:
+            ev, bindings = engine.sample_v3(
+                rng, age, [i for i in seen_ids if i not in away],
+                v3_context, prefixes=tuple(away),
+                actor_id=player.person_id)
+            if ev is not None:
+                seen[ev["id"]] = age
+                seq = env["next_decision_num"]
+                env["next_decision_num"] += 1
+                pending = event_mod.EventEngine.instantiate3(
+                    ev, seq, rng, v3_context, prebound=bindings)
+                trip.setdefault("events_served", []).append(ev["id"])
+                if not [eid for eid in
+                        ((pkg or {}).get("events_while_away") or [])
+                        if eid not in trip["events_served"]]:
+                    env["m7_trip"] = None
+                return _result(pending_decision=pending,
+                               continuation=done)
+    # Memory slot (BACKLOG): at most one m6_mem_ chain every 3 years
+    # per life, checked BEFORE the general pool so an eligible chain
+    # reliably serves within its window; already-served chains never
+    # re-serve (a repeat would hit A's per-life source_key dedup at
+    # resolve with a different due_age)
+    mem_state, mem_served, mem_due = _memory_slot(env, player)
+    if mem_due:
+        ev, bindings = engine.sample_v3(
+            rng, age, list(mem_served), v3_context,
+            prefixes=("m6_mem_",), actor_id=player.person_id)
+        if ev is not None:
+            mem_served.append(ev["id"])
+            mem_state["last"] = age
+            seq = env["next_decision_num"]
+            env["next_decision_num"] += 1
+            pending = event_mod.EventEngine.instantiate3(
+                ev, seq, rng, v3_context, prebound=bindings)
+            return _result(pending_decision=pending,
+                           continuation=done)
+    ev, bindings = engine.sample_v3(
+        rng, age, seen_ids, v3_context,
+        prefixes=("m7_pet_", "m7_hol_", "m7_night_", "m7_move_",
+                  "m7_lic_", "m8_"),
+        actor_id=player.person_id)
+    if ev is None:
+        return _result(continuation=done)
+    seen[ev["id"]] = age
+    if ev["id"].startswith("m8_"):
+        mem_served.append(ev["id"])
+    seq = env["next_decision_num"]
+    env["next_decision_num"] += 1
+    pending = event_mod.EventEngine.instantiate3(
+        ev, seq, rng, v3_context, prebound=bindings)
+    return _result(pending_decision=pending, continuation=done)
+
+
+# register the phase (same pattern as m6_outcomes)
+_PHASES["m7_events"] = m7_events_phase
+
+# =============================================================== M8 LEGACY
+# Legacy & goals content rules (Kimi C). Catalogues live in
+# src/game/content/legacy; goal/achievement STATE and evaluation is
+# A's (features/legacy). Rulings: goals are per-life owner-keyed (12);
+# adopt_goal/abandon_goal are C-owned commands following the M3-M7
+# pattern, calling A's appliers; check trees use only the frozen v3
+# condition vocabulary via A's four accessors (ruling 8).
+_LEGACY_ACTION_IDS = ("adopt_goal", "abandon_goal")
+
+
+def _legacy_line(player, situation, **fmt):
+    """Legacy-beat journal line through C's frozen pick_year_line on
+    the cosmetic stream."""
+    from src.game.content.journal import goal_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = goal_lines.lines_for(situation)
+    recents = getattr(player, "_legacy_line_recents", None)
+    if recents is None:
+        recents = player._legacy_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _legacy_engine():
+    try:
+        from src.game.features import legacy as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_legacy_engine():
+    engine = _legacy_engine()
+    _check(engine is not None, "not_allowed",
+           "the legacy engine has not reached this save yet")
+    return engine
+
+
+def _adopt_goal_gate(env, person, goal):
+    """Single source for the goal spec AND dispatch (ruling 5):
+    min_age plus engine exclusivity (A re-checks inside its applier).
+    Pure read."""
+    age = getattr(person, "age", 0)
+    if age < goal.get("min_age", 0):
+        return False, "you must be %d or older for that goal" \
+            % goal.get("min_age", 0)
+    engine = _legacy_engine()
+    if engine is not None:
+        active_fn = getattr(engine, "active_goal", None)
+        if active_fn is not None:
+            try:
+                current = active_fn(env, person)
+            except Exception:
+                current = None
+            if current:
+                return False, "you already have an active goal — " \
+                    "abandon it first"
+    return True, None
+
+
+def cmd_adopt_goal(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "goal actions need the game service context")
+    from src.game.content import legacy as content
+    gid = (payload or {}).get("goal_id")
+    _check(isinstance(gid, str) and gid, "invalid_input",
+           "goal_id must be a non-empty string")
+    goal = content.goal(gid)
+    _check(goal is not None, "invalid_input",
+           "unknown goal: %r" % (gid,))
+    ok, reason = _adopt_goal_gate(env, p, goal)
+    _check(ok, "not_allowed", reason)
+    engine = _require_legacy_engine()
+    # A's shallow validation wants a root kind; tree-operator roots
+    # (not/any) wrap one level — A's evaluator re-wraps in all:[...]
+    # so semantics are identical (flagged to A to relax the check)
+    check = dict(goal["check"])
+    if not check.get("kind"):
+        check = {"kind": "all", "all": [check]}
+    _engine_call(engine.adopt_goal, env, p, goal_id=gid,
+                 label=goal["label"], check=check,
+                 exclusive_with=tuple(
+                     content.exclusive_with(goal)))
+    return _result(events=[_event("legacy", _legacy_line(
+        p, "adopted", label=goal["label"].lower()), p)])
+
+
+def cmd_abandon_goal(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "goal actions need the game service context")
+    from src.game.content import legacy as content
+    gid = (payload or {}).get("goal_id")
+    _check(isinstance(gid, str) and gid, "invalid_input",
+           "goal_id must be a non-empty string")
+    goal = content.goal(gid)
+    _check(goal is not None, "invalid_input",
+           "unknown goal: %r" % (gid,))
+    engine = _require_legacy_engine()
+    # abandonment is ALWAYS legal (no trap); A's abandon takes the
+    # entry id of the player's active goal for this catalogue id
+    entry_id = None
+    active_fn = getattr(engine, "active_goal", None)
+    if active_fn is not None:
+        try:
+            active = active_fn(env, p)
+            if active and active.get("catalogue_id") == gid:
+                entry_id = active.get("goal_id")
+        except Exception:
+            entry_id = None
+    _check(entry_id is not None, "not_allowed",
+           "that goal is not active")
+    _engine_call(engine.abandon_goal, env, p, entry_id)
+    return _result(events=[_event("legacy", _legacy_line(
+        p, "abandoned", label=goal["label"].lower()), p)])
+
+
+_LEGACY_SELF_ACTIONS = {
+    "adopt_goal": cmd_adopt_goal,
+    "abandon_goal": cmd_abandon_goal,
+}
+
+
+def goal_specs(context):
+    """C-owned M8 goal specs (B's Legacy screen renders these):
+    one adopt_goal per catalogue goal, one abandon_goal per A-known
+    active goal. Pure read."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    p = _player(context)
+    from src.game.content import legacy as content
+    specs = []
+    base = {"category": "legacy", "limits": [], "known_costs": []}
+    engine = _legacy_engine()
+    active_entry = None
+    if engine is not None:
+        fn = getattr(engine, "active_goal", None)
+        if fn is not None:
+            try:
+                active_entry = fn(env, p)
+            except Exception:
+                active_entry = None
+    for goal in content.goals():
+        ok, reason = _adopt_goal_gate(env, p, goal)
+        spec = {**base, "id": "adopt_goal",
+                "label": "Adopt the goal: %s" % goal["label"],
+                "goal_id": goal["goal_id"],
+                "description": goal["description"],
+                "enabled": ok, "reason": reason}
+        if active_entry and active_entry.get(
+                "catalogue_id") == goal["goal_id"]:
+            spec["enabled"] = False
+            spec["reason"] = "already active"
+        elif active_entry:
+            spec["enabled"] = False
+            spec["reason"] = "you already have an active goal — " \
+                "abandon it first"
+        specs.append(spec)
+    if active_entry:
+        goal = content.goal(active_entry.get("catalogue_id"))
+        if goal is not None:
+            specs.append({**base, "id": "abandon_goal",
+                          "label": "Abandon the goal: %s"
+                          % goal["label"],
+                          "goal_id": goal["goal_id"], "enabled": True,
+                          "reason": None})
+    return specs
+
 
 
 def romance_events_phase(context, rng):

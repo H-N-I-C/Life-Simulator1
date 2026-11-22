@@ -1,0 +1,230 @@
+{
+ "schema_version": 3,
+ "_comment": "M5 home money events (Kimi C). Gates ride the shared v3 path via the asset_state leaf (read-only probes of A's env['assets']); absent assets silently skip. Every paid choice carries a free alternative; outcomes name their subject (M3c rules).",
+ "events": [
+  {
+   "id": "m5_home_plumbing_emergency",
+   "title": "The Ceiling Gave In",
+   "text": "A brown bloom spread across the ceiling of my rented place overnight, and a drip started over my bed.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "renting"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "call_landlord", "label": "Call the landlord",
+     "effects": {"stats": {"happiness": 2}},
+     "outcome_text": "The landlord sent a plumber by evening for the ceiling in my rented place. I slept in the living room, but the drip stopped."},
+    {"id": "fix_myself", "label": "Patch it myself",
+     "cost": {"money": 120},
+     "effects": {"stats": {"smarts": 1, "health": -1}},
+     "outcome_text": "I bought sealant and a ladder and patched my rented ceiling myself for $120. It held, mostly."},
+    {"id": "bucket_it", "label": "Put a bucket under it",
+     "effects": {"stats": {"happiness": -3, "health": -2}},
+     "outcome_text": "I set a bucket under the drip in my rented flat and lived with the stain. The smell got worse all year."}
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m5_home_rent_rise",
+   "title": "The Letter from the Landlord",
+   "text": "A letter from my landlord says the rent on my place is going up next year, just like that.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "renting"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "negotiate", "label": "Negotiate the rise down",
+     "effects": {"stats": {"happiness": 1}},
+     "outcome_text": "I talked my landlord down to a smaller rent rise on my place by being polite, prepared, and mildly stubborn."},
+    {"id": "accept", "label": "Accept it",
+     "effects": {"stats": {"happiness": -2}},
+     "outcome_text": "I accepted the rent rise on my place and quietly redid my budget around it."},
+    {"id": "start_looking", "label": "Start looking elsewhere",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "The landlord's rent rise pushed me to browse listings for somewhere cheaper, mostly out of principle."}
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m5_home_landlord_inspection",
+   "title": "Inspection Notice",
+   "text": "My landlord wants to inspect my rental this week, and the place looks like a laundry accident.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "renting"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "deep_clean", "label": "Spend the weekend cleaning",
+     "effects": {"stats": {"health": -1}},
+     "outcome_text": "I scrubbed my rental top to bottom before the landlord's inspection. The landlord nodded once, which felt enormous."},
+    {"id": "tidy_quick", "label": "Tidy the obvious bits",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I hid the messiest evidence before the landlord's inspection and hoped the cupboards went unopened. They did."},
+    {"id": "as_is", "label": "Let them see it as it is",
+     "effects": {"stats": {"happiness": -3}},
+     "outcome_text": "I let the landlord inspect my rental exactly as I live in it. The sigh from the doorway will haunt me."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_deposit_dispute",
+   "title": "The Deposit Question",
+   "text": "I have moved out, and my landlord is finding creative reasons not to return my rental deposit.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "renting"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "documented", "label": "Push back with photos",
+     "effects": {"stats": {"smarts": 1}},
+     "outcome_text": "I answered my landlord's deposit excuses with the move-in photos, and the excuses got quieter."},
+    {"id": "half", "label": "Accept a partial refund",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I took half my rental deposit back from the landlord just to end the argument. It rankled, but it ended."},
+    {"id": "walk", "label": "Let it go",
+     "effects": {"stats": {"happiness": -3}},
+     "outcome_text": "I let my landlord keep the deposit. Some fights cost more than they return, but it still stung."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_nightmare_neighbour",
+   "title": "The Wall Between Us",
+   "text": "My neighbour has taken up drumming at midnight, and the wall between our homes is doing nothing at all.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "has_any"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "knock", "label": "Knock and ask nicely",
+     "effects": {"stats": {"happiness": 1}},
+     "outcome_text": "I asked my drumming neighbour, nicely, about the midnight sessions. The drumming moved to weekends."},
+    {"id": "earplugs", "label": "Buy earplugs and endure",
+     "cost": {"money": 25},
+     "effects": {"stats": {"health": -1}},
+     "outcome_text": "I spent $25 on earplugs and survived my neighbour's midnight drumming in a soft, muffled way."},
+    {"id": "complain", "label": "Complain to the building manager",
+     "effects": {"stats": {"happiness": -2}},
+     "outcome_text": "I complained to the building manager about the midnight drumming. It stopped for a week, then came back with feeling."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_moving_scam",
+   "title": "The Too-Cheap Movers",
+   "text": "A moving company quoted me half the going rate for the move, cash up front, no paperwork.",
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "decline", "label": "Walk away from the quote",
+     "effects": {"stats": {"happiness": 1}},
+     "outcome_text": "I walked away from the suspiciously cheap moving quote and found movers who actually wrote things down."},
+    {"id": "pay_up", "label": "Pay the cash up front",
+     "cost": {"money": 300},
+     "effects": {"stats": {"happiness": -4}},
+     "outcome_text": "I paid the cut-price movers $300 up front. They loaded the van and my belongings were never seen again."},
+    {"id": "check", "label": "Check their reviews first",
+     "effects": {"stats": {"smarts": 1}},
+     "outcome_text": "I looked up the cheap movers before paying; the reviews were a horror novel, so I booked someone else."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_mortgage_letter",
+   "title": "The Rate Letter",
+   "text": "The bank's letter says the interest rate on my mortgage is going up, and my monthly payment with it.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "loan",
+                           "state": "has_any"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "overpay", "label": "Overpay to blunt it",
+     "cost": {"money": 200},
+     "effects": {"stats": {"happiness": 1}},
+     "outcome_text": "I put an extra $200 against my mortgage after the rate letter, shrinking the balance the increase feeds on."},
+    {"id": "absorb", "label": "Absorb the higher payment",
+     "effects": {"stats": {"happiness": -2}},
+     "outcome_text": "I reworked my budget around the higher mortgage payment and tried not to think about the bank's profit margin."},
+    {"id": "call_bank", "label": "Call the bank and argue",
+     "effects": {"stats": {"smarts": 1, "happiness": -1}},
+     "outcome_text": "I spent an hour on hold with the bank about my mortgage rate and got a shrug with my name on it."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_repair_or_live",
+   "title": "The Roof Line",
+   "text": "Storm season has left a line of slipped tiles on my roof, and every raincloud now feels personal.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "owned"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "proper_fix", "label": "Hire a roofer",
+     "cost": {"money": 800},
+     "effects": {"stats": {"happiness": 2}},
+     "outcome_text": "I paid a roofer $800 to fix the storm damage on my roof properly. Expensive, dry, worth it."},
+    {"id": "diy", "label": "Climb up and fix it yourself",
+     "cost": {"money": 150},
+     "effects": {"stats": {"health": -2, "smarts": 1}},
+     "outcome_text": "I fixed my own roof for $150 in materials and one terrifying afternoon. The tiles have stayed put so far."},
+    {"id": "ignore", "label": "Live with the drip",
+     "effects": {"stats": {"happiness": -3, "health": -1}},
+     "outcome_text": "I left the slipped tiles on my roof alone and added a third bucket to the collection. The house disapproves."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_sublet_offer",
+   "title": "A Friend of a Friend",
+   "text": "A friend of a friend wants to sublet my spare room for cash, no questions, no paperwork.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "home",
+                           "state": "has_any"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "decline", "label": "Decline politely",
+     "effects": {"stats": {"happiness": 1}},
+     "outcome_text": "I said no to the cash-in-hand sublet of my spare room. I like my home drama-free."},
+    {"id": "cash_deal", "label": "Take the cash deal",
+     "effects": {"money": 600, "stats": {"happiness": -2}},
+     "outcome_text": "I took $600 in cash for the spare room sublet. The no-questions arrangement turned out to have questions after all."},
+    {"id": "proper", "label": "Offer a proper arrangement",
+     "effects": {"money": 200, "stats": {"happiness": 1}},
+     "outcome_text": "I offered the subletter a proper written room agreement instead. They paid $200 and respected the house rules."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m5_home_eviction_warning",
+   "title": "The Notice on the Door",
+   "text": "A notice on my door says pay what I owe or the tenancy ends. The words are formal; the threat is not.",
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "asset_state", "asset_type": "loan",
+                           "state": "in_arrears"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "legal_aid", "label": "Seek free legal advice",
+     "effects": {"stats": {"smarts": 1}},
+     "outcome_text": "A free legal-aid clinic helped me answer the eviction notice properly, and the clock slowed down."},
+    {"id": "promise", "label": "Promise a payment plan",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I called about the eviction notice and promised a payment plan. The voice on the line said they would note it, which is something."},
+    {"id": "pack", "label": "Start packing",
+     "effects": {"stats": {"happiness": -4}},
+     "outcome_text": "I started packing before the eviction notice could turn into bailiffs. Leaving on my own terms, at least."}
+   ],
+   "weight": 1
+  }
+ ]
+}

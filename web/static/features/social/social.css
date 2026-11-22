@@ -203,3 +203,23 @@
   color: var(--v2-bad, var(--v2so-fallback-bad));
   margin-top: 2px;
 }
+
+/* M8 (ruling 1): the Family tree row linking to the Legacy screen. */
+.v2so-famtree {
+  appearance: none;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  text-align: left;
+}
+.v2so-famtree-ic { color: var(--v2-accent, #2a63e6); }
+.v2so-famtree-label { font-weight: 800; }
+.v2so-famtree-chev { margin-left: auto; color: var(--v2-muted, #6b7690); }

@@ -1,0 +1,259 @@
+/* v2 Legacy module styles (Kimi B, M8 §UI). The overlay host itself is
+ * themed in v2/theme.css (mirrors .v2-person-host); these are the
+ * screen's internals: cards, goal tiles, badges, per-generation tree
+ * lists (ruling 4: vertical at every width, never a horizontal scroll),
+ * the read-only record sheet and the M5-dialect confirm panel.
+ * 320-safe by construction: chips wrap, money lines wrap, grids are
+ * single-column. */
+
+.v2lg-scope {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--v2-ink, #16203a);
+}
+
+.v2lg-title {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+}
+
+.v2lg-card {
+  background: var(--v2-card, #fff);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.v2lg-card-title { margin: 0; font-size: 1.05rem; }
+
+.v2lg-muted {
+  margin: 0;
+  color: var(--v2-muted, #6b7690);
+  font-size: .9rem;
+}
+
+.v2lg-empty { padding: 24px 16px; text-align: center; color: var(--v2-muted); }
+
+.v2lg-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--v2-track, #e7ebf3);
+  color: var(--v2-ink-soft, #2b3550);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.v2lg-tag-active { background: #e3edff; color: var(--v2-accent, #2a63e6); }
+.v2lg-tag-completed { background: #e5f4ea; color: var(--v2-bar-good, #15803d); }
+.v2lg-tag-abandoned { background: var(--v2-track, #e7ebf3); color: var(--v2-muted); }
+
+/* ---- goals ------------------------------------------------------------- */
+.v2lg-goal { display: flex; flex-direction: column; gap: 6px; }
+.v2lg-goal-head { display: flex; align-items: center; gap: 8px; }
+.v2lg-goal-label { font-weight: 800; }
+
+.v2lg-minis { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.v2lg-tiles { display: flex; flex-direction: column; gap: 8px; }
+
+.v2lg-tile {
+  appearance: none;
+  text-align: left;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.v2lg-tile:disabled { cursor: not-allowed; opacity: .85; }
+.v2lg-tile-on { border-color: var(--v2-accent, #2a63e6); }
+.v2lg-tile-label { font-weight: 800; }
+.v2lg-tile-desc { font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2lg-reason { font-size: .8rem; color: var(--v2-bar-bad, #dc2626); }
+
+.v2lg-history-toggle {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--v2-accent, #2a63e6);
+  font-weight: 700;
+  cursor: pointer;
+}
+.v2lg-count {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--v2-track, #e7ebf3);
+  font-size: .78rem;
+}
+.v2lg-chev { margin-left: auto; }
+.v2lg-history { display: flex; flex-direction: column; gap: 4px; }
+.v2lg-history[hidden] { display: none; }
+.v2lg-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .92rem;
+}
+
+/* ---- achievements ------------------------------------------------------ */
+.v2lg-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.v2lg-badge {
+  border: 1px solid rgba(127, 127, 127, .22);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fbfcff;
+}
+.v2lg-badge-ic { color: var(--v2-bar-3, #a16207); }
+.v2lg-badge-label { font-weight: 800; }
+
+/* ---- heirlooms / will / memory ---------------------------------------- */
+.v2lg-heirloom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed rgba(127, 127, 127, .35);
+  border-radius: 12px;
+}
+.v2lg-heirloom-label { font-weight: 700; }
+
+.v2lg-will-line { margin: 0; }
+.v2lg-will-line b { font-weight: 800; }
+
+.v2lg-memory {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--v2-accent, #2a63e6);
+  background: #f6f8fd;
+  border-radius: 0 10px 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v2lg-memory-text { font-style: italic; }
+.v2lg-uncover { margin: 0; color: var(--v2-muted); font-size: .85rem; }
+
+/* ---- family tree (per-generation vertical lists, ruling 4) ------------- */
+.v2lg-gen { display: flex; flex-direction: column; gap: 6px; }
+.v2lg-gen-title {
+  margin: 6px 0 0;
+  font-size: .85rem;
+  color: var(--v2-muted, #6b7690);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.v2lg-gen-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2lg-node {
+  appearance: none;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  min-width: 0;
+}
+.v2lg-node:disabled { cursor: default; opacity: .8; }
+.v2lg-node-name { font-weight: 800; }
+.v2lg-node-meta { font-size: .78rem; color: var(--v2-muted, #6b7690); }
+
+/* ---- life records ------------------------------------------------------ */
+.v2lg-record {
+  appearance: none;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.v2lg-record-head { display: flex; align-items: center; gap: 8px; }
+.v2lg-record-meta { font-size: .85rem; color: var(--v2-ink-soft, #2b3550); }
+.v2lg-record-money { font-size: .85rem; color: var(--v2-muted, #6b7690); }
+
+/* ---- read-only record sheet (ruling 2) --------------------------------- */
+.v2lg-sheet {
+  background: var(--v2-card, #fff);
+  border: 1px solid var(--v2-accent, #2a63e6);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v2lg-sheet-back {
+  appearance: none;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--v2-accent, #2a63e6);
+  font-weight: 700;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+/* ---- confirm panel (M5 dialect) ---------------------------------------- */
+.v2lg-confirm {
+  position: sticky;
+  bottom: 8px;
+  background: var(--v2-card, #fff);
+  border: 1px solid var(--v2-accent, #2a63e6);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v2lg-confirm-title { font-weight: 800; }
+.v2lg-note { font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2lg-cost-line { font-size: .9rem; }
+.v2lg-error { color: var(--v2-danger, #b91c1c); font-size: .9rem; font-weight: 700; }
+.v2lg-confirm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.v2lg-confirm-go, .v2lg-cancel {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.v2lg-confirm-go { background: var(--v2-accent, #2a63e6); color: #fff; }
+.v2lg-cancel { background: var(--v2-track, #e7ebf3); color: var(--v2-ink, #16203a); }

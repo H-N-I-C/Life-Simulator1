@@ -35,7 +35,10 @@
   --v2-gap: 10px;
   --v2-header-h: 64px;
   --v2-tabbar-h: 72px;
-  --v2-dock-h: 48px;
+  --v2-dock-h: 88px;   /* measured real dock height (statsbar + undo row
+                          + paddings); the scroll region's padding-bottom
+                          calc uses this to keep the last content clear
+                          of the fixed dock (M5 polish). */
   --v2-age-good: #15803d;
   --v2-age-good-dark: #064e27;
   --v2-age-grad: radial-gradient(circle at 35% 30%, #15803d 0%,
@@ -175,6 +178,7 @@ main:has(> #gameView:not([hidden])) {
   letter-spacing: .4px;
   opacity: 1;
 }
+.v2-header-cash .v2-header-nw { margin-top: 2px; }
 
 .v2-header-btn {
   width: 40px;
@@ -437,6 +441,19 @@ main:has(> #gameView:not([hidden])) {
   /* above the decision sheet (modal z-index 100) so a person opened from a
    * sheet chip sits on top; Back returns to the still-open sheet */
   z-index: 110;
+  background: var(--v2-page);
+  overflow-y: auto;
+}
+
+/* ---- M8 Legacy screen host (Kimi B) ------------------------------------
+ * Same full-screen surface as the person host, one notch below it so a
+ * living tree node's trip to the Person page stacks on top (Back closes
+ * the person first, then the Legacy screen). */
+.v2lg-overlay[hidden] { display: none; }
+.v2lg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
   background: var(--v2-page);
   overflow-y: auto;
 }

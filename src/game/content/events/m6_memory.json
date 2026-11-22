@@ -1,0 +1,165 @@
+{
+ "schema_version": 3,
+ "_comment": "M6 remembered-consequence chains (Kimi C). Choices that come back years later: record_consequence plants a flat-effect consequence in A's store (due_age computed at record time; source_key frozen chain:{event_id}:{choice_id}, unique per choice). Every planting choice also carries its present-tense outcome. Free exits throughout; M3c context rules.",
+ "events": [
+  {
+   "id": "m6_mem_buried_letter",
+   "title": "The Letter You Never Sent",
+   "text": "Cleaning out a drawer, I found the letter from my old friend — the one with all the things we never said out loud.",
+   "conditions": {"min_age": 16},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "keep", "label": "Keep the letter",
+     "effects": {"stats": {"happiness": 1},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_buried_letter:keep",
+                  "due_age_offset": 8,
+                  "effects": {"happiness": -3},
+                  "journal_text": "The letter I kept all those years finally surfaced again, and it still knew where to press."}},
+     "outcome_text": "I put the unsent letter back in the drawer, folded exactly as it was. Some things you keep on purpose."},
+    {"id": "burn", "label": "Burn the letter",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I burned the old letter in the sink and watched the unsaid things curl into smoke."},
+    {"id": "send_now", "label": "Send it after all these years",
+     "effects": {"stats": {"happiness": 2, "smarts": 1}},
+     "outcome_text": "I mailed the ancient letter with a note confessing the delay. Miraculously, an answer came back."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m6_mem_lent_instrument",
+   "title": "The Loaned Guitar",
+   "text": "A friend going through a rough year asks to borrow my instrument — just for a while, they promise.",
+   "conditions": {"min_age": 10},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "lend", "label": "Lend it gladly",
+     "effects": {"stats": {"happiness": 2},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_lent_instrument:lend",
+                  "due_age_offset": 3,
+                  "effects": {"happiness": 3},
+                  "journal_text": "My old instrument came home at last, scarred and tuned differently, carrying someone else's story with it."}},
+     "outcome_text": "I lent my instrument to my friend with a hug. It left the house looking like a small goodbye."},
+    {"id": "lend_wary", "label": "Lend it, but write your name inside",
+     "effects": {"stats": {"happiness": 1},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_lent_instrument:lend_wary",
+                  "due_age_offset": 3,
+                  "effects": {"money": -120, "happiness": 1},
+                  "journal_text": "The instrument I once lent came back needing repairs I had quietly expected to pay for."}},
+     "outcome_text": "I lent the instrument but signed my name inside the case, just in case the years forgot whose it was."},
+    {"id": "decline", "label": "Say you cannot part with it",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I told my friend I could not lend the instrument. The hug after was shorter than usual."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m6_mem_promised_recital",
+   "title": "The Promise Made to Grandma",
+   "text": "Over tea, my grandmother asks me to play for her 'when you are good enough' — and she says it like a sacred appointment.",
+   "conditions": {"min_age": 8},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "promise", "label": "Promise her a recital",
+     "effects": {"stats": {"happiness": 2},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_promised_recital:promise",
+                  "due_age_offset": 6,
+                  "effects": {"happiness": 4},
+                  "journal_text": "I finally played the promised recital, and the front row held the memory of the promise itself."}},
+     "outcome_text": "I promised my grandmother a recital someday. She wrote the date in her diary even though there was no date."},
+    {"id": "deflect", "label": "Laugh it off",
+     "effects": {"stats": {"happiness": -1},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_promised_recital:deflect",
+                  "due_age_offset": 6,
+                  "effects": {"happiness": -3},
+                  "journal_text": "The recital I laughed off years ago came back to me at a family dinner, quoted by everyone."}},
+     "outcome_text": "I laughed off the recital idea. My grandmother laughed too, a beat slower than usual."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m6_mem_old_bet",
+   "title": "The Bet, In Writing",
+   "text": "My childhood friend produces a creased paper: the bet we signed in crayon and witnesses, with an amount we thought was a fortune.",
+   "conditions": {"min_age": 12},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "honour", "label": "Honour the bet",
+     "effects": {"stats": {"happiness": 2},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_old_bet:honour",
+                  "due_age_offset": 5,
+                  "effects": {"money": -250, "happiness": 2},
+                  "journal_text": "The crayon-signed bet came due exactly as written, and paying it was the best money I spent that year."}},
+     "outcome_text": "I honoured the ridiculous crayon bet on the spot. My friend framed the receipt."},
+    {"id": "contest", "label": "Contest it on a technicality",
+     "effects": {"stats": {"happiness": -2},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_old_bet:contest",
+                  "due_age_offset": 5,
+                  "effects": {"happiness": -2},
+                  "journal_text": "The bet I weaseled out of on a technicality resurfaced at a reunion, held up as the exact moment everyone knew me."}},
+     "outcome_text": "I contested the crayon bet on a technicality and won, in the narrowest legal sense of winning."},
+    {"id": "burn_paper", "label": "Burn the evidence",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I burned the crayon contract over the sink. My friend said they had made copies at age nine."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m6_mem_side_deal",
+   "title": "The Favour Off the Books",
+   "text": "An acquaintance offers me a quiet, cash-only arrangement — no receipts, no questions, 'just between us'.",
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "accept", "label": "Take the deal",
+     "effects": {"money": 400, "stats": {"happiness": 1},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_side_deal:accept",
+                  "due_age_offset": 7,
+                  "effects": {"money": -650, "happiness": -2},
+                  "journal_text": "The off-the-books deal from years back finally found its way onto someone's books, with my name spelled correctly."}},
+     "outcome_text": "I took the quiet cash and asked nothing. The money was easy; the quiet was the expensive part."},
+    {"id": "refuse", "label": "Refuse politely",
+     "effects": {"stats": {"happiness": 1}},
+     "outcome_text": "I refused the off-the-books favour. The acquaintance shrugged and the conversation moved on, lighter."}
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m6_mem_kept_diaries",
+   "title": "The Box of Diaries",
+   "text": "A box of my old diaries surfaces during a move — years of my own handwriting, utterly unguarded.",
+   "conditions": {"min_age": 10},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+    {"id": "keep", "label": "Keep the box",
+     "effects": {"stats": {"happiness": 1},
+                 "record_consequence": {
+                  "source_key": "chain:m6_mem_kept_diaries:keep",
+                  "due_age_offset": 4,
+                  "effects": {"happiness": 3},
+                  "journal_text": "I finally reread the diaries I kept, and the person who wrote them sent a message forward in time that arrived on schedule."}},
+     "outcome_text": "I kept the box of diaries sealed and labelled. Some mail is addressed to a future me."},
+    {"id": "read_burn", "label": "Read one, then bin the rest",
+     "effects": {"stats": {"happiness": -1}},
+     "outcome_text": "I read one diary entry, winced for whoever wrote it, and recycled the rest."},
+    {"id": "bin", "label": "Bin the whole box unread",
+     "effects": {"stats": {"happiness": -2}},
+     "outcome_text": "I binned the diaries unread. The bin lid sounded very final."}
+   ],
+   "weight": 1
+  }
+ ]
+}

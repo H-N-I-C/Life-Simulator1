@@ -5,7 +5,8 @@ accessors for C's v3 condition leaves, and popularity. Content never
 mutates social state directly; everything measurable is person_id keyed.
 """
 
-KINDS = ("acquaintance", "friend", "best_friend", "rival", "bully")
+KINDS = ("acquaintance", "friend", "best_friend", "rival", "bully",
+         "former_classmate")
 STATUSES = ("active", "faded", "estranged")
 INVITE_KINDS = ("party", "study_group", "after_work", "team_practice")
 CLUB_MEMBER_CAP = 15

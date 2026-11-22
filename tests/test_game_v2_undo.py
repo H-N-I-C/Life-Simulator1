@@ -71,48 +71,55 @@ def pick_surface(st):
     return out
 
 
+def resolve_one(svc, gid, st, rid):
+    """Resolve the open pending with the first option the server
+    accepts; unique request ids per call (a reused request_id replays a
+    stored response or conflicts)."""
+    d = st["pending_decision"]
+    opts = sorted(d["options"],
+                  key=lambda o: 0 if o.get("enabled", True) else 1)
+    for o in opts:
+        try:
+            return svc.command(gid, st["revision"], rid,
+                               "resolve_decision",
+                               {"decision_id": d["id"],
+                                "option_id": o["id"]})
+        except GameError as e:
+            if e.code != "not_allowed":
+                raise
+    raise AssertionError("no resolvable option")
+
+
 def settle_clean_year(svc, gid, seed, prefix):
-    """Advance until an age_up starts with NO pending open and completes
-    WITHOUT interruption. Returns (before, after) where `before` is the
-    settled state == the undo snapshot of the completed year (nothing
-    mutated between capture and the age_up, no resolves during it).
-    Request ids are prefixed uniquely by the caller — reusing a
-    request_id would replay a stored response instead of executing."""
+    """Advance ONE year and return (before, after). `before` is the
+    state right before the year's age_up — exactly the envelope the
+    year's undo restores. M5/M6 events interrupt nearly EVERY year
+    (measured: 0 uninterrupted years in 60), so the year resolves its
+    interruptions with unique request ids; those resolves ride INSIDE
+    the same undo boundary (undo restores the age_up snapshot, rolling
+    back the whole year including its resolves). Request ids are
+    prefixed uniquely by the caller — reusing a request_id would
+    replay a stored response instead of executing."""
     st = svc.get_state(gid)
     guard = 0
-    while guard < 120:
-        while st["pending_decision"] and guard < 120:
-            d = st["pending_decision"]
-            opts = sorted(d["options"],
-                          key=lambda o: 0 if o.get("enabled", True) else 1)
-            for o in opts:
-                try:
-                    st = svc.command(gid, st["revision"],
-                                     f"{prefix}-c{guard}", "resolve_decision",
-                                     {"decision_id": d["id"],
-                                      "option_id": o["id"]})
-                    break
-                except GameError as e:
-                    if e.code != "not_allowed":
-                        raise
-            guard += 1
-            if st["status"] == "dead":
-                return None, st
-        if st["status"] == "dead":
-            return None, st
-        before = pick_surface(svc.get_state(gid))
-        st = svc.command(gid, st["revision"], f"{prefix}-a{guard}",
-                         "age_up", {})
+    # drain any leftover pending from a previous interrupted year
+    while st["pending_decision"] and guard < 400:
+        st = resolve_one(svc, gid, st, f"{prefix}-c{guard}")
         guard += 1
         if st["status"] == "dead":
             return None, st
-        if st["pending_decision"] is None:
-            return before, st
-        # interrupted year: loop — the drain at the top resolves it and
-        # the next age_up takes a fresh snapshot (undo here would replay
-        # the identical interruption forever: the restored RNG
-        # deterministically reproduces the same year)
-    raise AssertionError("could not settle a clean year")
+    before = pick_surface(svc.get_state(gid))
+    st = svc.command(gid, st["revision"], f"{prefix}-a", "age_up", {})
+    guard += 1
+    # drain the year's interruptions until the turn completes
+    while st["pending_decision"] and guard < 400:
+        st = resolve_one(svc, gid, st, f"{prefix}-y{guard}")
+        guard += 1
+    if st["status"] == "dead":
+        return None, st
+    if guard >= 400:
+        raise AssertionError("could not settle a year")
+    return before, st
 
 
 class CanUndoLifecycleTests(unittest.TestCase):
@@ -157,6 +164,11 @@ class FullRestoreTests(unittest.TestCase):
                 before, st = settle_clean_year(svc, gid, seed, f"pre{seed}-{n}")
                 if st["status"] == "dead":
                     self.skipTest(f"seed {seed}: died early")
+            # revision stays MONOTONIC across restoration (Codex undo
+            # review): before R -> year (age_up + in-year resolves) ->
+            # undo response; never backwards. With M5/M6 events the
+            # year carries `k` resolves, each its own +1.
+            in_year_resolves = st["revision"] - before["revision"] - 1
             st = svc.command(gid, st["revision"], f"undo-{seed}",
                              "undo_year", {})
             after = pick_surface(st)
@@ -171,10 +183,8 @@ class FullRestoreTests(unittest.TestCase):
             self.assertEqual(st["can_undo"],
                              {"enabled": False,
                               "reason": "only one year can be undone"})
-            # revision stays MONOTONIC across restoration (Codex undo
-            # review): before R -> year R+1 -> undo response R+2, never
-            # back to R+1
-            self.assertEqual(st["revision"], before["revision"] + 2)
+            self.assertEqual(st["revision"],
+                             before["revision"] + 2 + in_year_resolves)
 
 
 class DeterminismTests(unittest.TestCase):
@@ -191,15 +201,18 @@ class DeterminismTests(unittest.TestCase):
                     self.skipTest(f"seed {seed}: died early")
             # the age-5 year ends with the guaranteed new_friend offer:
             # resolve it (first enabled option), then take one raw
-            # age_up so the target year is uninterrupted by resolves
+            # age_up so the target year's snapshot is taken clean
+            nf = 0
             while st["pending_decision"]:
                 d = st["pending_decision"]
                 opt = next(o for o in d["options"]
                            if o.get("enabled", True))
                 st = svc.command(gid, st["revision"],
-                                 f"pre{seed}-nf", "resolve_decision",
+                                 f"pre{seed}-nf{nf}",
+                                 "resolve_decision",
                                  {"decision_id": d["id"],
                                   "option_id": opt["id"]})
+                nf += 1
             st = svc.command(gid, st["revision"], f"yr-{seed}", "age_up",
                              {})
             if st["status"] == "dead":

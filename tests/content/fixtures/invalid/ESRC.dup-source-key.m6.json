@@ -1,0 +1,24 @@
+{"events": [
+  {"id": "m6_mem_test_dup_key", "schema_version": 3,
+   "title": "Two Copies of the Same Promise",
+   "text": "Two old friends each gave me a paper with the same promise written on it.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 16},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "private"},
+   "choices": [
+     {"id": "keep_one", "label": "Keep the first one",
+      "effects": {"record_consequence": {
+        "source_key": "chain:shared",
+        "due_age_offset": 5,
+        "effects": {"happiness": -2},
+        "journal_text": "The first paper stayed in my drawer for years."}},
+      "outcome_text": "I tucked the first paper into my drawer and forgot it."},
+     {"id": "keep_two", "label": "Keep the second one",
+      "effects": {"record_consequence": {
+        "source_key": "chain:shared",
+        "due_age_offset": 6,
+        "effects": {"money": -100},
+        "journal_text": "The second paper stayed in my coat for years."}},
+      "outcome_text": "I slipped the second paper into my coat lining."}],
+   "weight": 1}]}

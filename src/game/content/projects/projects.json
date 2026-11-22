@@ -1,0 +1,295 @@
+{
+ "schema_version": 1,
+ "families": {
+  "instrument": {
+   "points_per_hour": 6
+  },
+  "writing": {
+   "points_per_hour": 4
+  },
+  "training": {
+   "points_per_hour": 8
+  },
+  "craft": {
+   "points_per_hour": 5
+  },
+  "language": {
+   "points_per_hour": 6
+  }
+ },
+ "projects": [
+  {
+   "project_id": "learn_violin",
+   "label": "Learning the violin",
+   "family": "instrument",
+   "required": 156,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10,
+    15
+   ],
+   "base_price": 220,
+   "min_age": 6,
+   "trait_gate": null,
+   "abandon_hook": {
+    "source_key": "chain:prj:learn_violin:abandoned",
+    "due_age_offset": 4,
+    "effects": {
+     "happiness": -2
+    },
+    "journal_text": "The violin I gave up on turned up in a cupboard, strings gone dull, still owed an apology."
+   },
+   "outcome_ref": "prj_out_learn_violin"
+  },
+  {
+   "project_id": "learn_guitar",
+   "label": "Learning the guitar",
+   "family": "instrument",
+   "required": 104,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 180,
+   "min_age": 6,
+   "trait_gate": null,
+   "abandon_hook": {
+    "source_key": "chain:prj:learn_guitar:abandoned",
+    "due_age_offset": 3,
+    "effects": {
+     "happiness": -1
+    },
+    "journal_text": "My old guitar sat in the corner for years, quietly outliving the version of me that quit it."
+   },
+   "outcome_ref": "prj_out_learn_guitar"
+  },
+  {
+   "project_id": "learn_piano",
+   "label": "Learning the piano",
+   "family": "instrument",
+   "required": 208,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 450,
+   "min_age": 6,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_learn_piano"
+  },
+  {
+   "project_id": "write_novel",
+   "label": "Writing a novel",
+   "family": "writing",
+   "required": 234,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 0,
+   "min_age": 12,
+   "trait_gate": null,
+   "abandon_hook": {
+    "source_key": "chain:prj:write_novel:abandoned",
+    "due_age_offset": 5,
+    "effects": {
+     "happiness": -2
+    },
+    "journal_text": "The novel I abandoned surfaced years later as a folder of chapters I still could not open."
+   },
+   "outcome_ref": "prj_out_write_novel"
+  },
+  {
+   "project_id": "write_memoir",
+   "label": "Writing my memoir",
+   "family": "writing",
+   "required": 104,
+   "hours_options": [
+    2,
+    4,
+    6
+   ],
+   "base_price": 0,
+   "min_age": 30,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_write_memoir"
+  },
+  {
+   "project_id": "write_poems",
+   "label": "Writing poems",
+   "family": "writing",
+   "required": 52,
+   "hours_options": [
+    1,
+    2,
+    4,
+    6
+   ],
+   "base_price": 0,
+   "min_age": 12,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_write_poems"
+  },
+  {
+   "project_id": "train_marathon",
+   "label": "Training for a marathon",
+   "family": "training",
+   "required": 58,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10,
+    15
+   ],
+   "base_price": 0,
+   "min_age": 16,
+   "trait_gate": null,
+   "abandon_hook": {
+    "source_key": "chain:prj:train_marathon:abandoned",
+    "due_age_offset": 2,
+    "effects": {
+     "happiness": -1
+    },
+    "journal_text": "The race number I never used stayed pinned to the fridge for years."
+   },
+   "outcome_ref": "prj_out_train_marathon"
+  },
+  {
+   "project_id": "train_swim_goal",
+   "label": "Training for a long swim",
+   "family": "training",
+   "required": 39,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 0,
+   "min_age": 10,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_train_swim_goal"
+  },
+  {
+   "project_id": "train_strength",
+   "label": "Building real strength",
+   "family": "training",
+   "required": 78,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10,
+    15
+   ],
+   "base_price": 0,
+   "min_age": 16,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_train_strength"
+  },
+  {
+   "project_id": "craft_woodwork",
+   "label": "Learning woodwork",
+   "family": "craft",
+   "required": 187,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 260,
+   "min_age": 12,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_craft_woodwork"
+  },
+  {
+   "project_id": "craft_quilt",
+   "label": "Quilting a family quilt",
+   "family": "craft",
+   "required": 83,
+   "hours_options": [
+    2,
+    4,
+    6
+   ],
+   "base_price": 140,
+   "min_age": 10,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_craft_quilt"
+  },
+  {
+   "project_id": "craft_pottery",
+   "label": "Learning pottery",
+   "family": "craft",
+   "required": 94,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 160,
+   "min_age": 8,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_craft_pottery"
+  },
+  {
+   "project_id": "language_french",
+   "label": "Learning French",
+   "family": "language",
+   "required": 156,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 90,
+   "min_age": 6,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_language_french"
+  },
+  {
+   "project_id": "language_spanish",
+   "label": "Learning Spanish",
+   "family": "language",
+   "required": 156,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 90,
+   "min_age": 6,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_language_spanish"
+  },
+  {
+   "project_id": "language_sign",
+   "label": "Learning sign language",
+   "family": "language",
+   "required": 104,
+   "hours_options": [
+    2,
+    4,
+    6,
+    10
+   ],
+   "base_price": 70,
+   "min_age": 6,
+   "trait_gate": null,
+   "outcome_ref": "prj_out_language_sign"
+  }
+ ]
+}

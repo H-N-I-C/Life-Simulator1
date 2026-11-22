@@ -1,0 +1,191 @@
+/* v2 Assets module styles (Kimi B, M5). Namespace: v2as-*. Consumes the
+ * frozen §Tokens (theme.css loads after module stylesheets); fallback
+ * defaults keep a bare test host working. No !important on tokens. */
+
+.v2as-scope {
+  --v2as-fallback-accent: #2a63e6;
+  --v2as-fallback-ink: #16203a;
+  --v2as-fallback-muted: #6b7690;
+  --v2as-fallback-card: #ffffff;
+  --v2as-fallback-track: #e7ebf3;
+  --v2as-fallback-good: #15803d;
+  --v2as-fallback-bad: #b3261e;
+  --v2as-fallback-warn: #b45309;
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-gap, 10px);
+  color: var(--v2-ink, var(--v2as-fallback-ink));
+  margin-bottom: 12px;
+}
+
+.v2as-empty, .v2as-hint {
+  color: var(--v2-muted, var(--v2as-fallback-muted));
+  font-size: .9rem;
+  margin: 4px 0 0;
+}
+
+.v2as-card {
+  background: var(--v2-card, var(--v2as-fallback-card));
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 12px 14px;
+}
+/* arrears: amber card border — the warning the frozen contract pins */
+.v2as-arrears {
+  border: 2px solid var(--v2as-fallback-warn);
+}
+.v2as-title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.v2as-parents { font-weight: 800; margin: 2px 0; }
+
+.v2as-row {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--v2as-fallback-track);
+}
+.v2as-row:first-of-type { border-top: 0; }
+.v2as-row-body { flex: 1; min-width: 0; }
+.v2as-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.v2as-label { font-weight: 700; }
+.v2as-value { font-weight: 800; white-space: nowrap; }
+.v2as-debt { color: var(--v2-bad, var(--v2as-fallback-bad)); font-weight: 800; white-space: nowrap; }
+.v2as-row-bad .v2as-label { color: var(--v2-bad, var(--v2as-fallback-bad)); }
+
+.v2as-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.v2as-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--v2-bar-track, var(--v2as-fallback-track));
+  overflow: hidden;
+}
+.v2as-bar-fill { height: 100%; background: var(--v2-bar-good, var(--v2as-fallback-good)); }
+.v2as-bar-fill.v2as-bar-mid { background: var(--v2as-fallback-warn); }
+.v2as-bar-fill.v2as-bar-low { background: var(--v2-bad, var(--v2as-fallback-bad)); }
+.v2as-pct {
+  font-size: .8rem;
+  font-weight: 800;
+  color: var(--v2-muted, var(--v2as-fallback-muted));
+  min-width: 34px;
+  text-align: right;
+}
+
+.v2as-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+.v2as-tag {
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--v2as-fallback-track);
+  color: var(--v2-ink, var(--v2as-fallback-ink));
+}
+.v2as-tag-good { background: rgba(21, 128, 61, .14); color: var(--v2-bar-good, var(--v2as-fallback-good)); }
+.v2as-tag-warn { background: rgba(180, 83, 9, .14); color: var(--v2as-fallback-warn); }
+.v2as-tag-bad { background: rgba(179, 38, 30, .12); color: var(--v2-bad, var(--v2as-fallback-bad)); }
+.v2as-tag-sec { background: rgba(42, 99, 230, .12); color: var(--v2-accent, var(--v2as-fallback-accent)); }
+
+/* ---- action tiles + confirm (freeze ruling 2: server preview + confirm) */
+.v2as-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.v2as-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  border: 1px solid var(--v2as-fallback-track);
+  border-radius: 12px;
+  background: var(--v2-card, var(--v2as-fallback-card));
+  padding: 9px 11px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.v2as-tile:active { transform: scale(.98); }
+.v2as-tile-label { font-weight: 700; }
+.v2as-tile-cost {
+  font-size: .78rem;
+  font-weight: 800;
+  color: var(--v2-bad, var(--v2as-fallback-bad));
+}
+.v2as-reason {
+  font-size: .74rem;
+  color: var(--v2-muted, var(--v2as-fallback-muted));
+}
+.v2as-tile[disabled] { opacity: .65; cursor: not-allowed; }
+.v2as-tile-on { border-color: var(--v2-accent, var(--v2as-fallback-accent)); }
+
+.v2as-confirm {
+  margin-top: 10px;
+  border: 1px solid var(--v2-accent, var(--v2as-fallback-accent));
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.v2as-confirm-title { font-weight: 800; }
+.v2as-confirm-cost {
+  font-weight: 800;
+  color: var(--v2-bad, var(--v2as-fallback-bad));
+}
+.v2as-input { display: flex; flex-direction: column; gap: 3px; }
+.v2as-input-label { font-size: .8rem; font-weight: 700; }
+.v2as-input input, .v2as-input select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--v2as-fallback-track);
+  border-radius: 8px;
+}
+.v2as-error {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--v2-bad, var(--v2as-fallback-bad));
+}
+.v2as-confirm-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.v2as-confirm-go {
+  font: inherit;
+  font-weight: 800;
+  color: #fff;
+  background: var(--v2-accent, var(--v2as-fallback-accent));
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+.v2as-cancel {
+  font: inherit;
+  font-weight: 700;
+  background: transparent;
+  border: 1px solid var(--v2as-fallback-track);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  color: var(--v2-muted, var(--v2as-fallback-muted));
+}

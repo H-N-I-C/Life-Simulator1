@@ -1,0 +1,178 @@
+{
+ "schema_version": 1,
+ "goals": [
+  {
+   "goal_id": "homeowner",
+   "label": "Own a home",
+   "description": "Buy a place with my name on the deed.",
+   "min_age": 18,
+   "exclusive_with": [
+    "globetrotter"
+   ],
+   "check": {
+    "kind": "asset_state",
+    "asset_type": "home",
+    "state": "owned"
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "debt_free",
+   "label": "Live debt-free",
+   "description": "Owe nothing to any bank.",
+   "min_age": 18,
+   "exclusive_with": [],
+   "check": {
+    "not": {
+     "kind": "asset_state",
+     "asset_type": "loan",
+     "state": "has_any"
+    }
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "first_car",
+   "label": "Get my own car",
+   "description": "Buy a car that starts when asked.",
+   "min_age": 18,
+   "exclusive_with": [],
+   "check": {
+    "kind": "asset_state",
+    "asset_type": "car",
+    "state": "owned"
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "the_writer",
+   "label": "Write a novel",
+   "description": "Finish the book I keep starting.",
+   "min_age": 12,
+   "exclusive_with": [],
+   "check": {
+    "kind": "project_done",
+    "catalogue_id": "write_novel",
+    "unserved": false
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "maestro",
+   "label": "Learn the violin",
+   "description": "Play a real tune, start to finish.",
+   "min_age": 6,
+   "exclusive_with": [],
+   "check": {
+    "kind": "project_done",
+    "catalogue_id": "learn_violin",
+    "unserved": false
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "polyglot",
+   "label": "Learn a language",
+   "description": "Hold a conversation that isn't in my mother tongue.",
+   "min_age": 6,
+   "exclusive_with": [],
+   "check": {
+    "any": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "language_french",
+      "unserved": false
+     },
+     {
+      "kind": "project_done",
+      "catalogue_id": "language_spanish",
+      "unserved": false
+     },
+     {
+      "kind": "project_done",
+      "catalogue_id": "language_sign",
+      "unserved": false
+     }
+    ]
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "marathoner",
+   "label": "Run a marathon",
+   "description": "Train for it and then actually run it.",
+   "min_age": 16,
+   "exclusive_with": [],
+   "check": {
+    "kind": "project_done",
+    "catalogue_id": "train_marathon",
+    "unserved": false
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "family_person",
+   "label": "Raise a family",
+   "description": "Three children, one loud table.",
+   "min_age": 18,
+   "exclusive_with": [],
+   "check": {
+    "kind": "children_count_at_least",
+    "value": 3
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "centenarian",
+   "label": "Live to 100",
+   "description": "Get the telegram from the monarch.",
+   "min_age": 0,
+   "exclusive_with": [
+    "globetrotter"
+   ],
+   "check": {
+    "kind": "age_at_least",
+    "value": 100
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "globetrotter",
+   "label": "See the world",
+   "description": "Live in at least two countries.",
+   "min_age": 18,
+   "exclusive_with": [
+    "homeowner",
+    "centenarian"
+   ],
+   "check": {
+    "kind": "countries_lived_at_least",
+    "value": 2
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "rolling_in_it",
+   "label": "Make a fortune",
+   "description": "Hold $100,000 of my own.",
+   "min_age": 18,
+   "exclusive_with": [],
+   "check": {
+    "kind": "money_at_least",
+    "value": 100000
+   },
+   "journal": "goal_lines"
+  },
+  {
+   "goal_id": "lifelong_learner",
+   "label": "Go back to study",
+   "description": "Enroll in something new after thirty.",
+   "min_age": 30,
+   "exclusive_with": [],
+   "check": {
+    "kind": "active_enrollment"
+   },
+   "journal": "goal_lines"
+  }
+ ]
+}

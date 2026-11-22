@@ -1,0 +1,17 @@
+{"events": [
+  {"id": "m7_pet_test_all_paid", "schema_version": 3,
+   "title": "Every Option Invoiced",
+   "text": "Whatever I picked, the vet wanted money for it.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18,
+                  "all": [{"kind": "owns_pet", "species": "dog"}]},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "pay_full", "label": "Pay the full bill",
+      "cost": {"money": 220},
+      "outcome_text": "I paid the full bill and winced at the total."},
+     {"id": "pay_plan", "label": "Start a payment plan",
+      "cost": {"money": 90},
+      "outcome_text": "I signed a payment plan for the vet bills."}],
+   "weight": 1}]}

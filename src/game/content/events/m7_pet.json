@@ -1,0 +1,423 @@
+{
+ "schema_version": 3,
+ "_comment": "M7 pet events (Kimi C). Gate: owns_pet; m7_pet_rainbow_day is served ONLY by A's pet-death seam (ruling 10) - excluded from the m7_events pool in rule_actions.",
+ "events": [
+  {
+   "id": "m7_pet_vet_emergency",
+   "title": "The Midnight Cough",
+   "text": "My dog starts coughing in the middle of the night, and every worst-case scenario shows up at once.",
+   "conditions": {
+    "min_age": 8,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "species": "dog"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "vet_now",
+     "label": "Emergency vet, whatever it costs",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "The emergency vet kept my dog overnight for $180 and sent us home with medicine and enormous relief.",
+     "cost": {
+      "money": 180
+     }
+    },
+    {
+     "id": "wait_morning",
+     "label": "Wait for the morning clinic",
+     "effects": {
+      "stats": {
+       "happiness": -2,
+       "health": -1
+      }
+     },
+     "outcome_text": "I waited for the morning clinic with my coughing dog. It turned out fine, and I aged several years."
+    },
+    {
+     "id": "home_remedy",
+     "label": "Try a home remedy first",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I steamed the bathroom and cuddled my dog through the cough. By dawn it had settled. Never again, though."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_chewed_shoes",
+   "title": "The Chewed Shoe Census",
+   "text": "My shoes have become a gallery of tooth marks, courtesy of the creature I feed and house.",
+   "conditions": {
+    "min_age": 8,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "any_species": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "train",
+     "label": "Spend the month training properly",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I trained my pet out of the shoe habit with patience and treats. The shoes that survived feel decorated, not damaged."
+    },
+    {
+     "id": "shrug",
+     "label": "Accept the new shoe aesthetic",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I accepted that my shoes now tell a story with teeth marks in them. Visitors ask. I shrug."
+    },
+    {
+     "id": "toys",
+     "label": "Buy a mountain of chew toys",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I bought $40 of chew toys, and my pet transferred all chewing operations to them within a week. Worth it.",
+     "cost": {
+      "money": 40
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_park_friendship",
+   "title": "The Park Regulars",
+   "text": "The same faces appear at the park at the same hour, all of us holding leads and small talk.",
+   "conditions": {
+    "min_age": 8,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "any_species": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "regulars",
+     "label": "Become a park regular",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "My pet and I became park regulars. The dogs negotiate their own friendships; we just hold the leads."
+    },
+    {
+     "id": "nod",
+     "label": "Keep it to nods",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I kept park relations to polite nods. My pet, however, now has a best friend and a schedule."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_lost_scare",
+   "title": "The Open Gate",
+   "text": "The gate was open and my pet was gone, and the street had never looked so wide.",
+   "conditions": {
+    "min_age": 8,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "any_species": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "search",
+     "label": "Search the streets for hours",
+     "effects": {
+      "stats": {
+       "happiness": -1,
+       "health": -1
+      }
+     },
+     "outcome_text": "I searched for hours before finding my pet three streets away, delighted by their adventure and deaf to my panic."
+    },
+    {
+     "id": "found_fast",
+     "label": "Check the neighbour's yard first",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I checked the neighbour's yard first - the one with the barbecue - and collected my pet mid-begging."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_neighbour_complaint",
+   "title": "The Note on the Door",
+   "text": "A note from the building manager: a neighbour has complained about my pet's unreasonable enthusiasm.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "any_species": true
+     },
+     {
+      "kind": "asset_state",
+      "asset_type": "home",
+      "state": "renting"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "apologise",
+     "label": "Apologise and adjust the routine",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I apologised to the building manager and shifted our noisy hours. The note stays in a drawer as a warning."
+    },
+    {
+     "id": "argue",
+     "label": "Argue your pet's case",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I argued my pet's case to the building manager with a photo album of good behaviour. It half-worked."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_old_age",
+   "title": "The Slower Walks",
+   "text": "My pet's walks get shorter each season; the enthusiasm is all there, the springs are not.",
+   "conditions": {
+    "min_age": 8,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "any_species": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "slow",
+     "label": "Match their pace, enjoy the long way",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I learned to walk at my pet's pace, which turns out to be where all the interesting smells are anyway."
+    },
+    {
+     "id": "checkup",
+     "label": "Book a senior check-up",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "health": 1
+      }
+     },
+     "outcome_text": "The senior check-up cost $90 and came back 'old, opinionated, fine', which describes us both.",
+     "cost": {
+      "money": 90
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_rainbow_day",
+   "title": "The Empty Lead",
+   "text": "The food bowl is clean and the lead hangs by the door, and the house sounds different today.",
+   "conditions": {
+    "min_age": 8,
+    "all": [
+     {
+      "kind": "owns_pet",
+      "any_species": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "remember",
+     "label": "Let yourself grieve them properly",
+     "effects": {
+      "stats": {
+       "happiness": -3,
+       "health": -1
+      }
+     },
+     "outcome_text": "I gave my pet a proper goodbye and a long, slow walk down memory lane. Good pets never really leave; they just stop needing walks."
+    },
+    {
+     "id": "share",
+     "label": "Call someone who knew them",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I called the person who knew my pet best, and we traded the same three stories until they got funny again."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_pet_found_kitten",
+   "title": "The Box of Kittens",
+   "text": "A cardboard box outside the shops holds three kittens and a sign reading 'free to a good home'.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_pet_housing"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "take_one",
+     "label": "Take one home",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I took home one of the kittens, who has already decided the house was always theirs."
+    },
+    {
+     "id": "shelter",
+     "label": "Take them to the shelter together",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I delivered the box to the shelter, where all three kittens were claimed within the week. Good sign-writing, that."
+    },
+    {
+     "id": "walk_on",
+     "label": "Walk past, heart clenched",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I walked past the box of kittens with my heart clenched and my arms full of groceries. I think about them sometimes."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

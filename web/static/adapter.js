@@ -89,6 +89,29 @@ export function normalizeState(raw) {
     // (same source person.js/event cards use) so feature modules render
     // real avatars and the family relationship bar.
     social: raw.social ? normalizeSocial(raw.social, peopleById) : null,
+    // M5 (A-owned projection, frozen 02-contracts-A.md §Projections): the
+    // adapter only joins loans/policies/arrears onto the holding rows so
+    // the module can render badges — pure derivation, no new figures.
+    assets: raw.assets ? normalizeAssets(raw.assets,
+                                         typeof raw.money === "number"
+                                           ? raw.money : 0) : null,
+    // M6 (A-owned projection, frozen 02-contracts-A.md §7 + kickoff
+    // ruling 1): pass-through only — pct and age_in are server-computed,
+    // the adapter derives nothing.
+    projects: raw.projects || null,
+    // M7 (A's projection, frozen 02-contracts-A.md §9): pass-throughs
+    // only — residence/pets/licences render verbatim; no state.trip
+    // (kickoff ruling 6: tile-only holidays).
+    places: raw.places || null,
+    pets: raw.pets || null,
+    licences: raw.licences || null,
+    // M8 (A's projection, frozen 02-contracts-A.md §9 + kickoff rulings
+    // 1-12): pass-throughs only — goals/achievements/heirlooms/will/
+    // family_memory(+uncover_count) render verbatim; family_tree and
+    // life_records likewise; no derived figures.
+    legacy: raw.legacy || null,
+    familyTree: raw.family_tree || null,
+    lifeRecords: raw.life_records || null,
     generation: raw.generation ?? 1,
     completedLives: Array.isArray(raw.completed_lives) ? raw.completed_lives
                                                        : [],
@@ -97,6 +120,35 @@ export function normalizeState(raw) {
     succession: raw.succession || null,
     continuation: raw.continuation || null,
   };
+}
+
+/* Per-catalogue specs carry the target id inline (M5 dialect, extended by
+ * M6/M7). First match wins; the module builds its command payload from the
+ * result without inventing keys. */
+function assetPayloadOf(a) {
+  if (a.home_id) return { home_id: a.home_id };
+  if (a.car_id) {
+    return { car_id: a.car_id,
+             ...(a.condition ? { condition: a.condition } : {}) };
+  }
+  if (a.possession_id) return { possession_id: a.possession_id };
+  if (a.product_id) return { product_id: a.product_id };
+  if (a.loan_id) return { loan_id: a.loan_id };
+  if (a.catalogue_id) return { catalogue_id: a.catalogue_id };
+  if (a.project_id) return { project_id: a.project_id };
+  if (a.city_id) return { city_id: a.city_id };
+  if (a.species_id) return { species_id: a.species_id };
+  if (a.pet_id) return { pet_id: a.pet_id };
+  if (a.licence_id) {
+    return { licence_id: a.licence_id,
+             ...(a.stage ? { stage: a.stage } : {}) };
+  }
+  if (a.package_id) return { package_id: a.package_id };
+  if (a.venue_id) return { venue_id: a.venue_id };
+  // M8 (ruling 9): C's adopt_goal/abandon_goal specs carry the catalogue
+  // goal_id inline (same M5 dialect).
+  if (a.goal_id) return { goal_id: a.goal_id };
+  return null;
 }
 
 export function normalizeAction(a) {
@@ -112,10 +164,28 @@ export function normalizeAction(a) {
     inputs: (a.inputs || []).map(normalizeInput),
     knownCosts: a.known_costs || a.knownCosts || [],
     limits: a.limits || [],
+    // M8: C's goal catalogue copy for the adopt_goal tiles/panel.
+    description: a.description || null,
     // Frozen M2 shape: ineligible/used actions are projected with
     // enabled:false and a precise reason.
     enabled: a.enabled !== false,
     reason: a.reason || "",
+    // M5 (C's asset_specs dialect): per-catalogue specs carry the target
+    // id inline (home_id/car_id/possession_id/product_id) rather than
+    // target_id. Passed through verbatim so the Assets module can build
+    // the command payload without inventing keys. M6 (projects) extends
+    // the same dialect: catalogue_id for start_project, project_id for
+    // add_hours/abandon_project, plus the advertised hours_options.
+    // M7 (places/life) extends it again: city_id/species_id/pet_id/
+    // licence_id(+stage)/package_id/venue_id (B §5, frozen C §2).
+    assetPayload: assetPayloadOf(a),
+    // M7: the fixed 18+ badge on nightlife venue tiles (frozen adults_only
+    // flag; the under-18 refusal stays a visible disabled reason).
+    adultsOnly: !!a.adults_only,
+    // M6: the hours choices C advertises for start_project/add_hours.
+    hoursOptions: a.hours_options || null,
+    // M6: the advertised tradeoff cost copy shown beside the toggle.
+    tradeoffReason: a.tradeoff_reason || a.tradeoffReason || null,
   };
 }
 
@@ -204,6 +274,51 @@ export function normalizeSocial(rawSocial, peopleById) {
       inv && inv.host ? { ...inv, host: fill(inv.host) } : inv);
   }
   return social;
+}
+
+/* ---- M5 assets projection --------------------------------------------- */
+
+/* A-owned projection (frozen docs/collab/M5/02-contracts-A.md §Projections):
+   homes/cars/possessions/loans/policies/arrears. The adapter adds only
+   presentation joins the wire deliberately splits: each car's policy and
+   loan, each home's mortgage loan, and the arrears record per loan. All
+   figures stay exactly as the server sent them — no client math. */
+export function normalizeAssets(rawAssets, cash) {
+  if (!rawAssets || typeof rawAssets !== "object") return null;
+  const list = (v) => Array.isArray(v) ? v : [];
+  const loans = list(rawAssets.loans).map((l) => ({ ...l }));
+  const loanById = {};
+  for (const l of loans) loanById[l.loan_id] = l;
+  const arrearsByLoan = {};
+  for (const a of list(rawAssets.arrears)) {
+    if (a && typeof a.loan_id === "string") arrearsByLoan[a.loan_id] = a;
+  }
+  const policyByAsset = {};
+  for (const p of list(rawAssets.policies)) {
+    if (p && typeof p.asset_id === "string") policyByAsset[p.asset_id] = p;
+  }
+  const homes = list(rawAssets.homes).map((h) => ({
+    ...h,
+    mortgage: h && h.mortgage_id ? loanById[h.mortgage_id] || null : null,
+  }));
+  const cars = list(rawAssets.cars).map((c) => ({
+    ...c,
+    loan: c && c.loan_id ? loanById[c.loan_id] || null : null,
+    policy: c ? policyByAsset[c.asset_id] || null : null,
+  }));
+  return {
+    cash,
+    net_worth: typeof rawAssets.net_worth === "number"
+      ? rawAssets.net_worth : null,
+    homes, cars,
+    possessions: list(rawAssets.possessions).map((p) => ({ ...p })),
+    loans: loans.map((l) => ({
+      ...l,
+      arrears: arrearsByLoan[l.loan_id] || null,
+    })),
+    policies: list(rawAssets.policies).map((p) => ({ ...p })),
+    arrears: list(rawAssets.arrears).map((a) => ({ ...a })),
+  };
 }
 
 /* ---- finances projection ---------------------------------------------- */

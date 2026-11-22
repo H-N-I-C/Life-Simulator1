@@ -1,4 +1,32 @@
 > FROZEN v1 by Claude 2026-11-21, with the rulings in 00-kickoff.md.
+> AMENDMENT 2026-11-22 (Claude, D QA findings): (a) the asset purchase
+> leg is ALWAYS -(price + fees) — the mortgage principal arrives ONLY
+> through the loan_borrow leg (the old price-principal reading
+> manufactured cash); (b) manual repay_loan posts its OWN per-call key
+> `fin:repay:{loan_id}:{n}` (n from a counter in the assets envelope,
+> undo-safe) — the scheduled phase payment keeps `fin:loan:{loan_id}:
+> {year}`, so several repays in one year are distinct legs; (c) each
+> insurance policy posts its OWN per-year premium leg
+> `fin:premium:{policy_id}:{year}` (category `expenses`) in the finance
+> phase — premiums are never folded into the upkeep leg.
+> AMENDMENT 3 (Claude, Codex M5+M6 review P1s #1-#3, 2026-11-22):
+> (d) a financed sale posts the sale leg GROSS (+current value,
+> `fin:sell:{asset_id}`) alongside the repayment leg
+> (`fin:sellloan:{loan_id}:{asset_id}`); net proceeds are RETURNED,
+> not posted — a net leg deducted the secured principal twice;
+> (e) a default/deficiency is a debt TRANSFER: the `loan_borrow` leg
+> (`fin:deficiency:{loan_id}`) pairs with an equal settlement leg
+> (`fin:settle:{loan_id}`, category `loan_repay`), net cash 0, and the
+> defaulted loan's remaining principal moves to the deficiency loan
+> (zeroed); (f) scheduled servicing reserves a RUNNING available-cash
+> budget per finance phase — each emitted payment/fee is reserved
+> before the next liability's affordability check, so jointly
+> unaffordable loans enter arrears instead of overdrafting.
+> AMENDMENT 4 (Claude, Codex review #8, 2026-11-22): selling or
+> repossessing an asset DELETES its attached insurance policies, and
+> the finance phase defensively skips any policy whose asset is no
+> longer owned by the household — a disposed asset never charges
+> premiums.
 # §Engine (Kimi A) — M5 contracts: assets/liabilities, loans &
 # amortisation, arrears, the yearly finance phase, asset inheritance,
 # migration. PROPOSED v1, 2026-11-21. ONLY Kimi A writes this file;

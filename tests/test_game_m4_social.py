@@ -1073,5 +1073,129 @@ class SmallFixesTests(unittest.TestCase):
                     self.assertIsNotNone(ref["social"]["kind"])
 
 
+class M4DeferredBacklogTests(unittest.TestCase):
+    """BACKLOG (M4 deferred, A slice):
+    (1) the legacy new_friend EVENT (v3 file path) mints a REAL
+        Friends-group friend on the 'Go play' choice — not a nameless
+        journal line;
+    (2) classmates fade to 'former_classmate' (kind change, status
+        faded) at graduation — never auto-estranged.
+    3 hash seeds where it matters.
+    """
+
+    def _new_friend_event_pending(self, env, seq):
+        from src.game import events as event_mod
+        engine_events = event_mod.load_event_files()
+        ev = next(e for e in engine_events if e["id"] == "new_friend")
+        engine = event_mod.EventEngine(engine_events)
+        pending = engine.instantiate(
+            ev, seq, env["player"].firstname, [])
+        return pending
+
+    def test_new_friend_event_mints_real_friend(self):
+        for seed in SEEDS:
+            svc = make_service()
+            st = new_game(svc, seed, "nf")
+            gid = st["game_id"]
+            env = svc._load(gid)
+            env["player"].age = 6
+            env["used_decisions"] = []
+            pending = self._new_friend_event_pending(env, 1)
+            env["pending"] = pending
+            svc._save(env)
+            opt1 = next(o for o in pending["options"]
+                        if o["id"].endswith("_o1"))
+            st = svc.command(gid, st["revision"], f"nf-r{seed}",
+                             "resolve_decision",
+                             {"decision_id": pending["id"],
+                              "option_id": opt1["id"]})
+            friends = [p for g in st["social"]["groups"]
+                       if g["group_id"] == "friends"
+                       for p in g["people"]]
+            self.assertEqual(len(friends), 1, seed)
+            soc = friends[0]["social"]
+            self.assertEqual(soc["kind"], "friend", seed)
+            self.assertEqual(soc["status"], "active", seed)
+            self.assertTrue(soc["memory"], seed)
+
+    def test_new_friend_event_decline_mints_nobody(self):
+        for seed in SEEDS:
+            svc = make_service()
+            st = new_game(svc, seed, "nfd")
+            gid = st["game_id"]
+            env = svc._load(gid)
+            env["player"].age = 6
+            env["used_decisions"] = []
+            pending = self._new_friend_event_pending(env, 1)
+            env["pending"] = pending
+            svc._save(env)
+            opt2 = next(o for o in pending["options"]
+                        if not o["id"].endswith("_o1"))
+            st = svc.command(gid, st["revision"], f"nfd-r{seed}",
+                             "resolve_decision",
+                             {"decision_id": pending["id"],
+                              "option_id": opt2["id"]})
+            friends = [p for g in st["social"]["groups"]
+                       if g["group_id"] == "friends"
+                       for p in g["people"]]
+            self.assertEqual(friends, [], seed)
+            self.assertEqual(st["social"]["people"]
+                             if "people" in st["social"] else {}, {},
+                             seed)
+
+    def test_classmates_fade_to_former_at_graduation(self):
+        from src.game.features.social import circles as circles_mod
+        from src.game.features.social import state as social
+        for seed in SEEDS:
+            svc = make_service()
+            st = new_game(svc, seed, "grad")
+            gid = st["game_id"]
+            env = svc._load(gid)
+            env["player"].age = 16
+            env["player"].grades = 60
+            svc._save(env)
+            env = svc._load(gid)
+            circles_mod.reconcile(env, svc, None)
+            member_ids = circles_mod.group_member_ids(env, "classmates")
+            self.assertTrue(member_ids, seed)
+            # one bonded classmate survives graduation with their kind
+            bonded = member_ids[0]
+            social.apply_kind(env, env["player"], bonded, "friend")
+            svc._save(env)
+            # graduation: leave school entirely (legacy clears grades)
+            env = svc._load(gid)
+            env["player"].age = 18
+            env["player"].grades = None
+            svc._save(env)
+            env = svc._load(gid)
+            circles_mod.reconcile(env, svc, None)
+            st_state = social.ensure(env)
+            for pid in member_ids:
+                rec = st_state["people"][pid]
+                if pid == bonded:
+                    self.assertEqual(rec["kind"], "friend", seed)
+                else:
+                    self.assertEqual(rec["kind"], "former_classmate",
+                                     seed)
+                self.assertEqual(rec["status"], "faded", seed)
+                self.assertNotEqual(rec["status"], "estranged", seed)
+            # the circle emptied; faded former classmates surface in the
+            # Friends group bucket (kept contacts)
+            self.assertEqual(circles_mod.group_member_ids(env,
+                                                          "classmates"),
+                             [], seed)
+            faded_bucket = circles_mod.group_member_ids(env, "friends")
+            for pid in member_ids[1:]:
+                self.assertIn(pid, faded_bucket, seed)
+            # drift afterwards never auto-estranges them
+            import random as _random
+            from src.game.features.social import drift as social_drift
+            env["turn"]["turn_id"] = "t_grad1"
+            social_drift.annual_hook(env, svc, _random.Random(1))
+            for pid in member_ids[1:]:
+                self.assertNotEqual(st_state["people"][pid]["status"],
+                                    "estranged", seed)
+
+
 if __name__ == "__main__":
     unittest.main()

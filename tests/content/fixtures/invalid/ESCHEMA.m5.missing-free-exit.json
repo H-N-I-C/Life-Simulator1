@@ -1,0 +1,19 @@
+{
+  "id": "m5_car_test_all_paid",
+  "schema_version": 3,
+  "title": "Every Road Costs Money",
+  "text": "Whatever I picked, somebody wanted money for it.",
+  "interaction": {"kind": "car_repair"},
+  "conditions": {"min_age": 18},
+  "roles": {"actor": {"kind": "person", "select": "player"}},
+  "audience": {"scope": "private"},
+  "choices": [
+    {"id": "pay_garage", "label": "Pay the garage",
+     "cost": {"money": 200},
+     "outcome_text": "The garage took the car for a week and my money."},
+    {"id": "pay_mobile", "label": "Call the mobile mechanic",
+     "cost": {"money": 350},
+     "outcome_text": "The mobile mechanic fixed it in the driveway for a fee."}
+  ],
+  "weight": 1
+}

@@ -101,7 +101,7 @@ async function v2Apply(s) {
     if (v2Shell) v2Shell.closeAux();
     closeV2Panels();
     selectScreen("activities");
-    await openV2PanelDispatch(s.panel, s.personId);
+    await openV2PanelDispatch(s.panel, s.personId, s.anchor);
     if (Number.isFinite(s.scroll)) v2SetScroll(s.scroll);
   } else if (s.lives) {
     setCurrentGameId(null);
@@ -110,22 +110,24 @@ async function v2Apply(s) {
   if (v2Shell) v2Shell.sync();
 }
 
-/* ---------- feature panels (editor / family tree / dating & weddings) ----- */
+/* ---------- feature panels (editor / family tree / dating & weddings / legacy) */
 function isV2PanelOpen() {
   const ep = $("editorPanel");
   return Boolean((ep && !ep.hidden) ||
                  (familyTreeCard && !familyTreeCard.hidden) ||
-                 (m25Card && !m25Card.hidden));
+                 (m25Card && !m25Card.hidden) ||
+                 (legacyOverlay && !legacyOverlay.hidden));
 }
 function closeV2Panels(except) {
   const ep = $("editorPanel");
   if (ep && except !== "editor") ep.hidden = true;
   if (familyTreeCard && except !== "familyTree") familyTreeCard.hidden = true;
   if (m25Card && except !== "m25") m25Card.hidden = true;
+  if (legacyOverlay && except !== "legacy") legacyOverlay.hidden = true;
 }
-function openV2Panel(which) {
-  v2Push({ panel: which });
-  return Promise.resolve(openV2PanelDispatch(which)).then(() => {
+function openV2Panel(which, anchor) {
+  v2Push({ panel: which, ...(anchor ? { anchor } : {}) });
+  return Promise.resolve(openV2PanelDispatch(which, null, anchor)).then(() => {
     if (v2Shell) v2Shell.sync();
   }).catch(() => showToast("Couldn't open this panel.", true));
 }
@@ -300,6 +302,18 @@ const FEATURE_MODULES = [
   { key: "social", hostId: "v2ClubsMount",
     path: "/static/features/social/clubs.js",
     exportName: "mountClubs" },
+  { key: "assets", hostId: "v2AssetsMount",
+    path: "/static/features/assets/assets.js",
+    exportName: "mountAssets" },
+  { key: "projects", hostId: "v2ProjectsMount",
+    path: "/static/features/projects/projects.js",
+    exportName: "mountProjects" },
+  { key: "places", hostId: "v2PlacesMount",
+    path: "/static/features/places/places.js",
+    exportName: "mountPlaces" },
+  { key: "pets", hostId: "v2LifeMount",
+    path: "/static/features/life/life.js",
+    exportName: "mountLife" },
 ];
 const featureHandles = new Map();
 
@@ -354,7 +368,9 @@ function applyPendingPause() {
   const paused = Boolean(state && state.pending);
   document.querySelectorAll(
     "#v2CareersMount, #v2EducationMount, #v2SkillsMount, " +
-    "#v2SocialMount, #v2ClubsMount").forEach((host) => {
+    "#v2SocialMount, #v2ClubsMount, #v2AssetsMount, " +
+    "#v2ProjectsMount, #v2PlacesMount, #v2LifeMount, " +
+    "#v2LegacyOverlay").forEach((host) => {
     if (host.hidden) return;
     host.classList.toggle("v2-paused", paused);
     for (const b of host.querySelectorAll("button")) {
@@ -398,6 +414,11 @@ function render() {
   // --- M3 feature modules (careers/education on Occupation, skills on
   // Activities): update with the fresh projection slice per §Shell.
   syncFeatureModules(s);
+
+  // --- M8 Legacy screen: keep the open overlay fresh on every refresh.
+  if (legacyHandle && legacyOverlay && !legacyOverlay.hidden) {
+    legacyHandle.update();
+  }
 
   // --- turn progress: player-facing text only (feel-pass F2) — internal
   // turn ids and phase names never reach the player view ---
@@ -775,12 +796,27 @@ function renderSectionCards() {
   // Finances
   const fin = financeRows(state);
   const fc = $("financesCard");
+  // M5: when the assets module is live it owns the money SUMMARY
+  // (net-worth strip in the Assets tab); the legacy card drops its
+  // duplicated balance/estimate header but KEEPS the ledger table —
+  // the leg-by-leg record stays findable (same dedupe precedent as the
+  // M4 family roster: one summary, no duplicated facts). The finance
+  // ACTION list stays reachable below.
   const ledgerRows = fin.ledger.slice(-12).reverse().map((r) =>
     `<tr><td>${esc(r.age ?? "")}</td><td>${esc(r.category || "")}</td>
      <td>${esc(r.description || "")}</td>
      <td class="${r.amount < 0 ? "neg" : "pos"}">${formatMoney(r.amount)}</td>
      <td>${r.balance_after != null ? formatMoney(r.balance_after) : ""}` +
      `</td></tr>`).join("");
+  if (state.assets) {
+    fc.hidden = false;
+    fc.innerHTML = ledgerRows
+      ? `<h2>Ledger</h2><table class="ledger"><thead>
+      <tr><th>Age</th><th>Category</th><th>Description</th><th>Amount</th>
+      <th>Balance</th></tr></thead><tbody>${ledgerRows}</tbody></table>`
+      : "";
+  } else {
+  fc.hidden = false;
   fc.innerHTML = `<h2>Finances</h2>
     <div class="kvlist">${kv([
       ["Balance", formatMoney(fin.balance ?? state.money)],
@@ -806,6 +842,7 @@ function renderSectionCards() {
     ${ledgerRows ? `<h2>Ledger</h2><table class="ledger"><thead>
       <tr><th>Age</th><th>Category</th><th>Description</th><th>Amount</th>
       <th>Balance</th></tr></thead><tbody>${ledgerRows}</tbody></table>` : ""}`;
+  }
 }
 
 function renderFamilySection() {
@@ -924,8 +961,9 @@ function renderActions() {
   const acts = $("actionList");
   acts.innerHTML = "";
   const general = state.actions.filter(
-    (a) => GENERAL_CATEGORIES.includes(a.category) ||
-          !ACTION_CATEGORIES.includes(a.category));
+    (a) => a.category !== "legacy" &&
+          (GENERAL_CATEGORIES.includes(a.category) ||
+          !ACTION_CATEGORIES.includes(a.category)));
   for (const a of general) {
     const b = actionButton(a);
     if (a.id === "age_up") b.classList.add("primary");
@@ -1655,6 +1693,18 @@ const shellHooks = {
     }
     v2Shell && v2Shell.navigate(screen, params);
   },
+  // M8 (ruling 1): open the Legacy screen from the ⋯ menu / the
+  // Relationships "Family tree" row, optionally scrolled to a section.
+  openLegacy: (anchor) => openV2Panel("legacy", anchor),
+  // M8 ruling 2: a living tree node leaves the Legacy screen for the M4
+  // Person page (the deceased get a read-only record sheet instead, so
+  // they never reach this hook).
+  leaveToPerson: (pid) => {
+    if (!pid) return;
+    closeV2Panels();
+    if (v2Shell) v2Shell.sync();
+    shellHooks.navigate("person", { personId: pid });
+  },
   // USER BUG FIX: header Back for plain screens; the shell handles menu /
   // overlay / panels itself. History-driven so browser Back matches.
   onNavBack: () => {
@@ -1698,11 +1748,12 @@ async function openEditorFromShell(personId, fromHistory) {
   }
 }
 
-function openV2PanelDispatch(which, personId) {
+function openV2PanelDispatch(which, personId, anchor) {
   // Restoring any panel must not push another navigation entry.
   if (which === "editor") return openEditorFromShell(personId, true);
   if (which === "familyTree") return openFamilyTreePanel();
   if (which === "m25") return openM25Panel();
+  if (which === "legacy") return openLegacyPanel(anchor, true);
   return Promise.resolve();
 }
 
@@ -1714,6 +1765,7 @@ async function ensureV2Shell() {
     getActiveScreen: () => activeScreen,
     onAllLives: () => $("backToLives").click(),
     onEditor: () => openEditorFromShell(undefined, false),
+    onLegacy: () => openV2Panel("legacy"),
     onFamilyTree: () => openV2Panel("familyTree"),
     onM25: () => openV2Panel("m25"),
     // §Editor navigation: exact person ID from the Person module.
@@ -1813,6 +1865,59 @@ $("m25Toggle").addEventListener("click", async () => {
     showToast("Dating & weddings failed to load.", true);
   }
 });
+
+/* M8 Legacy screen (Kimi B, features/legacy). Ruling 1: no new tab — a
+ * full screen opened from the header "⋯" menu (and from Relationships'
+ * "Family tree" row), with Back support via the existing v2 panel
+ * machinery. Hidden until A projects state.legacy; the module reads the
+ * whole state each render and is kept fresh while the screen is open. */
+let legacyOverlay = null;
+let legacyMountEl = null;
+let legacyModule = null;
+let legacyHandle = null;
+
+function ensureLegacyOverlay() {
+  if (legacyOverlay) return legacyOverlay;
+  legacyOverlay = document.createElement("div");
+  legacyOverlay.id = "v2LegacyOverlay";
+  legacyOverlay.className = "v2lg-overlay";
+  legacyOverlay.hidden = true;
+  legacyMountEl = document.createElement("div");
+  legacyMountEl.id = "v2LegacyMount";
+  legacyOverlay.appendChild(legacyMountEl);
+  gameView.appendChild(legacyOverlay);
+  return legacyOverlay;
+}
+
+async function openLegacyPanel(anchor, fromHistory) {
+  // Hidden until live: pre-M8 saves never reach here (the menu entry is
+  // hidden); this guard is defense-in-depth for stale history entries.
+  if (!state || !state.legacy) {
+    if (legacyOverlay) legacyOverlay.hidden = true;
+    return;
+  }
+  if (!fromHistory) v2Push({ panel: "legacy", ...(anchor ? { anchor } : {}) });
+  closeV2Panels("legacy");
+  ensureLegacyOverlay();
+  legacyOverlay.hidden = false;
+  if (!legacyModule) {
+    legacyModule = await import("/static/features/legacy/legacy.js");
+  }
+  if (!legacyHandle) {
+    legacyHandle = legacyModule.mountLegacy(legacyMountEl, shellHooks);
+  } else {
+    legacyHandle.update();
+  }
+  if (anchor) {
+    const target = legacyMountEl.querySelector("#v2lg-" + anchor);
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  } else if (typeof legacyOverlay.scrollTo === "function") {
+    legacyOverlay.scrollTo({ top: 0, behavior: "instant" });
+  }
+  applyPendingPause();
+}
 
 /* Global error boundary "Retry": re-render from the server's current
  * state — always safe, never a mutation. Falls back to the lives list. */

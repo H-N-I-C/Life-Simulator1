@@ -160,6 +160,23 @@ export function mountSocial(root, hooks, data) {
       frag.appendChild(p);
     }
 
+    // ---- M8 (ruling 1): the family tree lives on the Legacy screen;
+    // Relationships links to it with one compact row, hidden until A
+    // projects state.family_tree.
+    const fullState = typeof hooks.getState === "function"
+      ? hooks.getState() : null;
+    if (fullState && fullState.familyTree &&
+        typeof hooks.openLegacy === "function") {
+      const row = el("button", "v2so-famtree", "");
+      row.type = "button";
+      row.setAttribute("aria-label", "Family tree");
+      row.append(el("span", "v2so-famtree-ic", "❖"),
+                 el("span", "v2so-famtree-label", "Family tree"),
+                 el("span", "v2so-famtree-chev", "›"));
+      row.addEventListener("click", () => hooks.openLegacy("tree"));
+      frag.appendChild(row);
+    }
+
     // ---- groups (frozen bucket order; empty groups hidden honestly)
     for (const g of social.groups || []) {
       if (!g.people || !g.people.length) continue;

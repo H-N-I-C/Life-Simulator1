@@ -1,0 +1,201 @@
+{
+ "schema_version": 3,
+ "_comment": "M8 legacy events (Kimi C). Memory beats riding the m7_events slot (m8_ prefix); acquisition claims are honest (paid compass option charges and says bought); heirloom POSSESSION creation via A's register_possession seam is A's open item.",
+ "events": [
+  {
+   "id": "m8_watch_kept",
+   "title": "The Watch",
+   "text": "An elderly relative presses a worn watch into my hand and closes my fingers over it, insisting.",
+   "conditions": {
+    "min_age": 10
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "keep",
+     "label": "Keep it safe",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      },
+      "record_consequence": {
+       "source_key": "chain:m8_watch_kept:keep",
+       "due_age_offset": 6,
+       "effects": {
+        "happiness": 3
+       },
+       "journal_text": "The old watch surfaced again years later, still keeping perfect time, still asking to be handed on."
+      }
+     },
+     "outcome_text": "I accepted the watch and the responsibility folded inside it. It keeps perfect time."
+    },
+    {
+     "id": "decline",
+     "label": "Try to hand it back",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I tried to hand the watch back, but old hands are stubborn. It stayed with me anyway."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m8_quilt_day",
+   "title": "The Last Stitch",
+   "text": "The family quilt is finally finished, and the whole household gathers to argue about which square is best.",
+   "conditions": {
+    "all": [
+     {
+      "kind": "project_done",
+      "catalogue_id": "craft_quilt",
+      "unserved": false
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "display",
+     "label": "Put it where everyone can see it",
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I draped the finished quilt over the good sofa and let every visitor admire it. Years of scraps, one warm record."
+    },
+    {
+     "id": "use_it",
+     "label": "Use it every night",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "The finished quilt went straight into nightly service. Quilts are for using; that is the whole point of them."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m8_compass_window",
+   "title": "The Compass in the Window",
+   "text": "An antique shop window holds an old travel compass, priced at exactly the amount of my impulse budget.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "walk_on",
+     "label": "Admire it and walk on",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I admired the old compass through the glass and walked on. Some windows are just for looking."
+    },
+    {
+     "id": "save_for_it",
+     "label": "Resolve to come back for it",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I noted the compass in the window and resolved to return for it when the month allows."
+    },
+    {
+     "id": "buy_it",
+     "label": "Buy it now",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I bought the old compass from the window and turned its needle with my thumb all the way home.",
+     "cost": {
+      "money": 90
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m8_letter_from_before",
+   "title": "The Old Envelope",
+   "text": "Tucked inside a borrowed family album is an envelope addressed to 'whoever comes next'.",
+   "conditions": {
+    "min_age": 12
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "read",
+     "label": "Open it and read",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      },
+      "record_consequence": {
+       "source_key": "chain:m8_letter_from_before:read",
+       "due_age_offset": 5,
+       "effects": {
+        "happiness": 2
+       },
+       "journal_text": "The letter from a previous generation found me at last, and its advice landed exactly when I needed it."
+      }
+     },
+     "outcome_text": "The envelope held a letter from a generation I barely knew, full of advice that found its mark years early."
+    },
+    {
+     "id": "keep_sealed",
+     "label": "Keep it sealed a while longer",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I left the envelope sealed and slipped it back into the album. Some mail arrives exactly when you finally open it."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

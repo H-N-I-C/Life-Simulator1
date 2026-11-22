@@ -17,7 +17,8 @@ from src.game import rule_adapter
 PHASE_ORDER = [
     "year_start", "relations_age", "player_stats", "mortality",
     "work_income", "education", "workplace_events",
-    "social_events", "debt_service",
+    "social_events", "debt_service", "finance", "m5_events",
+    "projects", "m6_outcomes", "m7_events",
     "family_events",
     "parenting_events", "drama_events", "romance_events", "illness",
     "annual_events",
@@ -413,6 +414,51 @@ def _decision_offer(env, ctx, service, rng):
             "finished_turn": False}
 
 
+def _m5_events_phase(env, ctx, service, rng):
+    """C's M5 money-events phase (M5 Amendment 2): delegates to C's rule
+    registration once it lands; a pass-through noop until then. The
+    _keep_phase re-run resumes from the persisted cursor, so the
+    delegation must live here, not in a captured lambda. C's phase is
+    ctx-served (m5_events_phase(context, rng)), like romance_events."""
+    from src.menus import rule_actions
+    fn = getattr(rule_actions, "_PHASES", {}).get("m5_events")
+    if fn is not None:
+        return fn(ctx, rng)
+    return {"events": [], "money_entries": [], "pending_decision": None,
+            "continuation": {"phase_id": "projects",
+                             "item_cursor": 0},
+            "finished_turn": False}
+
+
+def _m7_events_phase(env, ctx, service, rng):
+    """C's M7 everyday-life events phase (FROZEN ruling 9): delegates
+    to C's rule registration once it lands; a pass-through noop until
+    then. C's phase is ctx-served, like m5_events/m6_outcomes."""
+    from src.menus import rule_actions
+    fn = getattr(rule_actions, "_PHASES", {}).get("m7_events")
+    if fn is not None:
+        return fn(ctx, rng)
+    return {"events": [], "money_entries": [], "pending_decision": None,
+            "continuation": {"phase_id": "family_events",
+                             "item_cursor": 0},
+            "finished_turn": False}
+
+
+def _m6_outcomes_phase(env, ctx, service, rng):
+    """C's outcome-serving phase (M6 C §4): delegates to C's rule
+    registration once it lands; a pass-through noop until then so the
+    frozen order holds in every intermediate state of the tree. C's
+    phase is ctx-served (m6_outcomes_phase(context, rng))."""
+    from src.menus import rule_actions
+    fn = getattr(rule_actions, "_PHASES", {}).get("m6_outcomes")
+    if fn is not None:
+        return fn(ctx, rng)
+    return {"events": [], "money_entries": [], "pending_decision": None,
+            "continuation": {"phase_id": "family_events",
+                             "item_cursor": 0},
+            "finished_turn": False}
+
+
 def _year_close(env, ctx, service, rng):
     return {"events": [], "money_entries": [], "pending_decision": None,
             "continuation": None, "finished_turn": True}
@@ -426,6 +472,20 @@ _DEFAULT_IMPLS = {
     "parenting_events": lambda env, ctx, service, rng: __import__(
         "src.game.features.parenting.engine", fromlist=["engine"]
     ).advance_parenting_phase(env, ctx, service, rng),
+    # §M5 (02-contracts-A.md): the ONE new phase, after debt_service,
+    # before family_events (frozen order; no existing phase moves)
+    "finance": lambda env, ctx, service, rng: __import__(
+        "src.game.features.assets.phase", fromlist=["phase"]
+    ).run_finance_phase(env, ctx, service, rng),
+    # §M5 Amendment 2: C's money-events phase after finance
+    "m5_events": _m5_events_phase,
+    # §M6 (02-contracts-A.md + ruling 9): after finance, before
+    # family_events; C's outcome-serving phase wires directly after
+    "projects": lambda env, ctx, service, rng: __import__(
+        "src.game.features.projects.phase", fromlist=["phase"]
+    ).run_projects_phase(env, ctx, service, rng),
+    "m6_outcomes": _m6_outcomes_phase,
+    "m7_events": _m7_events_phase,
     "drama_events": lambda env, ctx, service, rng: __import__(
         "src.game.features.knowledge.engine", fromlist=["engine"]
     ).advance_drama_phase(env, ctx, service, rng),
@@ -452,7 +512,14 @@ def _noop_phase(next_phase):
 
 
 _NOOP_NEXT = {
-    "debt_service": "family_events",
+    "debt_service": "finance",
+    "finance": "m5_events",
+    "m5_events": "projects",
+    "projects": "m6_outcomes",
+    "m6_outcomes": "m7_events",
+    # C serves m7_events through rule_actions._PHASES once its content
+    # lands; until then this default passes through to family_events
+    "m7_events": "family_events",
     "family_events": "illness",
     "drama_events": "illness",
     "workplace_events": "debt_service",
@@ -561,6 +628,19 @@ def run_turn(env, service, rng):
                 env, service, turn["turn_id"], env["player"].age,
                 edu_result.get("money_entries"))
             rule_adapter.journal_events(env, edu_result.get("events"))
+        if phase_id == "m7_events":
+            # §M8 (A-owned, FROZEN §6 — NO new phase): the legacy
+            # evaluator (active goal + pollable achievements) runs at
+            # the year_close seam through the single v3 condition
+            # evaluator; its events journal like every other result
+            from src.game.features.legacy import evaluate as \
+                legacy_evaluate
+            l_events, l_money = legacy_evaluate.annual_hook(
+                env, service, rng)
+            rule_adapter.post_money_entries(
+                env, service, turn["turn_id"], env["player"].age,
+                l_money)
+            rule_adapter.journal_events(env, l_events)
         finished = rule_adapter.apply_cursor_update(env, result)
         from src.game.features.knowledge.core import pending_visible
         if env.get("pending") and not pending_visible(env, env["pending"]):

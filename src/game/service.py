@@ -41,6 +41,7 @@ from src.game.features.social import predicates as _social_predicates \
 from src.game.features.relationship_policy.editor import new_policy_state
 import src.game.features.parenting.effects  # noqa: F401,E402  (registers v3 domain appliers + child predicates)
 import src.game.features.family_graph.effects  # noqa: F401,E402  (graph offer/respond v3 domain appliers)
+import src.game.features.projects.consequences  # noqa: F401,E402  (M6 record_consequence v3 domain applier; registered below)
 import src.game.features.family_graph.predicates  # noqa: F401,E402  (graph-backed v3 role predicates)
 import src.game.features.knowledge.effects  # noqa: F401,E402  (knowledge v3 domain appliers)
 from src.game.finance import LedgerConflict  # noqa: E402
@@ -578,6 +579,46 @@ class GameService:
                                            "history": []},
                             "invites": {}, "arcs": {}})
             env.setdefault("social_people", [])
+            # §Assets (M5): old saves validate to the empty envelope
+            # (02-contracts-A.md §migration — never invented assets)
+            from src.game.features.assets import state as assets_state
+            env.setdefault("assets", assets_state.new_assets_state())
+            assets_state._validate(env["assets"])
+            # §Projects (M6, ruling 11): old saves validate to BOTH
+            # empty envelopes — never invented starter projects
+            from src.game.features.projects import state as projects_state
+            env.setdefault("projects",
+                           projects_state.new_projects_state())
+            env.setdefault("consequences",
+                           projects_state.new_consequences_state())
+            projects_state.ensure(env)
+            projects_state.ensure_consequences(env)
+            # §Places (M7, ruling: nothing invented): empty envelopes;
+            # a null residence resolves lazily to the creator country's
+            # first city (derived from the existing creation record)
+            from src.game.features.places import state as places_state
+            env.setdefault("places", places_state.new_places_state())
+            env.setdefault("pets", places_state.new_pets_state())
+            env.setdefault("licences", places_state.new_licences_state())
+            places_state.ensure_places(env)
+            places_state.ensure_pets(env)
+            places_state.ensure_licences(env)
+            # §Legacy (M8, rulings 11/12): empty envelopes — goals
+            # per-life, achievements save-wide, nothing invented
+            from src.game.features.legacy import state as legacy_state
+            env.setdefault("goals", legacy_state.new_goals_state())
+            env.setdefault("achievements",
+                           legacy_state.new_achievements_state())
+            env.setdefault("wills", legacy_state.new_wills_state())
+            env.setdefault("life_records",
+                           legacy_state.new_life_records_state())
+            env.setdefault("family_memory",
+                           legacy_state.new_family_memory_state())
+            legacy_state.ensure_goals(env)
+            legacy_state.ensure_achievements(env)
+            legacy_state.ensure_wills(env)
+            legacy_state.ensure_life_records(env)
+            legacy_state.ensure_family_memory(env)
             if not isinstance(env["ledger"], list) \
                     or not isinstance(env["balances"], dict):
                 raise TypeError("ledger fields")
@@ -812,6 +853,73 @@ class GameService:
         except Exception:
             return {}
 
+    @staticmethod
+    def _places_bundle(env):
+        try:
+            from src.game.features.places import projection as \
+                places_projection
+            return places_projection.places_views(env)
+        except Exception:
+            return None
+
+    def _places_view(self, env):
+        bundle = self._places_bundle(env)
+        return bundle["places"] if bundle else None
+
+    @staticmethod
+    def _legacy_bundle(env):
+        try:
+            from src.game.features.legacy import projection as \
+                legacy_projection
+            return legacy_projection.legacy_views(env)
+        except Exception:
+            return None
+
+    def _legacy_view(self, env):
+        bundle = self._legacy_bundle(env)
+        return bundle["legacy"] if bundle else None
+
+    def _life_records_view(self, env):
+        bundle = self._legacy_bundle(env)
+        return bundle["life_records"] if bundle else None
+
+    def _family_tree_view(self, env):
+        try:
+            from src.game.features.legacy import family_tree
+            return family_tree(env)
+        except Exception:
+            return None
+
+    def _pets_view(self, env):
+        bundle = self._places_bundle(env)
+        return bundle["pets"] if bundle else None
+
+    def _licences_view(self, env):
+        bundle = self._places_bundle(env)
+        return bundle["licences"] if bundle else None
+
+    @staticmethod
+    def _projects_view(env):
+        """§M6: A-owned projects projection (guarded — omitted on any
+        feature-envelope fault rather than failing the whole state)."""
+        try:
+            from src.game.features.projects import projection as \
+                projects_projection
+            return projects_projection.projects_view(env)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _assets_view(env):
+        """§M5: A-owned assets projection (guarded — omitted on any
+        feature-envelope fault rather than failing the whole state)."""
+        try:
+            from src.game.features.assets import projection as \
+                assets_projection
+            return assets_projection.assets_view(env)
+        except Exception:
+            return None
+
     def _social_view(self, env):
         """§Social (M4 contracts): B's frozen shape; guarded like the
         careers view so a projection failure degrades to honest
@@ -1020,13 +1128,30 @@ class GameService:
             "skills": self._skills_view(env),
             # §Social (M4, A-owned projection per 02-contracts.md)
             "social": self._social_view(env),
+            # §Assets (M5, A-owned projection per 02-contracts-A.md;
+            # guarded: a corrupt feature envelope must never 500 the
+            # whole state — the key is omitted instead)
+            "assets": self._assets_view(env),
+            # §Projects (M6, A-owned projection per 02-contracts-A.md §7;
+            # guarded like assets)
+            "projects": self._projects_view(env),
+            # §Places (M7, A-owned projections per 02-contracts-A.md §9;
+            # guarded; state.trip is STRUCK — no trip key, ruling 6)
+            "places": self._places_view(env),
+            "pets": self._pets_view(env),
+            "licences": self._licences_view(env),
+            # §Legacy (M8, A-owned projections per 02-contracts-A.md
+            # §9; guarded; ruling 3 uncover_count rides legacy)
+            "legacy": self._legacy_view(env),
+            "family_tree": self._family_tree_view(env),
+            "life_records": self._life_records_view(env),
             "pending_decision": pending_out,
             # §Education (M3): the legacy M2 education view stays on this
             # key; B's feature projection is additive under
             # state["education_programs"] (Amendment 6)
             "education": self._education_view(player),
             "education_programs": self._education_programs_view(env),
-            "work": self._work_view(player),
+            "work": self._work_view(player, env),
             "health": {"illnesses": [str(i) for i in player.illnesses],
                        "treatments_available": []},
             "family": {
@@ -1256,16 +1381,41 @@ class GameService:
         }
 
     @staticmethod
-    def _work_view(player):
+    def _work_view(player, env=None):
         # C's retire path: lose_job() then salary = pension. A fired
         # worker also has has_job False but salary reset to 0, so
         # salary > 0 at retirement age distinguishes the pensioner.
         retired = (not player.has_job) and player.salary > 0 \
             and player.age >= 65
+        # BACKLOG: the label comes from the M3 named career (active
+        # assignment -> role label x employer name); the legacy
+        # "Generic job" string is only the no-data fallback
+        job_label = None
+        if player.has_job and isinstance(env, dict):
+            try:
+                from src.game.features.careers import core as \
+                    careers_core
+                assignment = careers_core.active_assignment(
+                    env, player.person_id)
+                if assignment is not None:
+                    roles, employers = careers_core.data()
+                    role = roles.get(assignment.get("role_id")) or {}
+                    employer = employers.get(
+                        assignment.get("employer_id")) or {}
+                    label = role.get("label")
+                    place = employer.get("name")
+                    if label and place:
+                        job_label = f"{label} · {place}"
+                    elif label:
+                        job_label = label
+            except Exception:
+                job_label = None
+        if job_label is None:
+            job_label = "Generic job" if player.has_job else None
         return {
             "employed": player.has_job,
             "retired": retired,
-            "job_label": "Generic job" if player.has_job else None,
+            "job_label": job_label,
             "hours": player.job_hours,
             "salary": player.salary,
             "effective_annual_gross": player.salary,
@@ -2149,6 +2299,24 @@ class GameService:
             for _aid in education_core.ACTION_IDS:
                 rule_actions_set.add(_aid)
             rule_actions_set.add("train_skill")
+            # §Projects (M6): C's commands mutate ONLY through A's
+            # appliers (allowlist pattern, M3/M4/M5)
+            from src.game.features.projects import ACTION_IDS as \
+                _projects_action_ids
+            for _aid in _projects_action_ids:
+                rule_actions_set.add(_aid)
+            # §Places (M7): C's commands mutate ONLY through A's
+            # appliers (allowlist pattern)
+            from src.game.features.places import ACTION_IDS as \
+                _places_action_ids
+            for _aid in _places_action_ids:
+                rule_actions_set.add(_aid)
+            # §Legacy (M8, ruling 9): C's goal commands mutate ONLY
+            # through A's appliers (allowlist pattern)
+            from src.game.features.legacy import ACTION_IDS as \
+                _legacy_action_ids
+            for _aid in _legacy_action_ids:
+                rule_actions_set.add(_aid)
             if not isinstance(action, str) or (
                     action not in ("age_up", "spend_time",
                                    "resolve_decision", "undo_year")
@@ -2327,7 +2495,7 @@ class GameService:
                 year_journal_line
             flavour = year_journal_line(env, {
                 "education": self._education_view(player),
-                "work": self._work_view(player),
+                "work": self._work_view(player, env),
             })
             self._journal(env, "year",
                           flavour or
@@ -2718,6 +2886,66 @@ class GameService:
             successor.performance = randint(40, 80)
         successor.change_happiness(-randint(0, 50))
 
+        # §Assets (M5): the successor inherits the deceased's owned
+        # assets WITH their attached loans/policies (02-contracts-A.md
+        # §inheritance); rented tenancies end; M2 cash succession above
+        # is untouched
+        from src.game.features.assets import inheritance as \
+            assets_inheritance
+        inherited = assets_inheritance.inherit_assets(
+            env, player, successor)
+        if inherited:
+            self._journal(env, "event",
+                          "I inherited the family assets.", [successor.person_id])
+        # §Consequences (M6, Codex #4 + ruling 10): the deceased's
+        # pending consequences die with them — never land on the heir
+        from src.game.features.projects import consequences as \
+            projects_consequences
+        projects_consequences.expire_owner_consequences(
+            env, player.person_id)
+        # §Pets (M7, FROZEN §5): the pet survives the owner's death —
+        # alive pets re-point to the successor (rehome stays always
+        # legal, so an heir is never trapped)
+        from src.game.features.places import state as places_state
+        pets_env = places_state.ensure_pets(env)
+        for pet in pets_env["entries"].values():
+            if pet.get("owner_id") == player.person_id \
+                    and pet.get("status") == "alive":
+                pet["owner_id"] = successor.person_id
+        # §Legacy (M8): stamp the completed-life record (idempotent),
+        # then will resolution — bequests re-point heirloom possession
+        # records (ruling 11); an ineligible will heir falls back with
+        # a journal line, never a surprise (FROZEN §4)
+        from src.game.features.legacy import records as legacy_records
+        from src.game.features.legacy import wills as legacy_wills
+        legacy_records.finalize_life(env, player,
+                                     successor_id=successor.person_id)
+        will = legacy_wills.resolve_will(env, player)
+        if will is not None:
+            children = {c.person_id for c in player.children}
+            will_heir = will.get("heir_id")
+            if will_heir is not None and will_heir not in children:
+                self._journal(env, "event",
+                              "My will named someone who could not "
+                              "inherit; the law decided.", [player.person_id])
+                will_heir = None
+            assets = env.get("assets") or {}
+            possessions = assets.get("possessions") or {}
+            routed = set()
+            for bequest in will.get("bequests") or []:
+                rec = possessions.get(bequest.get("asset_id"))
+                heir = bequest.get("heir_id")
+                if rec is None or heir not in children:
+                    continue
+                rec["owner_id"] = heir
+                routed.add(rec["asset_id"])
+            if will_heir is not None and will_heir != successor.person_id:
+                for rec in possessions.values():
+                    if rec.get("heirloom") \
+                            and rec.get("owner_id") == player.person_id \
+                            and rec["asset_id"] not in routed:
+                        rec["owner_id"] = will_heir
+
         successor.relations = []
         successor.parents = {}
         successor.children = []
@@ -2972,6 +3200,16 @@ class GameService:
             status = 409 if e.code in ("not_allowed", "refused", "not_adult") \
                 else 404 if e.code == "not_found" else 400
             raise GameError(e.code, e.message, status)
+        # BACKLOG (M4 deferred): the legacy new_friend EVENT (v3 file
+        # path) must mint a REAL Friends-group friend exactly like the
+        # M1 template seam (_cmd_resolve) — never a nameless journal
+        # line. Only the "Go play" choice (…_o1) befriends; the event
+        # and template share once-per-lifetime gating via used_decisions
+        if pending.get("event_id") == "new_friend" \
+                and option_id.endswith("_o1"):
+            from src.game.features.social import circles as \
+                _social_circles
+            _social_circles.mint_friend(env, env["player"])
         turn_id = env["turn"].get("turn_id", f"t_{env['revision'] + 1}")
         rule_adapter.post_money_entries(
             env, self, turn_id, env["player"].age,

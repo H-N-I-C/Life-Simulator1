@@ -1,0 +1,183 @@
+{
+ "schema_version": 3,
+ "_comment": "M7 licence events (Kimi C). first_solo/conversion gated on has_licence full.",
+ "events": [
+  {
+   "id": "m7_lic_theory_nerves",
+   "title": "The Test Screen",
+   "text": "The theory test loads on the screen and every answer I ever knew quietly leaves the room.",
+   "conditions": {
+    "min_age": 15
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "breathe",
+     "label": "Breathe and work through it",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I breathed, worked through the theory questions one at a time, and passed by a margin the computer described only as 'yes'."
+    },
+    {
+     "id": "rush",
+     "label": "Rush the last ten",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I rushed the last ten theory questions and spent a week certain I had failed. I had, in fact, passed. Barely."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_lic_examiner",
+   "title": "The Examiner's Clipboard",
+   "text": "The driving examiner says 'whenever you're ready' in a tone that suggests readiness is a myth.",
+   "conditions": {
+    "min_age": 15
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "smooth",
+     "label": "Drive like you always do",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I drove like I always do, and the examiner's clipboard remained scandalously unmarked. Pass."
+    },
+    {
+     "id": "stall",
+     "label": "Stall at the worst possible corner",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I stalled at the worst corner in the city, restarted with dignity, and failed on observations. Next time."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_lic_first_solo",
+   "title": "The First Solo Drive",
+   "text": "The car is mine, the road is empty, and nobody is watching - the first drive entirely on my own licence.",
+   "conditions": {
+    "min_age": 17,
+    "all": [
+     {
+      "kind": "has_licence",
+      "licence_id": "driving",
+      "level": "full"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "cruise",
+     "label": "Take the long way home",
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I took the long way home just because I could, singing badly with the windows down. Freedom sounds exactly like that."
+    },
+    {
+     "id": "errand",
+     "label": "Run a boring errand triumphantly",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I drove to buy milk, alone, on my own licence, and parked twice to prolong it. The milk was transported with great ceremony."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_lic_conversion_letter",
+   "title": "The Licence Translation",
+   "text": "An official letter says my overseas licence needs 'conversion' to keep driving here, which is bureaucracy for 'pay us and retest'.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_licence",
+      "licence_id": "driving",
+      "level": "full"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "convert",
+     "label": "Book the conversion test",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I booked the conversion and passed in an afternoon; ten years of driving beats a thirty-minute test, it turns out.",
+     "cost": {
+      "money": 60
+     }
+    },
+    {
+     "id": "protest",
+     "label": "Write a polite letter of protest",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I wrote the politest possible protest letter and drove to the post office to mail it. The irony was not lost on me."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

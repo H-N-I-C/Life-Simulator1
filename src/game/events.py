@@ -182,6 +182,9 @@ V3_DOMAIN_EFFECTS = {
     # M4 social transitions (applied by A's resolve appliers / C's rule
     # actions through the frozen applier set — never raw content writes)
     "bullying_response",
+    # M6 remembered-consequence chains (A's record_consequence applier,
+    # features/projects/consequences.py; due_age computed at record time)
+    "record_consequence",
 }
 V3_CONDITION_KINDS = CONDITION_KINDS | {
     "relationship_state", "union_state", "expectation",
@@ -193,6 +196,21 @@ V3_CONDITION_KINDS = CONDITION_KINDS | {
     # M4 social gates (read-only probes of A's env["social_state"])
     "social_kind", "min_closeness", "in_circle", "popularity_band",
     "social_arc", "in_club",
+    # M5 money gates (read-only probe of A's env["assets"])
+    "asset_state",
+    # M6 project gates (read-only probe of A's env["projects"])
+    "project_done",
+    # M7 place gates (read-only probes of A's env["places"]/
+    # env["pets"]/env["licences"], A §11 accessors; absent -> False)
+    "residence", "has_licence", "owns_pet", "has_pet_housing",
+    # M7 holiday gate (C's own trip content state, ruling 6)
+    "booked_holiday",
+    # M8 goal gates (read-only probes of A's accessors, ruling 8;
+    # absent -> False)
+    "money_at_least", "children_count_at_least", "age_at_least",
+    "countries_lived_at_least",
+    # M8 save-wide achievement gate (a completed life exists)
+    "life_completed",
     # generic stat floor for the v3 tree (legacy requires-clause parity)
     "min_stat",
 }
@@ -1351,6 +1369,196 @@ def _v3_node(node, context, bindings, people, pid):
             return False
         return value >= node.get("value", 0)
 
+    if kind == "asset_state":
+        # M5 money gates (read-only probe of A's env["assets"], whose
+        # shape is frozen in M5/02-contracts-A.md; absent -> False).
+        assets_env = env.get("assets")
+        if not isinstance(assets_env, dict):
+            return False
+        want = node.get("state", "has_any")
+        atype = node.get("asset_type")
+        if atype == "home" or atype is None:
+            homes = assets_env.get("homes") or {}
+            if want in ("has_any", "owned"):
+                if any(h.get("status") == "owned" for h in homes.values()):
+                    return True
+            if want in ("has_any", "renting"):
+                if any(h.get("status") == "rented" or h.get("tenancy")
+                       for h in homes.values()):
+                    return True
+        if atype == "car" or atype is None:
+            cars = assets_env.get("cars") or {}
+            policies = assets_env.get("policies") or {}
+            if want in ("has_any", "owned"):
+                if cars:
+                    return True
+            if want == "insured":
+                insured_ids = {p.get("asset_id")
+                               for p in policies.values()}
+                if any(c.get("asset_id") in insured_ids
+                       for c in cars.values()):
+                    return True
+        if atype == "possession" or atype is None:
+            if want in ("has_any", "owned"):
+                if assets_env.get("possessions"):
+                    return True
+        if atype == "loan" or atype is None:
+            loans = assets_env.get("loans") or {}
+            active = [l for l in loans.values()
+                      if l.get("status") == "active"]
+            if want in ("has_any", "owned"):
+                if active:
+                    return True
+            if want == "in_arrears":
+                if any(l.get("missed_years", 0) > 0 for l in active):
+                    return True
+        return False
+
+    if kind == "project_done":
+        # M6 completion-outcome gate (read-only probe of A's
+        # env["projects"] plus C's served marking, M6 ruling 7; Codex
+        # R2: completions and served markers are per LIFE — only the
+        # acting player's completed records count, and the served list
+        # is keyed by person_id). Absent -> False.
+        projects_env = env.get("projects")
+        if not isinstance(projects_env, dict):
+            return False
+        served_env = env.get("m6_outcomes_served")
+        if isinstance(served_env, dict):
+            served = served_env.get(pid) or []
+        else:
+            served = []
+        cid = node.get("catalogue_id")
+        for entry in (projects_env.get("entries") or {}).values():
+            if entry.get("status") != "completed" \
+                    or entry.get("catalogue_id") != cid:
+                continue
+            if entry.get("owner_id") not in (None, pid):
+                continue
+            ref = entry.get("outcome_ref") or ("prj_out_%s" % cid)
+            if node.get("unserved", True) and ref in served:
+                continue
+            return True
+        return False
+
+    if kind == "residence":
+        # M7: residence matches city/tier/abroad via A's accessor
+        try:
+            from src.game.features import places as places_mod
+        except ImportError:
+            return False
+        try:
+            return bool(places_mod.residence_matches(
+                env, city_id=node.get("city_id"),
+                tier=node.get("tier"), abroad=node.get("abroad")))
+        except Exception:
+            return False
+
+    if kind == "has_licence":
+        try:
+            from src.game.features import places as places_mod
+        except ImportError:
+            return False
+        # A's accessor: licence_stage(env, person, licence_id,
+        # level=None) -> bool (level=None means "any stage past
+        # none"; a level means stage == level exactly)
+        want = node.get("level", node.get("stage"))
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            return bool(places_mod.licence_stage(
+                env, person, node.get("licence_id"), level=want))
+        except Exception:
+            return False
+
+    if kind == "owns_pet":
+        try:
+            from src.game.features import places as places_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            if node.get("any_species") or not node.get("species"):
+                return bool(places_mod.owns_pet(env, person,
+                                                any_pet=True))
+            # content gates on the species KIND (dog/cat/small/bird);
+            # A's accessor compares catalogue species_ids, so the leaf
+            # translates kind -> ids through C's catalogue
+            from src.game.content import places as places_content
+            ids = [sp["species_id"] for sp in
+                   places_content.species()
+                   if sp.get("species") == node.get("species")]
+            return any(places_mod.owns_pet(env, person, species=sid)
+                       for sid in ids)
+        except Exception:
+            return False
+
+    if kind == "booked_holiday":
+        # True while a holiday package booking is OPEN (C's
+        # env["m7_trip"], written by cmd_book_holiday; cleared when
+        # every events_while_away id is served). Holiday events must
+        # never fire without a real trip (the $0 hard-lock blocker) —
+        # and leftover trip events stay servable in later years until
+        # the booking is done. Codex #7: the booking is owned by one
+        # life — a successor never sees the predecessor's holiday.
+        trip = env.get("m7_trip")
+        if not isinstance(trip, dict):
+            return False
+        person = people.get(pid)
+        owner = trip.get("owner_id")
+        if owner is None:
+            return True  # legacy owner-less record (wildcard)
+        return person is not None \
+            and owner == getattr(person, "person_id", None)
+
+    if kind in ("money_at_least", "children_count_at_least",
+                "age_at_least", "countries_lived_at_least"):
+        # M8 ruling 8: delegate to A's read-only accessors; the leaf
+        # vocabulary exists so C's goal check trees stay in the
+        # frozen condition language even before A lands
+        accessor = {"money_at_least": "money_at_least",
+                    "children_count_at_least":
+                        "children_count_at_least",
+                    "age_at_least": "age_at_least",
+                    "countries_lived_at_least":
+                        "countries_lived_at_least"}[kind]
+        try:
+            from src.game.features import legacy as legacy_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        fn = getattr(legacy_mod, accessor, None)
+        if fn is None:
+            return False
+        try:
+            return bool(fn(env, person, node.get("value", 0)))
+        except Exception:
+            return False
+
+    if kind == "life_completed":
+        # M8 achievement gate: at least one completed-life record
+        # exists in the SAVE (save-wide per ruling 12)
+        records = env.get("life_records") or {}
+        return bool(isinstance(records, dict)
+                    and records.get("entries"))
+
+    if kind == "has_pet_housing":
+        try:
+            from src.game.features import places as places_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            return bool(places_mod.has_pet_housing(env, person))
+        except Exception:
+            return False
 
     if kind in ("relationship_state", "union_state", "expectation"):
         a_id = _v3_bound_id(bindings, people, node.get("role_a", "actor"))

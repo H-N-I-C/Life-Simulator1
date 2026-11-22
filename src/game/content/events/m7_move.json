@@ -1,0 +1,283 @@
+{
+ "schema_version": 3,
+ "_comment": "M7 moving events (Kimi C). Abroad-gated events use the residence leaf (abroad: true).",
+ "events": [
+  {
+   "id": "m7_move_culture_shock",
+   "title": "The New Grocery Aisle",
+   "text": "The new city's supermarket has rearranged reality itself: the milk is somewhere else and the queue has rules I do not know.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "residence",
+      "abroad": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "lean_in",
+     "label": "Treat it as an adventure",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I treated the alien supermarket as sightseeing and came home with three foods I cannot name and a small victory."
+    },
+    {
+     "id": "homesick",
+     "label": "Miss the old shop unbearably",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I missed my old corner shop with an intensity that surprised me. You never mourn a supermarket until you must."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_move_homesickness",
+   "title": "The Quiet Evening",
+   "text": "Week three abroad: the novelty has packed its bags and the flat feels like a hotel that forgot I live here.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "residence",
+      "abroad": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "routine",
+     "label": "Build a routine on purpose",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I built a routine on purpose - same cafe, same walk, same bench - and the new city started stitching itself around me."
+    },
+    {
+     "id": "call_home",
+     "label": "Call home until it passes",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I called home so often my mother gently suggested I go outside. She was right. I went outside."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_move_job_lead",
+   "title": "A Lead in a New City",
+   "text": "A neighbour mentions their cousin's company is hiring - in exactly the kind of work I do.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "residence",
+      "abroad": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "follow",
+     "label": "Follow the lead this week",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I followed the neighbour's lead and landed an interview before the month was out. New cities open one door at a time."
+    },
+    {
+     "id": "settle_first",
+     "label": "Settle in before job-hunting",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I noted the lead for later and finished unpacking first. Foundations before ladders."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_move_language_mixup",
+   "title": "The Menu Incident",
+   "text": "I order what I believe is the house speciality and receive something that is technically still food.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "residence",
+      "abroad": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "eat_it",
+     "label": "Eat it with ceremony",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I ate the mystery dish with full ceremony. It was either a delicacy or a dare; either way, respect."
+    },
+    {
+     "id": "phrasebook",
+     "label": "Buy a phrasebook tonight",
+     "effects": {
+      "stats": {
+       "smarts": 2
+      }
+     },
+     "outcome_text": "I bought a phrasebook that same night and have been charmingly wrong in a whole new language ever since.",
+     "cost": {
+      "money": 15
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_move_visa_renewal",
+   "title": "The Paperwork Season",
+   "text": "The visa renewal forms have arrived, thick as a brick and twice as friendly.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "residence",
+      "abroad": true
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "file_early",
+     "label": "File everything early",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I filed the renewal weeks early and received the new visa with bureaucratic indifference. The best kind."
+    },
+    {
+     "id": "deadline",
+     "label": "Rush it at the deadline",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I rushed the renewal at the deadline and aged a year in a queue. Never again, until next time."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_move_flatwarming",
+   "title": "The Flatwarming",
+   "text": "The new place finally looks like someone lives here, which means it is time to prove it with a flatwarming.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "host",
+     "label": "Host a proper one",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I hosted a proper flatwarming. Six people, one broken glass, and the new place officially became home.",
+     "cost": {
+      "money": 90
+     }
+    },
+    {
+     "id": "quiet",
+     "label": "Mark it quietly with one friend",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I marked the new home quietly with one good friend and a takeaway. Some housewarmings are just warmth."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

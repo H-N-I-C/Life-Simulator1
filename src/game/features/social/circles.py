@@ -220,6 +220,12 @@ def reconcile(env, service, rng=None):
                     "type") not in ("school", "program"):
                 continue
             if leaving:
+                # Graduation (cohort -> None): plain classmates become
+                # FORMER classmates (kind change, status faded — kept,
+                # never forgotten, never auto-estranged). Real bonds
+                # (friend/best_friend/rival/bully) keep their kind.
+                if rec["kind"] == "acquaintance":
+                    rec["kind"] = "former_classmate"
                 _forget_or_fade(env, pid, rec)
                 continue
             # stage change: only REAL bonds survive the move (kinded
@@ -273,7 +279,7 @@ def group_member_ids(env, group_id):
         return [pid for pid, rec in st["people"].items()
                 if rec["kind"] in ("friend", "best_friend",
                                    "rival", "bully")
-                or (rec["kind"] == "acquaintance"
+                or (rec["kind"] in ("acquaintance", "former_classmate")
                     and rec["status"] == "faded")]
     if group_id == "classmates":
         return list(circles.get("school", {}).get("member_ids", []))

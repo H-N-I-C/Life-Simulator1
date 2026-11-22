@@ -1,0 +1,16 @@
+{"events": [
+  {"id": "m8_mem_test_all_paid", "schema_version": 3,
+   "title": "Every Beat Invoiced",
+   "text": "Whatever I chose, someone wanted money for it.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "pay_restorer", "label": "Pay the restorer",
+      "cost": {"money": 150},
+      "outcome_text": "The restorer took the letter and my savings."},
+     {"id": "pay_appraiser", "label": "Pay the appraiser",
+      "cost": {"money": 90},
+      "outcome_text": "The appraiser billed me for the privilege."}],
+   "weight": 1}]}

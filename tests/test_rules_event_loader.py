@@ -220,12 +220,24 @@ class EndToEndServiceTest(unittest.TestCase):
         self.assertIsNotNone(offered, "no decision offered in 40 years")
         self.assertTrue(offered.get("event_id"),
                         f"decision has no event_id: {offered}")
-        # resolve the first enabled option through the real resolver
+        # resolve the first enabled option through the real resolver;
+        # a year may serve several decisions (the M5-M7 phases ride
+        # the same resume boundary), so drain the offered chain
         option = next(o for o in offered["options"] if o["enabled"])
         st = svc.command(gid, st["revision"], "ev-resolve-1",
                          "resolve_decision",
                          {"decision_id": offered["id"],
                           "option_id": option["id"]})
+        for drain in range(6):
+            if not st.get("pending_decision"):
+                break
+            nxt = st["pending_decision"]
+            opt = next(o for o in nxt["options"] if o["enabled"])
+            st = svc.command(gid, st["revision"],
+                             "ev-resolve-%d" % (drain + 2),
+                             "resolve_decision",
+                             {"decision_id": nxt["id"],
+                              "option_id": opt["id"]})
         self.assertIsNone(st["pending_decision"])
         self.assertEqual(st["journal"][-1]["kind"], "decision")
 

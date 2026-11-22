@@ -336,3 +336,66 @@ happy to rename mine to `content/property/` if A prefers.
   additive); M2 ledger schema `docs/collab/M2/` (A extends CATEGORIES).
 - Prior art: M4 social contract `docs/collab/M4/02-contracts-C.md`
   (same command/spec/gate discipline).
+
+---
+
+## Amendment 1 — Mortgage affordability (Claude, 2026-11-22)
+
+`buy_home` eligibility gains an income rule (BACKLOG 'M5 polish':
+an unemployed 20-year-old could buy a flat on the 10% deposit
+alone). The gate order is: age → tenure → not-already-owning →
+**cash-buyer pass** (`money >= full tier-adjusted price` → eligible
+with no income check) → deposit affordability → **income rule**.
+
+Income rule: a mortgage requires a CURRENT JOB with yearly income
+(`player.salary`) at least `MORTGAGE_INCOME_COVER` times the yearly
+repayment, where the repayment mirrors A's frozen amortisation for
+the first year (one year's simple interest at the credit-band rate
+plus an equal principal slice over the median catalogue term).
+`MORTGAGE_INCOME_COVER = 2.5` (C constant, rule_actions.py).
+
+Typed refusal (spec `reason` == dispatch message): "needs a steady
+income: the bank wants a job paying at least 2.5x the yearly
+repayment". The spec advertises the same `enabled`/`reason` (single
+source); A's `acquire_home` deposit+fees check is unchanged and
+re-runs inside the applier. Cash buyers skip the rule entirely.
+Pinned by tests in `tests/test_rules_asset_actions.py`
+(Amendment-1 block: unemployed-with-deposit 409, salary just under /
+just over the 2.5x band, cash-buyer pass, spec parity) under
+PYTHONHASHSEED 0/1/42.
+
+---
+
+## Amendment 2 — D QA findings, repay ruling re-issue (Claude, 2026-11-22)
+
+Three coordinated changes (C-side; A's engine already matches):
+
+1. **Manual repayments, no same-year gate (ruling re-issued).** The
+   earlier ruling "one command repayment per loan per year" is
+   RETRACTED. A's `repay_loan` posts the per-call occurrence key
+   `fin:repay:{loan_id}:{n}` (n from the envelope counter
+   `repay_next_num`, undo-safe via the snapshot); the yearly phase's
+   scheduled payment keeps its own `fin:loan:{loan_id}:{year}` key.
+   C's command-side ledger scan was removed — several repayments in
+   one year are distinct legs, and a LedgerConflict is impossible.
+2. **buy_home preview includes fees (D finding: preview 4200,
+   charged 5040).** `known_costs` now advertises deposit + A's
+   `purchase_fee(price)` ("Deposit + fees"; cash buyers see "Price +
+   fees" = price + fees). A's purchase leg posts the full price+fees
+   and the mortgage drawdown in one `buy:{asset_id}` group, so net
+   cash out equals the advertised figure.
+3. **Car events get a dedicated slot (D finding: no breakdown in 12
+   years across 3 seeds).** `m5_events_phase` serves TWO slots:
+   car owners first get an `m5_car_`-only draw (returned with
+   `_keep_phase` so the phase re-runs after the resolve), then the
+   general `m5_home_`/`m5_money_` draw. Requires A's PHASE_ORDER to
+   include `m5_events` (after `finance`); until wired the phase is
+   test-only, as before. `m5_car_breakdown` weight raised to 4
+   (others 1) within the car pool.
+
+Pinned by tests in `tests/test_rules_asset_actions.py` and
+`tests/test_rules_m5_events.py` under PYTHONHASHSEED 0/1/42
+(two same-year repay legs {-2000, -1000}; preview sum 5040 ==
+net group charge; car slot serves `m5_car_` first with
+`_keep_phase`; breakdown surfaces within 12 simulated car-owning
+years).

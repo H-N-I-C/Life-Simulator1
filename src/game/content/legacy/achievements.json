@@ -1,0 +1,194 @@
+{
+ "schema_version": 1,
+ "achievements": [
+  {
+   "achievement_id": "first_steps",
+   "label": "It begins",
+   "description": "Complete a first life.",
+   "tier": "bronze",
+   "eval": "a:first_life_completed",
+   "journal": null
+  },
+  {
+   "achievement_id": "homeowner",
+   "label": "Keys of my own",
+   "description": "Buy a home.",
+   "tier": "bronze",
+   "check": {
+    "kind": "asset_state",
+    "asset_type": "home",
+    "state": "owned"
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "first_move",
+   "label": "New horizons",
+   "description": "Move to a different city.",
+   "tier": "bronze",
+   "check": {
+    "kind": "countries_lived_at_least",
+    "value": 1
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "first_licence",
+   "label": "Road legal",
+   "description": "Earn a driving licence.",
+   "tier": "bronze",
+   "eval": "a:licence_full",
+   "journal": null
+  },
+  {
+   "achievement_id": "first_holiday",
+   "label": "Out of office",
+   "description": "Book a holiday.",
+   "tier": "bronze",
+   "eval": "a:holiday_booked",
+   "journal": null
+  },
+  {
+   "achievement_id": "first_friend",
+   "label": "Company kept",
+   "description": "Make a friend.",
+   "tier": "bronze",
+   "eval": "a:friend_made",
+   "journal": null
+  },
+  {
+   "achievement_id": "first_job",
+   "label": "On the payroll",
+   "description": "Hold a job.",
+   "tier": "bronze",
+   "eval": "a:job_held",
+   "journal": null
+  },
+  {
+   "achievement_id": "debt_free",
+   "label": "Owe nobody",
+   "description": "Clear every loan.",
+   "tier": "bronze",
+   "check": {
+    "not": {
+     "kind": "asset_state",
+     "asset_type": "loan",
+     "state": "has_any"
+    }
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "pet_parent",
+   "label": "Soft household",
+   "description": "Adopt a pet.",
+   "tier": "bronze",
+   "check": {
+    "kind": "owns_pet",
+    "any_species": true
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "published",
+   "label": "The manuscript",
+   "description": "Complete a novel.",
+   "tier": "silver",
+   "check": {
+    "kind": "project_done",
+    "catalogue_id": "write_novel",
+    "unserved": false
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "marathon",
+   "label": "42,195 metres",
+   "description": "Complete marathon training.",
+   "tier": "silver",
+   "check": {
+    "kind": "project_done",
+    "catalogue_id": "train_marathon",
+    "unserved": false
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "trilingual",
+   "label": "Three tongues",
+   "description": "Complete a language project.",
+   "tier": "silver",
+   "check": {
+    "kind": "project_done",
+    "catalogue_id": "language_french",
+    "unserved": false
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "globetrotter",
+   "label": "Two flags",
+   "description": "Live in two countries.",
+   "tier": "silver",
+   "check": {
+    "kind": "countries_lived_at_least",
+    "value": 2
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "century_club",
+   "label": "One hundred",
+   "description": "A life reaches 100.",
+   "tier": "gold",
+   "check": {
+    "kind": "age_at_least",
+    "value": 100
+   },
+   "journal": null
+  },
+  {
+   "achievement_id": "dynasty",
+   "label": "Third generation",
+   "description": "Play three generations of one family.",
+   "tier": "gold",
+   "eval": "a:third_generation",
+   "journal": null
+  },
+  {
+   "achievement_id": "heir_to_the_dog",
+   "label": "Inherited companion",
+   "description": "Inherit a pet.",
+   "tier": "silver",
+   "eval": "a:pet_inherited",
+   "journal": null
+  },
+  {
+   "achievement_id": "legacy_funds",
+   "label": "Family fortune",
+   "description": "Reach $250,000 net worth across the save.",
+   "tier": "gold",
+   "eval": "a:save_net_worth",
+   "journal": null
+  },
+  {
+   "achievement_id": "rainbow_road",
+   "label": "Good goodbyes",
+   "description": "Give three pets a full life.",
+   "tier": "silver",
+   "eval": "a:pets_remembered",
+   "journal": null
+  },
+  {
+   "achievement_id": "old_soul",
+   "label": "Old soul",
+   "description": "Reach 90 in any life.",
+   "tier": "silver",
+   "check": {
+    "kind": "age_at_least",
+    "value": 90
+   },
+   "journal": null
+  }
+ ]
+}

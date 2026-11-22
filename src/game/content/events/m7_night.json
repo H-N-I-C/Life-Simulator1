@@ -1,0 +1,291 @@
+{
+ "schema_version": 3,
+ "_comment": "M7 nightlife events (Kimi C). min_age 18 (the fixed rule); ride m7_events after nightlife_visit legs - venue command and events are separate (ruling 2).",
+ "events": [
+  {
+   "id": "m7_night_id_check",
+   "title": "The Bouncer Squint",
+   "text": "The bouncer looks at my ID, then at me, then at my ID, performing the ancient ceremony.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "wait",
+     "label": "Wait patiently",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "The bouncer handed back my ID with a nod that felt like a knighthood, and the night began."
+    },
+    {
+     "id": "joke",
+     "label": "Make a joke about the photo",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I joked about my ID photo. The bouncer had heard it four thousand times and let me in out of pity."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_night_designated",
+   "title": "The Key Question",
+   "text": "The group looks around the table: who is driving, and who is thereby drinking cola all night?",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "drive",
+     "label": "Be the designated driver",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "health": 1
+      }
+     },
+     "outcome_text": "I drove everyone home at the end of the night, smug and sober, collecting lifelong favours."
+    },
+    {
+     "id": "rideshare",
+     "label": "Book a rideshare for the group",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I booked a rideshare for the whole group and we split it. Nobody drove, everybody got home, maths won.",
+     "cost": {
+      "money": 30
+     }
+    },
+    {
+     "id": "chance",
+     "label": "Let everyone sort themselves out",
+     "effects": {
+      "stats": {
+       "happiness": -2,
+       "health": -1
+      }
+     },
+     "outcome_text": "I let everyone sort their own way home. It worked out, but the next-day group chat was a courtroom."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_night_cover_shock",
+   "title": "The Door Price",
+   "text": "The club's cover charge tonight is double the usual, justified by a DJ whose name is spelled with numbers.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "pay",
+     "label": "Pay it once",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I paid the doubled cover to see DJ X7 and danced anyway, out of respect for my own sunk cost.",
+     "cost": {
+      "money": 40
+     }
+    },
+    {
+     "id": "elsewhere",
+     "label": "Go somewhere with no cover",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "We abandoned DJ X7 for the free pub down the street, where the jukebox had better taste."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_night_karaoke",
+   "title": "The Karaoke Ledger",
+   "text": "The karaoke book is circulating, and my table has begun nominating people 'as a joke' that is not a joke.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "sing",
+     "label": "Own the stage",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I sang the song everyone nominated me for, committed fully, and received the room's sincerest pity-applause. A triumph."
+    },
+    {
+     "id": "duet",
+     "label": "Drag a friend up for a duet",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I dragged a friend up for a duet so neither of us could be individually blamed. The harmony was legally distinct from the melody."
+    },
+    {
+     "id": "hide",
+     "label": "Hide in the toilets until it passes",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I hid in the toilets until the karaoke book moved on. Cowardice, but with excellent acoustics."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_night_avoided_fight",
+   "title": "The Spilled Pint",
+   "text": "A stranger's pint meets my elbow, and the stranger decides this is the evening's main event.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "apologise",
+     "label": "Apologise and replace the pint",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I apologised and bought the replacement pint, and the evening's main event was cancelled for lack of conflict.",
+     "cost": {
+      "money": 12
+     }
+    },
+    {
+     "id": "de_escalate",
+     "label": "Talk it down",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I talked the spilled-pint crisis down with such sincere regret that we ended up comparing trainers."
+    },
+    {
+     "id": "leave",
+     "label": "Leave with your group",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I extracted my group to the late cafe across the road. Some victories are measured in distance."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_night_last_train",
+   "title": "The Last Train Arithmetic",
+   "text": "The night is excellent and the last train is in twenty minutes; the maths of joy versus taxi fare begins.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "train",
+     "label": "Catch the last train",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I caught the last train home, buzzing and under budget, and waved at the taxi queue through the window."
+    },
+    {
+     "id": "taxi",
+     "label": "Stay for one more and get a taxi",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I stayed for one more and took a taxi home, poorer by $45 and richer by exactly one more.",
+     "cost": {
+      "money": 45
+     }
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

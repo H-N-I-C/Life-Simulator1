@@ -1,0 +1,41 @@
+{
+ "events": [
+  {
+   "id": "m8_mem_test_private",
+   "schema_version": 3,
+   "title": "A Letter Meant Only For Me",
+   "text": "A sealed letter with my name in my grandmother's hand.",
+   "interaction": {
+    "kind": "social",
+    "romantic": false
+   },
+   "conditions": {
+    "min_age": 10
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "private"
+   },
+   "choices": [
+    {
+     "id": "read",
+     "label": "Read it",
+     "outcome_text": "I read the letter twice and kept it in my coat.",
+     "effects": {}
+    },
+    {
+     "id": "shelve",
+     "label": "Shelve it for later",
+     "outcome_text": "I shelved the letter for a quieter afternoon.",
+     "effects": {}
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

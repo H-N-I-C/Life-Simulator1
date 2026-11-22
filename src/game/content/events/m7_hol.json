@@ -1,0 +1,380 @@
+{
+ "schema_version": 3,
+ "_comment": "M7 holiday events (Kimi C). Served normally AND as booked-trip events (packages name them in events_while_away; A's trip record tracks served ids).",
+ "events": [
+  {
+   "id": "m7_hol_food_poisoning",
+   "title": "The Suspicious Shellfish",
+   "text": "Hour two of the holiday: the shellfish I was so proud of finding 'authentic' is filing objections.",
+   "conditions": {
+    "min_age": 6,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "clinic",
+     "label": "Find a local clinic",
+     "effects": {
+      "stats": {
+       "health": -1
+      }
+     },
+     "outcome_text": "A local clinic sorted me out, and I spent the rest of the holiday on plain rice with a view. The view helped."
+    },
+    {
+     "id": "tough",
+     "label": "Tough it out in the room",
+     "effects": {
+      "stats": {
+       "health": -3,
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I toughed out the shellfish rebellion alone in my room. Authentic, yes. Worth it, no."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_lost_passport",
+   "title": "The Missing Passport",
+   "text": "My passport has vanished somewhere between the hotel and the beach, taking my calm with it.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "embassy",
+     "label": "Spend a day at the embassy",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I spent a day at the embassy replacing my passport. The official stamped everything with magnificent indifference."
+    },
+    {
+     "id": "retrace",
+     "label": "Retrace every step first",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I retraced every step and found my passport in the beach bag, inside a sock. Panic is not a filing system."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_delayed_flight",
+   "title": "The Departure Board",
+   "text": "The departure board has turned my flight into a rumour, and the airport seats have stopped pretending to be comfortable.",
+   "conditions": {
+    "min_age": 6,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "lounge",
+     "label": "Buy a lounge pass",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I bought a lounge pass for $50 and watched the delay from a chair that respects the human spine.",
+     "cost": {
+      "money": 50
+     }
+    },
+    {
+     "id": "gate_camp",
+     "label": "Camp at the gate",
+     "effects": {
+      "stats": {
+       "happiness": -1,
+       "health": -1
+      }
+     },
+     "outcome_text": "I camped at the gate with a paper cup of airport coffee and watched the board lie to me for six hours."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_best_meal",
+   "title": "The Table by the Window",
+   "text": "A tiny place with four tables serves the best meal of my year, and the bill is smaller than the smile.",
+   "conditions": {
+    "min_age": 6,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "savour",
+     "label": "Savour it slowly",
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I ate the best meal of my year at a table by the window and tipped like a person who had just been changed slightly."
+    },
+    {
+     "id": "learn",
+     "label": "Ask the owner for the recipe",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "The owner wrote the recipe on the back of a receipt, annotated with warnings. I have made it wrong three times, happily."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_holiday_romance",
+   "title": "The Holiday Hello",
+   "text": "Someone at the next umbrella says hello in the easy way that only happens far from home.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "hello_back",
+     "label": "Say hello back",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "We talked until the beach emptied. Holiday romances rarely survive the airport, and this one was perfect anyway."
+    },
+    {
+     "id": "book",
+     "label": "Smile and keep reading",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I smiled and kept reading. Some chapters are better left unopened, and the book was excellent."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_sunburn",
+   "title": "The Lobster Report",
+   "text": "I fell asleep in the sun and woke up the colour of a warning sign.",
+   "conditions": {
+    "min_age": 6,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "aftercare",
+     "label": "Aftercare and aloe",
+     "effects": {
+      "stats": {
+       "health": -1
+      }
+     },
+     "outcome_text": "I spent $25 on aftercare and aloe and swore, again, to respect the sun. The sun remains unpersuaded.",
+     "cost": {
+      "money": 25
+     }
+    },
+    {
+     "id": "endure",
+     "label": "Endure it proudly",
+     "effects": {
+      "stats": {
+       "health": -2,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I endured my sunburn with the pride of the visibly foolish. The peeling week was a public confession."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_souvenir_scam",
+   "title": "The 'Authentic' Souvenir",
+   "text": "A stall sells 'authentic hand-made' souvenirs, all of which still have the factory sticker underneath.",
+   "conditions": {
+    "min_age": 6,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "haggle",
+     "label": "Haggle for fun, buy nothing",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I haggled the souvenir price down by half and then bought nothing, which the stall owner respected more than a sale."
+    },
+    {
+     "id": "buy",
+     "label": "Buy one anyway",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I bought the 'authentic' souvenir anyway. It sits on a shelf now, labelled 'factory-fresh culture'.",
+     "cost": {
+      "money": 35
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m7_hol_home_sweet_home",
+   "title": "Own Bed, Own Kettle",
+   "text": "The holiday was grand, but nothing on the trip compares to the first hour home.",
+   "conditions": {
+    "min_age": 6,
+    "all": [
+     {
+      "kind": "booked_holiday"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "unpack",
+     "label": "Unpack properly, relive it",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I unpacked slowly, telling the kitchen the whole trip. The kitchen, as always, listened."
+    },
+    {
+     "id": "photos",
+     "label": "Sort the photos before bed",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I sorted the holiday photos before bed and kept eleven of three hundred. Those eleven are perfect."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

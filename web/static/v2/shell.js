@@ -28,6 +28,7 @@ const TABS = [
 const MORE_ROUTES = [
   { id: "allLives",   label: "All lives" },
   { id: "editor",     label: "Character editor" },
+  { id: "legacy",     label: "Legacy" },
   { id: "familyTree", label: "Family tree" },
   { id: "m25",        label: "Dating & weddings" },
 ];
@@ -109,6 +110,7 @@ export function mountShell(host, hooks, opts = {}) {
 
   const moreMenu = el("div", "v2-more");
   moreMenu.hidden = true;
+  let legacyMenuBtn = null;   // M8: hidden until state.legacy exists
   for (const route of MORE_ROUTES) {
     const b = el("button", "", route.label);
     b.type = "button";
@@ -118,6 +120,7 @@ export function mountShell(host, hooks, opts = {}) {
                          route.id.slice(1)];
       if (typeof fn === "function") fn();
     });
+    if (route.id === "legacy") legacyMenuBtn = b;
     moreMenu.appendChild(b);
   }
   header.appendChild(moreMenu);
@@ -273,8 +276,18 @@ export function mountShell(host, hooks, opts = {}) {
     const blocked = undoBusy || spec.enabled === false;
     undoBtn.disabled = blocked;
     undoBtn.setAttribute("aria-disabled", String(blocked));
-    undoReason.textContent = undoBusy ? "" : spec.enabled === false
-      ? spec.reason || "" : undoConfirming
+    /* M5 polish: an unavailable undo is quiet chrome — the server reason
+     * lives in the tooltip/aria label, never as visible text beside the
+     * disabled button. */
+    if (spec.enabled === false && spec.reason) {
+      undoBtn.title = spec.reason;
+      undoBtn.setAttribute("aria-label", "Undo last year — " + spec.reason);
+    } else {
+      undoBtn.title = "";
+      undoBtn.setAttribute("aria-label", "Undo last year");
+    }
+    undoReason.textContent = undoBusy || spec.enabled === false
+      ? "" : undoConfirming
       ? "Rewinds the last year — no re-roll." : "";
   }
   const ageNote = el("div", "v2-agenote");
@@ -573,6 +586,18 @@ export function mountShell(host, hooks, opts = {}) {
     cashEl.innerHTML = "";
     cashEl.append(el("small", "", "MONEY"),
                   document.createTextNode(formatMoney(state.money || 0)));
+    // M5: net worth beside cash (A's assets.net_worth; hidden until the
+    // projection exists). 320-safe: the chip may wrap, the name/age
+    // cluster never shrinks.
+    const nw = state.assets && typeof state.assets.net_worth === "number"
+      ? state.assets.net_worth : null;
+    if (nw !== null) {
+      cashEl.append(el("small", "v2-header-nw", "NET WORTH"),
+                    document.createTextNode(formatMoney(nw)));
+    }
+    // M8 (ruling 1): the Legacy screen hides until A projects
+    // state.legacy — pre-M8 saves never see the entry.
+    if (legacyMenuBtn) legacyMenuBtn.hidden = !state.legacy;
     renderStats(state);
     renderAge(state);
     renderUndo(state);
