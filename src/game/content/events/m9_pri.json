@@ -1,0 +1,236 @@
+{
+ "schema_version": 3,
+ "_comment": "M9 prison events (Kimi C). Gate on a serving sentence (justice_state sentenced); all free exits (a $0 prisoner has a full year).",
+ "events": [
+  {
+   "id": "m9_pri_visits",
+   "title": "Visitors' Day",
+   "text": "The visiting hall smells of instant coffee and everybody's best clothes.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_custody",
+      "state": "serving"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "visit",
+     "label": "Take the visit",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I took the visit and pretended the coffee was better than it was. For an hour, I was somebody's person again."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pri_workshop",
+   "title": "The Workshop",
+   "text": "The workshop teaches a trade nobody lists on a CV but everybody respects inside.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_custody",
+      "state": "serving"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "work",
+     "label": "Put in the hours",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I put in the workshop hours and made something with my hands that stayed made. Small solid victories."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pri_night",
+   "title": "A Quiet Wing",
+   "text": "The wing goes quiet early, and the quiet is its own kind of timekeeping.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_custody",
+      "state": "serving"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "read",
+     "label": "Read until lights out",
+     "effects": {
+      "stats": {
+       "smarts": 2
+      }
+     },
+     "outcome_text": "I read until lights out, marking days by chapters instead of hash marks."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pri_parole_notice",
+   "title": "The Parole Board Letter",
+   "text": "A letter says my case will be looked at soon, which is not the same as saying I am free.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_custody",
+      "state": "serving"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "hope",
+     "label": "Allow myself to hope carefully",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I allowed myself careful hope. Inside, hope is rationed like everything else."
+    },
+    {
+     "id": "fold",
+     "label": "Fold the letter carefully",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I folded the parole letter small and kept it in my pocket. A date to hope for, carefully rationed."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pri_release_morning",
+   "title": "Release Morning",
+   "text": "My things come back in a plastic bag and the gate opens onto a street that kept moving without me.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "completed_custodial_term"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "walk",
+     "label": "Walk out slowly",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I walked out of prison slowly on purpose, counting ordinary things: a shop shutter, a dog, a bus. Freedom is full of small furniture."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

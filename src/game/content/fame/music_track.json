@@ -1,0 +1,137 @@
+{
+ "schema_version": 1,
+ "_comment": "The ONE M11 specialist track (music). C content; A wires progression into the M3 careers engine. Every step needs a REAL completed prerequisite (instrument skill and gigs played), not time. Under-18 gigs are small sums with parental framing; contracts are 18+ flat.",
+ "roles": [
+  {
+   "role_id": "bedroom_musician",
+   "label": "Bedroom Musician",
+   "min_age": 13,
+   "wage_band_per_year": [
+    0,
+    800
+   ]
+  },
+  {
+   "role_id": "open_mic_regular",
+   "label": "Open Mic Regular",
+   "min_age": 16,
+   "requires": {
+    "instrument_skill": 25,
+    "gigs_played": 3
+   },
+   "wage_band_per_year": [
+    200,
+    2400
+   ]
+  },
+  {
+   "role_id": "session_musician",
+   "label": "Session Musician",
+   "min_age": 18,
+   "requires": {
+    "instrument_skill": 45,
+    "gigs_played": 10
+   },
+   "wage_band_per_year": [
+    8000,
+    18000
+   ]
+  },
+  {
+   "role_id": "touring_musician",
+   "label": "Touring Musician",
+   "min_age": 18,
+   "requires": {
+    "instrument_skill": 60,
+    "gigs_played": 25
+   },
+   "wage_band_per_year": [
+    20000,
+    45000
+   ]
+  },
+  {
+   "role_id": "recording_artist",
+   "label": "Recording Artist",
+   "min_age": 18,
+   "requires": {
+    "instrument_skill": 75,
+    "gigs_played": 50
+   },
+   "wage_band_per_year": [
+    45000,
+    120000
+   ]
+  }
+ ],
+ "gigs": [
+  {
+   "gig_id": "busk_corner",
+   "label": "Busking on the high street",
+   "venue_kind": "street",
+   "min_age": 13,
+   "pay_band": [
+    15,
+    60
+   ],
+   "fame_band": null
+  },
+  {
+   "gig_id": "open_mic_night",
+   "label": "An open mic night",
+   "venue_kind": "club",
+   "min_age": 16,
+   "pay_band": [
+    0,
+    40
+   ],
+   "fame_band": null,
+   "requires": {
+    "instrument_skill": 15
+   }
+  },
+  {
+   "gig_id": "cafe_set",
+   "label": "A cafe set",
+   "venue_kind": "cafe",
+   "min_age": 18,
+   "pay_band": [
+    80,
+    150
+   ],
+   "fame_band": null,
+   "requires": {
+    "instrument_skill": 30
+   }
+  },
+  {
+   "gig_id": "club_support_slot",
+   "label": "A club support slot",
+   "venue_kind": "club",
+   "min_age": 18,
+   "pay_band": [
+    150,
+    400
+   ],
+   "fame_band": null,
+   "requires": {
+    "instrument_skill": 45
+   }
+  },
+  {
+   "gig_id": "festival_stage",
+   "label": "A festival stage set",
+   "venue_kind": "festival",
+   "min_age": 18,
+   "pay_band": [
+    800,
+    2500
+   ],
+   "fame_band": "local",
+   "requires": {
+    "instrument_skill": 60,
+    "followers": 1000
+   }
+  }
+ ]
+}

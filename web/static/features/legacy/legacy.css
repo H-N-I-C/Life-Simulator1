@@ -257,3 +257,13 @@
 }
 .v2lg-confirm-go { background: var(--v2-accent, #2a63e6); color: #fff; }
 .v2lg-cancel { background: var(--v2-track, #e7ebf3); color: var(--v2-ink, #16203a); }
+
+/* Codex M8 R3: heirloom provenance (A Amendment 4), rendered beside the
+ * label, omitted entirely when A projects no provenance. */
+.v2lg-heirloom { flex-wrap: wrap; }
+.v2lg-heirloom-prov {
+  font-size: .82rem;
+  color: var(--v2-muted, #6b7690);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

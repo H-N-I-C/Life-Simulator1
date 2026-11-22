@@ -1,8 +1,8 @@
 {
- "seed_base": 5511,
+ "seed_base": 9931,
  "counts": {
-  "PASS": 19,
-  "FAIL": 2
+  "PASS": 20,
+  "SKIP": 1
  },
  "rows": [
   {
@@ -10,7 +10,7 @@
    "step": "assets_projection",
    "title": "A: state.assets projection exposed",
    "status": "PASS",
-   "detail": "state.assets present, net_worth=491859"
+   "detail": "state.assets present, net_worth=226239"
   },
   {
    "journey": "m5_j1",
@@ -31,28 +31,28 @@
    "step": "buy_mortgage",
    "title": "buy with mortgage: quote == legs, loan recorded",
    "status": "PASS",
-   "detail": "bought studio_flat: 2 leg(s), loan l_3, cash delta -5040, nw delta -840 (fees only)"
+   "detail": "bought studio_flat: 2 leg(s), loan l_4, cash delta -5040, nw delta -840 (fees only)"
   },
   {
    "journey": "m5_j1",
    "step": "arrears_ladder",
    "title": "missed payments -> arrears per freeze; recovery exists",
    "status": "PASS",
-   "detail": "arrears per freeze: peak missed 3 year(s), mortgaged home lost at 3 misses, ageing legal, recovery actions advertised: ['end_tenancy', 'repay_loan']"
+   "detail": "arrears per freeze: peak missed 3 year(s), mortgaged home lost at 3 misses, ageing legal, recovery actions advertised: ['end_tenancy']"
   },
   {
    "journey": "m5_j1",
    "step": "resume_after_recovery",
    "title": "repay resumes; ageing legal",
-   "status": "FAIL",
-   "detail": "repay refused as unaffordable right after a wage year (recovery path broken): cannot afford that repayment"
+   "status": "SKIP",
+   "detail": "no active loan (earlier steps did not land)"
   },
   {
    "journey": "m5_j1",
    "step": "ui_assets_tab",
    "title": "B: Assets tab at 390/320",
-   "status": "FAIL",
-   "detail": "step crashed: TimeoutError('wait_js: game page mounted (last=False)')"
+   "status": "PASS",
+   "detail": "assets tab mounted at 390+320 with server net worth"
   },
   {
    "journey": "m5_j2",
@@ -66,21 +66,21 @@
    "step": "insure_premium",
    "title": "insure: premium leg once/yr, double refused",
    "status": "PASS",
-   "detail": "insured c_1; one premium leg per year; double insure refused"
+   "detail": "insured c_2; one premium leg per year; double insure refused"
   },
   {
    "journey": "m5_j2",
    "step": "breakdown_event",
    "title": "breakdown served, free exit, resolved",
    "status": "PASS",
-   "detail": "breakdown m5_car_pothole resolved via free option d_62_new_tire"
+   "detail": "breakdown m5_car_insurance_renewal resolved via free option d_71_pay_renewal"
   },
   {
    "journey": "m5_j2",
    "step": "sell_car",
    "title": "sell: net delta == ledger sum",
    "status": "PASS",
-   "detail": "sold c_1: delta 1590 == sum of 1 leg(s)"
+   "detail": "sold c_2: delta 1590 == sum of 1 leg(s)"
   },
   {
    "journey": "m5_j2",
@@ -94,7 +94,7 @@
    "step": "acquire_mortgaged_home",
    "title": "fixture: mortgage via real commands",
    "status": "PASS",
-   "detail": "bought studio_flat: 2 leg(s), loan l_2, cash delta -5040, nw delta -840 (fees only)"
+   "detail": "bought studio_flat: 2 leg(s), loan l_3, cash delta -5040, nw delta -840 (fees only)"
   },
   {
    "journey": "m5_j3",
@@ -115,14 +115,14 @@
    "step": "ledger_identity",
    "title": "cash delta == signed sum of all legs",
    "status": "PASS",
-   "detail": "delta 12045 == sum of 3 leg(s) (rent/utilities/mortgage/insurance/upkeep audited)"
+   "detail": "delta 19717 == sum of 3 leg(s) (rent/utilities/mortgage/insurance/upkeep audited)"
   },
   {
    "journey": "m5_j4",
    "step": "undo_restores",
    "title": "undo restores money + envelope byte-identically",
    "status": "PASS",
-   "detail": "undo moved state back; reborn year replayed byte-identically (cash 217065)"
+   "detail": "undo moved state back; reborn year replayed byte-identically (cash 341668)"
   },
   {
    "journey": "m5_j5",
@@ -143,7 +143,7 @@
    "step": "free_exit_probe",
    "title": "STANDING: every served pending has an enabled free option at $0",
    "status": "PASS",
-   "detail": "6 pendings served across 4 $0 years, every one with an enabled free option"
+   "detail": "8 pendings served across 2 $0 years, every one with an enabled free option"
   },
   {
    "journey": "m5_j6",

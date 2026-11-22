@@ -110,3 +110,55 @@ class HeirloomCatalogueTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeirloomPossessionParityTests(unittest.TestCase):
+    """BACKLOG (ruling 11): every heirloom is an heirloom-flagged M5
+    possession row; the two achievements converted off opaque eval."""
+
+    def test_every_heirloom_has_an_m5_row(self):
+        from src.game.content import assets as assets_content
+        for h in legacy.heirlooms():
+            row = assets_content.possession(h["heirloom_id"])
+            self.assertIsNotNone(row, h["heirloom_id"])
+            self.assertEqual(row["base_price"], h["base_price"])
+            self.assertEqual(row["category"], "collection")
+            self.assertTrue(row.get("heirloom"))
+
+    def test_achievements_converted_off_opaque_eval(self):
+        converted = {a["achievement_id"]: a
+                     for a in legacy.achievements()}
+        self.assertIn("check", converted["first_licence"])
+        self.assertNotIn("eval", converted["first_licence"])
+        self.assertEqual(converted["first_licence"]["check"]["kind"],
+                         "has_licence")
+        self.assertEqual(converted["first_job"]["check"]["kind"],
+                         "active_assignment")
+        # ruling 8: ZERO opaque eval ids remain (A landed the
+        # accessors, M8 A Amendment 1); the seven converted kinds pin
+        self.assertFalse([a["achievement_id"]
+                          for a in legacy.achievements()
+                          if a.get("eval")])
+        def _root_kind(node):
+            if "kind" in node:
+                return node["kind"]
+            for op in ("not", "all", "any"):
+                if op in node:
+                    return op + "-tree"
+            return None
+        kinds = {a["achievement_id"]: _root_kind(a["check"])
+                 for a in legacy.achievements()}
+        self.assertEqual(kinds["first_steps"], "life_completed")
+        self.assertEqual(kinds["first_holiday"],
+                         "holiday_ever_booked")
+        self.assertEqual(kinds["first_friend"], "friend_made")
+        self.assertEqual(kinds["dynasty"],
+                         "homeowning_generations_at_least")
+        self.assertEqual(kinds["heir_to_the_dog"], "pet_inherited")
+        self.assertEqual(kinds["legacy_funds"],
+                         "save_net_worth_at_least")
+        funds = next(a for a in legacy.achievements()
+                     if a["achievement_id"] == "legacy_funds")
+        self.assertEqual(funds["check"]["value"], 250000)
+        self.assertEqual(kinds["rainbow_road"],
+                         "pets_remembered_count_at_least")

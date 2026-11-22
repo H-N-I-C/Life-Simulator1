@@ -27,9 +27,12 @@ def run_projects_phase(env, ctx, service, rng):
     # 1. progress accrual: one year's points per active project
     #    (frozen formula: hours_per_week * 52 weeks // points_per_hour,
     #    C's family table constant stored on the record at start)
+    #    M9: accrual PAUSES while incarcerated (age still passes)
+    from src.game.features.justice import is_incarcerated
+    skip_accrual = is_incarcerated(env, player)
     for project_id in sorted(st["entries"]):
         entry = st["entries"][project_id]
-        if entry["status"] != "active" \
+        if skip_accrual or entry["status"] != "active" \
                 or entry.get("owner_id") != player.person_id:
             continue
         points = (entry["hours_per_week"] * projects.WEEKS_PER_YEAR

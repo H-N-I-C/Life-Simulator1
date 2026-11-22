@@ -118,7 +118,10 @@ const LEGACY = {
   ],
   heirlooms: [
     { asset_id: "as_9", label: "Grandmother's watch",
-      catalogue_id: "grandmothers_watch" },
+      catalogue_id: "grandmothers_watch",
+      origin_name: "Ada Lee", origin_generation: 2 },
+    { asset_id: "as_10", label: "Father's toolbox",
+      catalogue_id: "fathers_toolbox" },
   ],
   will: { heir_id: "p_88", heir_name: "Marco Lee", bequests: 1 },
   family_memory: [
@@ -303,6 +306,13 @@ async function typedRefusal() {
      "internal turn ids never reach the player view");
   ok(root.textContent.includes("Grandmother's watch"),
      "heirloom row renders the M5 possession label verbatim");
+  ok(root.textContent.includes("from Ada Lee · Generation 2"),
+     "heirloom provenance renders origin_name + origin_generation verbatim " +
+     "(A Amendment 4)");
+  ok(!root.textContent.includes("from undefined") &&
+     !root.textContent.includes("Generation undefined") &&
+     !root.textContent.includes("null"),
+     "heirloom without provenance omits the line honestly (no placeholders)");
   ok(root.textContent.includes("Leaves everything to") &&
      root.textContent.includes("Marco Lee") &&
      root.textContent.includes("1 bequest"),
@@ -330,6 +340,43 @@ async function typedRefusal() {
      "null family_tree hides the tree card entirely");
   ok(!root.textContent.toLowerCase().includes("unknown"),
      "no 'Unknown' placeholder text anywhere");
+}
+
+/* ---------- 4b. provenance survives a holder change (Codex M8 R3) ----- */
+{
+  const st = normalizeState(rawState(LEGACY, null, [], []));
+  const root = new El("div");
+  const handle = mountLegacy(root, hooks([], st));
+  const before = byClass(root, "v2lg-heirloom-prov").map(
+    (n) => n.textContent);
+  ok(before.length === 1 && before[0] === "from Ada Lee · Generation 2",
+     "before the holder change: provenance renders from A's fields");
+
+  // Holder change: the watch passes to the successor. A's frozen rule
+  // keeps the ORIGIN provenance (the item remembers where it came
+  // from) — only the holding life changes. Same asset_id, same
+  // provenance fields, viewed by the heir now.
+  st.legacy.heirlooms = [{
+    asset_id: "as_9", label: "Grandmother's watch",
+    catalogue_id: "grandmothers_watch",
+    origin_name: "Ada Lee", origin_generation: 2,
+  }];
+  handle.update();
+  const after = byClass(root, "v2lg-heirloom-prov").map(
+    (n) => n.textContent);
+  ok(after.length === 1 && after[0] === before[0] &&
+     root.textContent.includes("Grandmother's watch"),
+     "after the holder change: provenance is identical across heirs " +
+     "(origin preserved, holder-agnostic)");
+
+  // And when A projects no provenance at all (legacy item / pre-A4
+  // save), the row is label-only — honest absence.
+  st.legacy.heirlooms = [{ asset_id: "as_11", label: "Old compass",
+                           catalogue_id: "the_travel_compass" }];
+  handle.update();
+  ok(root.textContent.includes("Old compass") &&
+     byClass(root, "v2lg-heirloom-prov").length === 0,
+     "provenance-less heirloom renders label only, no invented origin");
 }
 
 /* ---------- 5. family tree: generations, tags, taps (ruling 2/4) -------- */

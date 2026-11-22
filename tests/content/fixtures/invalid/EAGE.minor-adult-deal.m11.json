@@ -1,0 +1,15 @@
+{"events": [
+  {"id": "m11_deal_test_minor", "schema_version": 3,
+   "title": "A Label Wants a Kid",
+   "text": "A record label slid a contract across the table at a school recital.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 14},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "sign", "label": "Sign the deal",
+      "cost": {"money": 500}, "effects": {},
+      "outcome_text": "I signed before the ink was dry."},
+     {"id": "walk", "label": "Walk away",
+      "effects": {}, "outcome_text": "I walked back to class."}],
+   "weight": 1}]}

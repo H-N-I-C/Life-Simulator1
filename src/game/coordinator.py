@@ -17,7 +17,8 @@ from src.game import rule_adapter
 PHASE_ORDER = [
     "year_start", "relations_age", "player_stats", "mortality",
     "work_income", "education", "workplace_events",
-    "social_events", "debt_service", "finance", "m5_events",
+    "social_events", "debt_service", "finance", "m10_pl",
+    "m5_events",
     "projects", "m6_outcomes", "m7_events",
     "family_events",
     "parenting_events", "drama_events", "romance_events", "illness",
@@ -220,6 +221,7 @@ def _player_death_check(env, ctx, service, rng):
     if player.death_check():
         env["status"] = "dead"
         env["dead_ids"].append(player.person_id)
+        service.stamp_death_record(env)
         rule_adapter.journal_events(env, [{
             "kind": "death",
             "text": f"{player.name} passed away at the age of {player.age}.",
@@ -311,6 +313,7 @@ def _decision_offer(env, ctx, service, rng):
             if bundle["terminal"]:
                 env["status"] = "dead"
                 env["dead_ids"].append(player.person_id)
+                service.stamp_death_record(env)
                 env["pending"] = None
                 return {"events": [], "money_entries": [],
                         "pending_decision": None,
@@ -352,6 +355,7 @@ def _decision_offer(env, ctx, service, rng):
                 # A performs the actual death
                 env["status"] = "dead"
                 env["dead_ids"].append(player.person_id)
+                service.stamp_death_record(env)
                 env["pending"] = None
                 return {"events": [], "money_entries": [],
                         "pending_decision": None,
@@ -477,6 +481,11 @@ _DEFAULT_IMPLS = {
     "finance": lambda env, ctx, service, rng: __import__(
         "src.game.features.assets.phase", fromlist=["phase"]
     ).run_finance_phase(env, ctx, service, rng),
+    # §M10 (ruling 8): business P&L, market step, rentals, tax —
+    # after finance, before m5_events
+    "m10_pl": lambda env, ctx, service, rng: __import__(
+        "src.game.features.business.pl", fromlist=["pl"]
+    ).run_m10_pl_phase(env, ctx, service, rng),
     # §M5 Amendment 2: C's money-events phase after finance
     "m5_events": _m5_events_phase,
     # §M6 (02-contracts-A.md + ruling 9): after finance, before
@@ -513,7 +522,8 @@ def _noop_phase(next_phase):
 
 _NOOP_NEXT = {
     "debt_service": "finance",
-    "finance": "m5_events",
+    "finance": "m10_pl",
+    "m10_pl": "m5_events",
     "m5_events": "projects",
     "projects": "m6_outcomes",
     "m6_outcomes": "m7_events",
@@ -641,6 +651,25 @@ def run_turn(env, service, rng):
                 env, service, turn["turn_id"], env["player"].age,
                 l_money)
             rule_adapter.journal_events(env, l_events)
+            # §M9 (ruling 6 — the Age button owns the clock): prison
+            # years accrue here; prison years post NO legs
+            from src.game.features.justice import sentence as \
+                justice_sentence
+            j_events, j_money = justice_sentence.annual_hook(
+                env, service, rng)
+            rule_adapter.post_money_entries(
+                env, service, turn["turn_id"], env["player"].age,
+                j_money)
+            rule_adapter.journal_events(env, j_events)
+            # §M11 (ruling 2 constants): audience growth, scandal
+            # fade, reputation drift — zero rng, no legs
+            from src.game.features.fame import growth as fame_growth
+            f_events, f_money = fame_growth.annual_hook(
+                env, service, rng)
+            rule_adapter.post_money_entries(
+                env, service, turn["turn_id"], env["player"].age,
+                f_money)
+            rule_adapter.journal_events(env, f_events)
         finished = rule_adapter.apply_cursor_update(env, result)
         from src.game.features.knowledge.core import pending_visible
         if env.get("pending") and not pending_visible(env, env["pending"]):

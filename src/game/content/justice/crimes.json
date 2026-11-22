@@ -1,0 +1,153 @@
+{
+ "schema_version": 1,
+ "crimes": [
+  {
+   "crime_id": "shoplifting",
+   "label": "Shoplift from a chain store",
+   "description": "The cameras are older than I am. So is the temptation, and so is the shame that follows it home at full price.",
+   "min_age": 18,
+   "payoff": {
+    "money": 120
+   },
+   "catch_chance": 0.35,
+   "sentence_band": {
+    "min_years": 0,
+    "max_years": 1,
+    "parole_after": 0
+   },
+   "fine_band": {
+    "min": 150,
+    "max": 600
+   },
+   "employer_reject": [
+    "office"
+   ],
+   "stakes": "A record follows me to every interview, and the fine eats the payoff twice over before the year is out.",
+   "rehab": "compensation"
+  },
+  {
+   "crime_id": "petty_theft",
+   "label": "Take what isn't nailed down",
+   "description": "Other people's things look lighter when I am behind on rent. They are not lighter; they are just other people's.",
+   "min_age": 18,
+   "payoff": {
+    "money": 90
+   },
+   "catch_chance": 0.3,
+   "sentence_band": {
+    "min_years": 0,
+    "max_years": 1,
+    "parole_after": 0
+   },
+   "fine_band": {
+    "min": 100,
+    "max": 450
+   },
+   "employer_reject": [
+    "office"
+   ],
+   "stakes": "Nothing taken small stays small: it shows up in background checks and in my own mirror.",
+   "rehab": "compensation"
+  },
+  {
+   "crime_id": "burglary",
+   "label": "Break into an empty flat",
+   "description": "An empty flat is not empty of consequences. Someone lives with what gets taken, and later so do I.",
+   "min_age": 18,
+   "payoff": {
+    "money": 800
+   },
+   "catch_chance": 0.45,
+   "sentence_band": {
+    "min_years": 1,
+    "max_years": 3,
+    "parole_after": 1
+   },
+   "fine_band": {
+    "min": 400,
+    "max": 1500
+   },
+   "employer_reject": [
+    "office",
+    "healthcare"
+   ],
+   "stakes": "This one carries years, not months — a cell measured in birthdays I will not attend.",
+   "rehab": "apology_programme"
+  },
+  {
+   "crime_id": "fraud",
+   "label": "Fiddle the paperwork",
+   "description": "A form can be bent once and nobody looks. The second time, everybody looks, and the paper remembers longer than people do.",
+   "min_age": 18,
+   "payoff": {
+    "money": 1500
+   },
+   "catch_chance": 0.5,
+   "sentence_band": {
+    "min_years": 1,
+    "max_years": 4,
+    "parole_after": 1
+   },
+   "fine_band": {
+    "min": 800,
+    "max": 3000
+   },
+   "employer_reject": [
+    "office",
+    "healthcare"
+   ],
+   "stakes": "Fraud closes every ledger-shaped door at once; employers check the record before the references.",
+   "rehab": "compensation"
+  },
+  {
+   "crime_id": "embezzlement",
+   "label": "Skim from the till at work",
+   "description": "The till and I see each other daily, which is exactly why this is the one that gets found.",
+   "min_age": 18,
+   "payoff": {
+    "money": 2000
+   },
+   "catch_chance": 0.55,
+   "requires_assignment": true,
+   "sentence_band": {
+    "min_years": 1,
+    "max_years": 4,
+    "parole_after": 2
+   },
+   "fine_band": {
+    "min": 1000,
+    "max": 4000
+   },
+   "employer_reject": [
+    "office",
+    "healthcare"
+   ],
+   "stakes": "Stealing from the job that trusted me ends the career and the reference in the same envelope.",
+   "rehab": "apology_programme"
+  },
+  {
+   "crime_id": "vehicle_theft",
+   "label": "Take a stranger's car",
+   "description": "A car is the biggest thing a bad afternoon can swallow. It is also the fastest way to meet the police I was hoping to avoid.",
+   "min_age": 18,
+   "payoff": {
+    "money": 900
+   },
+   "catch_chance": 0.5,
+   "sentence_band": {
+    "min_years": 1,
+    "max_years": 3,
+    "parole_after": 1
+   },
+   "fine_band": {
+    "min": 500,
+    "max": 2000
+   },
+   "employer_reject": [
+    "office"
+   ],
+   "stakes": "Vehicles mean real prison time and a record that outlives the car by decades.",
+   "rehab": "community"
+  }
+ ]
+}

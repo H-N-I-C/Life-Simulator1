@@ -277,3 +277,60 @@ reputation carry-over is M14 territory — confirm.
 (c) Businesses in inheritance: none exist until M10; the will shape
 already routes by item id, so business ids can join `bequests`
 later without an envelope change — confirm the forward-compat note.
+> AMENDMENT 1 (Claude, M8 ruling-8 extension, 2026-11-22): C's
+> save-wide achievements evaluate as frozen-vocabulary check trees
+> (no opaque ids). A publishes SIX more read-only leaves, each a
+> condition kind delegating to an accessor, absent -> False:
+> `holiday_ever_booked` (any m7:holiday ledger leg in the save),
+> `friend_made` (an M4 friend/best_friend edge exists),
+> `homeowning_generations_at_least` (distinct generations with a home
+> — life records stamp `owned_home_at_death` at finalize, plus the
+> current life), `pet_inherited` (a pet carries `inherited_from`,
+> stamped by the continue_as seam), `save_net_worth_at_least` (sum of
+> stamped life net worths + the current M5 projection),
+> `pets_remembered_count_at_least` (deceased pets across the save).
+> `first_steps` uses the existing `life_completed` leaf. Zero-arg
+> probes take an ignored value=None for a uniform dispatch signature.
+> AMENDMENT 2 (Claude, Codex M8 #2/#3, 2026-11-22): (i) the
+> completed-life record is stamped at EVERY terminal death seam
+> (coordinator mortality + both terminal event branches + the
+> surrender resolve) BEFORE any estate transfer — figures are the
+> deceased's own, and a life with NO heir still gets a record; at
+> continue_as only the successor LINK is added; (ii) a VALID will
+> chooses the successor: the will heir is validated against M2
+> eligibility BEFORE selection — a payload naming someone else is a
+> typed 409, an ineligible will heir (e.g. died first) falls back
+> with a journal line; (iii) bequests and heirloom routing read a
+> PRE-TRANSFER ownership snapshot, so assets the deceased already
+> gave away are never re-routed.
+> AMENDMENT 3 (Claude, Codex M8 #4/#6, 2026-11-22): (i) the yearly
+> achievement evaluator consumes the REAL catalogue's frozen
+> `achievement_id` as the one-shot save-wide key (whatever row shape
+> C's file uses); unlocks are stable across reload and succession
+> with exactly one entry per id; (ii) travel goals are PER-LIFE:
+> `countries_lived_at_least` counts only the actor's OWN move_history
+> entries (owner-stamped by move_residence; owner-less legacy entries
+> count for the current life) plus the current residence — a
+> predecessor's travels never inflate an heir's goal; the SAVE-WIDE
+> aggregation is a SEPARATE accessor/leaf `save_countries_lived_at_least`
+> (all owners' history + current residence) for travel achievements.
+> AMENDMENT 4 (Claude, Codex M8 #5/#7, 2026-11-22): (i) heirloom
+> provenance {origin_life_id, origin_name, origin_generation} is
+> stamped ONCE at heirloom acquisition (register_possession's
+> heirloom seam and set_heirloom) and PRESERVED across every holder —
+> ownership routing never touches it; the projection's heirlooms
+> entries carry the frozen origin_name/origin_generation fields;
+> (ii) the family tree spans the ARCHIVE (dead ancestors stay) and
+> derives generations from RECORDED life generations (life_records /
+> env generation for the player) propagated along canonical parentage
+> edges to fixpoint — never from traversal or insertion order.
+> AMENDMENT 5 (Claude, Codex M8 re-review R1/R2, 2026-11-22): (i)
+> tree generation propagation RELAXES to fixpoint across any number
+> of edges — anchors (recorded life generations + the player's env
+> generation) seed `known`, derived generations re-propagate (parent
+> = min(child generations) - 1, child = max(parent generations) + 1),
+> and anchors are never overwritten; (ii) owner-less legacy
+> move_history rows are NORMALIZED at load (ensure_places) — assigned
+> to the current player (the M7 licences pattern), so after a
+> succession they belong to the predecessor and never wildcard into
+> the heir's per-life travel count.

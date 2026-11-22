@@ -6,8 +6,11 @@
    "label": "It begins",
    "description": "Complete a first life.",
    "tier": "bronze",
-   "eval": "a:first_life_completed",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "life_completed"
+   },
+   "catalogue_id": "first_steps"
   },
   {
    "achievement_id": "homeowner",
@@ -19,7 +22,8 @@
     "asset_type": "home",
     "state": "owned"
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "homeowner"
   },
   {
    "achievement_id": "first_move",
@@ -30,39 +34,54 @@
     "kind": "countries_lived_at_least",
     "value": 1
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "first_move"
   },
   {
    "achievement_id": "first_licence",
    "label": "Road legal",
    "description": "Earn a driving licence.",
    "tier": "bronze",
-   "eval": "a:licence_full",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "has_licence",
+    "licence_id": "driving",
+    "level": "full"
+   },
+   "catalogue_id": "first_licence"
   },
   {
    "achievement_id": "first_holiday",
    "label": "Out of office",
    "description": "Book a holiday.",
    "tier": "bronze",
-   "eval": "a:holiday_booked",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "holiday_ever_booked"
+   },
+   "catalogue_id": "first_holiday"
   },
   {
    "achievement_id": "first_friend",
    "label": "Company kept",
    "description": "Make a friend.",
    "tier": "bronze",
-   "eval": "a:friend_made",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "friend_made"
+   },
+   "catalogue_id": "first_friend"
   },
   {
    "achievement_id": "first_job",
    "label": "On the payroll",
    "description": "Hold a job.",
    "tier": "bronze",
-   "eval": "a:job_held",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "active_assignment"
+   },
+   "catalogue_id": "first_job"
   },
   {
    "achievement_id": "debt_free",
@@ -76,7 +95,8 @@
      "state": "has_any"
     }
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "debt_free"
   },
   {
    "achievement_id": "pet_parent",
@@ -87,7 +107,8 @@
     "kind": "owns_pet",
     "any_species": true
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "pet_parent"
   },
   {
    "achievement_id": "published",
@@ -99,7 +120,8 @@
     "catalogue_id": "write_novel",
     "unserved": false
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "published"
   },
   {
    "achievement_id": "marathon",
@@ -111,7 +133,8 @@
     "catalogue_id": "train_marathon",
     "unserved": false
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "marathon"
   },
   {
    "achievement_id": "trilingual",
@@ -123,7 +146,8 @@
     "catalogue_id": "language_french",
     "unserved": false
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "trilingual"
   },
   {
    "achievement_id": "globetrotter",
@@ -134,7 +158,8 @@
     "kind": "countries_lived_at_least",
     "value": 2
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "globetrotter"
   },
   {
    "achievement_id": "century_club",
@@ -145,39 +170,55 @@
     "kind": "age_at_least",
     "value": 100
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "century_club"
   },
   {
    "achievement_id": "dynasty",
    "label": "Third generation",
    "description": "Play three generations of one family.",
    "tier": "gold",
-   "eval": "a:third_generation",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "homeowning_generations_at_least",
+    "value": 3
+   },
+   "catalogue_id": "dynasty"
   },
   {
    "achievement_id": "heir_to_the_dog",
    "label": "Inherited companion",
    "description": "Inherit a pet.",
    "tier": "silver",
-   "eval": "a:pet_inherited",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "pet_inherited"
+   },
+   "catalogue_id": "heir_to_the_dog"
   },
   {
    "achievement_id": "legacy_funds",
    "label": "Family fortune",
    "description": "Reach $250,000 net worth across the save.",
    "tier": "gold",
-   "eval": "a:save_net_worth",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "save_net_worth_at_least",
+    "value": 250000
+   },
+   "catalogue_id": "legacy_funds"
   },
   {
    "achievement_id": "rainbow_road",
    "label": "Good goodbyes",
    "description": "Give three pets a full life.",
    "tier": "silver",
-   "eval": "a:pets_remembered",
-   "journal": null
+   "journal": null,
+   "check": {
+    "kind": "pets_remembered_count_at_least",
+    "value": 3
+   },
+   "catalogue_id": "rainbow_road"
   },
   {
    "achievement_id": "old_soul",
@@ -188,7 +229,8 @@
     "kind": "age_at_least",
     "value": 90
    },
-   "journal": null
+   "journal": null,
+   "catalogue_id": "old_soul"
   }
  ]
 }

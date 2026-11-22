@@ -1,0 +1,157 @@
+{
+ "schema_version": 3,
+ "_comment": "M9 court events (Kimi C). The hearing's choices mirror court.json defence options; the REAL draw happens in C's m9_court_hearing kind resolver (stored once through A).",
+ "events": [
+  {
+   "id": "m9_court_hearing",
+   "title": "The Hearing",
+   "text": "The courtroom is smaller than the films and the silence is louder. My case is called.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "court"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "self_represent",
+     "label": "Represent myself",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I stood and represented myself, voice thinner than I planned. The verdict is recorded against the case."
+    },
+    {
+     "id": "duty_lawyer",
+     "label": "Ask for the duty lawyer",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "The duty lawyer spoke for me with practised kindness. The verdict is recorded against the case."
+    },
+    {
+     "id": "hire_lawyer",
+     "label": "Hire a defence lawyer",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "The hired lawyer found angles I could not see. The verdict is recorded against the case.",
+     "cost": {
+      "money": 1200
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_court_waiting",
+   "title": "The Long Corridor",
+   "text": "Outside the courtroom, the corridor teaches everyone the same lesson about waiting.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "court"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "wait",
+     "label": "Wait for my name",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I waited on the corridor bench while other names were called. The waiting is its own small sentence."
+    },
+    {
+     "id": "pace",
+     "label": "Pace the corridor",
+     "effects": {
+      "stats": {
+       "health": -1
+      }
+     },
+     "outcome_text": "I paced the corridor until my name was called, wearing a groove in the afternoon."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_court_verdict_day",
+   "title": "The Verdict",
+   "text": "The magistrate shuffles papers, and the room learns its future one word at a time.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "court"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "stand",
+     "label": "Stand and hear it",
+     "effects": {
+      "stats": {
+       "health": -1
+      }
+     },
+     "outcome_text": "I stood and heard the verdict standing, the way the room seemed to require. It is recorded against the case now."
+    },
+    {
+     "id": "sit",
+     "label": "Sit very still",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I sat very still while the verdict was read, stillness being the only thing I could control in that room."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

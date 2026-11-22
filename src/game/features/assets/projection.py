@@ -9,6 +9,37 @@ on every projection.
 from src.game.features.assets.state import ensure
 
 
+def _business_equity(env, player):
+    try:
+        from src.game.features.business.state import ensure_businesses
+        st = ensure_businesses(env)
+    except Exception:
+        return 0
+    total = 0
+    for b in st["entries"].values():
+        if b.get("owner_id") == player.person_id \
+                and b["status"] == "active":
+            total += b["cash"]
+    return total
+
+
+def _portfolio_value(env, player):
+    try:
+        from src.game.features.business.state import (
+            ensure_market, ensure_portfolio)
+        pf = ensure_portfolio(env)
+        mk = ensure_market(env)
+    except Exception:
+        return 0
+    total = 0
+    for instrument_id, holding in (pf["holdings"].get(
+            player.person_id) or {}).items():
+        if holding.get("units", 0) > 0:
+            total += holding["units"] * mk["prices"].get(
+                instrument_id, [0])[-1]
+    return total
+
+
 def _owned(records, owner_id, pool):
     return [r for r in records
             if r.get("owner_id") == owner_id and r["status"] == "owned"]
@@ -84,7 +115,12 @@ def assets_view(env):
     debt = sum(l["principal_remaining"] for l in loans_out
                if l["status"] == "active")
     return {
-        "net_worth": player.money + asset_value - debt,
+        # Codex M10 #8: business equity (the owner's active business
+        # cash) and the portfolio value are OWNED wealth — founding
+        # or investing moves cash without changing net worth
+        "net_worth": player.money + asset_value - debt
+        + _business_equity(env, player) + _portfolio_value(env,
+                                                             player),
         "homes": homes_out,
         "cars": cars_out,
         "possessions": pos_out,

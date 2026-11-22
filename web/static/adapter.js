@@ -112,6 +112,19 @@ export function normalizeState(raw) {
     legacy: raw.legacy || null,
     familyTree: raw.family_tree || null,
     lifeRecords: raw.life_records || null,
+    // M9 (A's projection, frozen 02-contracts-A.md §10): pass-through
+    // only — custody/active_case/record/years_left render verbatim;
+    // no derived figures, no verdict simulation.
+    justice: raw.justice || null,
+    // M10 (A's projection, frozen 02-contracts-A.md §8): pass-through
+    // only — businesses/portfolio/market/rentals/tax_deferred render
+    // verbatim; revenue and profit never conflated, no client valuation.
+    business: raw.business || null,
+    // M11 (A's projection, frozen 02-contracts-A.md §9): pass-through
+    // only — accounts/total_followers/fame_level/reputation/scandals/
+    // posts_this_year render verbatim; no follower forecasts, no
+    // client fame math.
+    fame: raw.fame || null,
     generation: raw.generation ?? 1,
     completedLives: Array.isArray(raw.completed_lives) ? raw.completed_lives
                                                        : [],
@@ -148,6 +161,30 @@ function assetPayloadOf(a) {
   // M8 (ruling 9): C's adopt_goal/abandon_goal specs carry the catalogue
   // goal_id inline (same M5 dialect).
   if (a.goal_id) return { goal_id: a.goal_id };
+  // M9: C's crime/legal specs carry their target ids inline.
+  if (a.crime_id) return { crime_id: a.crime_id };
+  if (a.case_id) return { case_id: a.case_id };
+  if (a.activity_id) return { activity_id: a.activity_id };
+  // M10: C's business/investing/rental specs carry their target ids
+  // inline (same M5 dialect). close_business advertises its variant in
+  // close_reason; the command payload key is `reason` (sell|fold).
+  if (a.close_reason) return { reason: a.close_reason };
+  if (a.business_id) return { business_id: a.business_id };
+  if (a.instrument_id) return { instrument_id: a.instrument_id };
+  if (a.person_id) return { person_id: a.person_id };
+  if (a.asset_id) return { asset_id: a.asset_id };
+  // M10: fire_staff targets a persistent staff identity.
+  if (a.staff_pid) return { staff_pid: a.staff_pid };
+  // M11 (FROZEN C dialect): fame specs carry their target ids inline.
+  // Post specs carry the platform AND the post kind together.
+  if (a.platform_id) {
+    return { platform_id: a.platform_id,
+             ...(a.post_type_id ? { post_type_id: a.post_type_id } : {}) };
+  }
+  if (a.post_type_id) return { post_type_id: a.post_type_id };
+  if (a.deal_id) return { deal_id: a.deal_id };
+  if (a.gig_id) return { gig_id: a.gig_id };
+  if (a.post_id) return { post_id: a.post_id };
   return null;
 }
 

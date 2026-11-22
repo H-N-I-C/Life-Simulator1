@@ -954,11 +954,14 @@ def action_specs(context):
         # school-blocked by design)
         return (_school_action_specs(p) + _relationship_specs(context, p)
                 + _activity_specs(p, context) + _social_specs(context, p)
-                + place_specs(context) + goal_specs(context))
+                + place_specs(context) + goal_specs(context)
+                + justice_specs(context) + business_specs(context))
     specs = (_work_action_specs(p) + _relationship_specs(context, p)
              + _activity_specs(p, context) + _social_specs(context, p)
              + asset_specs(context) + project_specs(context)
-             + place_specs(context) + goal_specs(context))
+             + place_specs(context) + goal_specs(context)
+             + justice_specs(context) + business_specs(context)
+             + fame_specs(context))
     if p.age >= 18 and p.marital_status == 0 and p.date_options > 0:
         specs.append({"id": "find_partner", "category": "relationships",
                       "label": "Find a Partner", "enabled": True,
@@ -1026,7 +1029,15 @@ ACTION_IDS = (
     "move_city", "adopt_pet", "rehome_pet", "pet_care",
     "licence_test", "book_holiday", "nightlife_visit",
     # M8 legacy actions (C-owned; A's legacy appliers mutate state)
-    "adopt_goal", "abandon_goal",
+    "adopt_goal", "abandon_goal", "write_will",
+    # M9 justice actions (C-owned; A's justice appliers mutate state)
+    "commit_crime", "hire_lawyer", "prison_activity", "pay_fine",
+    # M10 business actions (C-owned; A's business appliers mutate)
+    "start_business", "close_business", "hire_staff", "lay_off_staff",
+    "invest", "divest", "rent_out_home", "end_rental",
+    # M11 fame actions (C-owned; A's fame appliers mutate state)
+    "open_account", "post", "join_music", "quit_music",
+    "hire_manager", "fire_manager", "play_gig",
 )
 
 _ACTIONS = {
@@ -1108,6 +1119,17 @@ def apply_action(context, action_id, payload, rng):
     if action_id in _LEGACY_SELF_ACTIONS:
         # M8 legacy actions (C-owned): envelope goal actions.
         return _LEGACY_SELF_ACTIONS[action_id](context, p, payload, rng)
+    if action_id in _JUSTICE_SELF_ACTIONS:
+        # M9 justice actions (C-owned): envelope case actions.
+        return _JUSTICE_SELF_ACTIONS[action_id](context, p, payload,
+                                                 rng)
+    if action_id in _BUSINESS_SELF_ACTIONS:
+        # M10 business actions (C-owned): envelope business actions.
+        return _BUSINESS_SELF_ACTIONS[action_id](context, p, payload,
+                                                 rng)
+    if action_id in _FAME_SELF_ACTIONS:
+        # M11 fame actions (C-owned): envelope fame actions.
+        return _FAME_SELF_ACTIONS[action_id](context, p, payload, rng)
     if action_id == "find_job":
         _check(p.age >= 18, "not_allowed", "you are too young to work")
         _check(not p.has_job, "not_allowed", "you already have a job")
@@ -1167,13 +1189,28 @@ def resolve_choice(context, pending, option_id, inputs, rng):
     _check(isinstance(pending, dict), "invalid_input", "invalid pending")
     _check(isinstance(option_id, str), "invalid_input",
            "option_id must be a string")
+    # A registered kind resolver wins over the generic event path
+    # (C's m9_court_hearing carries event_id AND a registered
+    # resolver: the stored-draw court seam replaces the flat resolve)
+    kind = pending.get("kind")
+    if kind in _RESOLVER_KINDS:
+        # Registered resolvers come in both dialects: the m9 court
+        # resolver takes (context, player, pending, option_id, rng);
+        # legacy resolvers take the 4-arg form (optionally +inputs).
+        # Dispatch on the DECLARED signature — never guess.
+        _resolver = _RESOLVER_KINDS[kind]
+        _params = inspect.signature(_resolver).parameters
+        if "context" in _params:
+            return _resolver(context, p, pending, option_id, rng)
+        if "inputs" in _params:
+            return _resolver(p, pending, option_id, inputs, rng)
+        return _resolver(p, pending, option_id, rng)
     if "event_id" in pending or any("_effects" in o
                                     for o in pending.get("options", [])):
         # event-file pending (loader-generated, flat _effects shape);
         # kinds are event ids and are stable forever (e.g. saved games
         # holding kind 'vaccination_age2').
         return _resolve_event_pending(context, p, pending, option_id, rng)
-    kind = pending.get("kind")
     resolver = _RESOLVER_KINDS.get(kind)
     if resolver is not None:
         # Resolvers that declare an `inputs` parameter (e.g. baby_naming)
@@ -3002,6 +3039,26 @@ def _resolve_event_v3(context, player, pending, option_id, rng):
     _check(isinstance(pending.get("event_id"), str) and pending["event_id"],
            "invalid_input", "missing event id")
 
+    # 0. AUTHORITATIVE affordability (BACKLOG fix): the enabled gate is
+    # computed at serve time; cash can drop before this resolve (a
+    # chained pending, a pre-effect). No resolve may drive cash below
+    # zero: total the chosen option's charge (declared cost + negative
+    # money effect + negative pre-effect) and refuse BEFORE any
+    # mutation, exactly like a stale 'price changed' 409.
+    charge = int(option.get("_cost") or 0)
+    biz_cost = int(option.get("_biz_cost") or 0)
+    fx_preview = dict(option.get("_effects") or {})
+    if fx_preview.get("money", 0) < 0:
+        charge += -fx_preview["money"]
+    pre = pending.get("pre_effects") or {}
+    if not pending.get("pre_applied") and pre.get("money", 0) < 0:
+        charge += -pre["money"]
+    if charge > 0 and charge > player.money:
+        raise RuleError(
+            "not_allowed",
+            "this choice costs $%d and you have $%d — the moment to "
+            "afford it has passed" % (charge, player.money))
+
     # 1. Revalidate every bound person id (chronology/membership guard
     # for romantic offers lives in A's graph; here we only need the
     # person to still exist in the walkable graph).
@@ -3046,6 +3103,133 @@ def _resolve_event_v3(context, player, pending, option_id, rng):
     if option.get("_person_ids_extra"):
         person_ids += [i for i in option["_person_ids_extra"]
                        if i not in person_ids]
+    # the chosen option's cost posts exactly once (previewed by the
+    # enabled gate; the event pipeline never charged it before).
+    # Codex M10 #3: a business-account cost spends from the BUSINESS
+    # account via A's debit_business — ownership/status/liquidity
+    # re-checked inside, before any mutation, never the household.
+    if biz_cost:
+        env = getattr(context, "_env", None)
+        _check(isinstance(env, dict), "not_available",
+               "business account is not reachable here")
+        import src.game.features.business as _biz_engine
+        _b = _biz_engine.active_business(env, player)
+        _check(_b is not None, "not_allowed",
+               "you no longer run that business")
+        try:
+            _biz_engine.debit_business(
+                env, player, _b["business_id"], biz_cost,
+                occurrence="ev:bizcost:%s:%s" % (pending["event_id"],
+                                                 option["id"]),
+                description="%s: %s" % (pending.get("title")
+                                        or pending["event_id"],
+                                        option["label"]))
+        except PermissionError as _e:
+            raise RuleError("not_allowed", str(_e))
+        except ValueError as _e:
+            raise RuleError("invalid_input", str(_e))
+    # Codex M10 #9: a rental transition moves the tenancy through A's
+    # appliers — vacate: let -> advertised (rent STOPS); let:
+    # advertised -> let with a named tenant (rent resumes). Applied
+    # after the domain checks, before the stored effects post.
+    rt = option.get("_rental_transition")
+    if rt in ("vacate", "let"):
+        env = getattr(context, "_env", None)
+        _check(isinstance(env, dict), "not_available",
+               "rental records are not reachable here")
+        import src.game.features.business as _rent_engine
+        home_id = None
+        for hid, home in ((env.get("assets") or {})
+                          .get("homes") or {}).items():
+            if home.get("owner_id") != player.person_id \
+                    or home.get("status") != "owned":
+                continue
+            status = (home.get("rental") or {}).get("status")
+            if rt == "vacate" and status == "let":
+                home_id = hid
+                break
+            if rt == "let" and status == "advertised":
+                home_id = hid
+                break
+        _check(home_id is not None, "not_allowed",
+               "the rental is no longer in that state")
+        try:
+            if rt == "vacate":
+                _rent_engine.vacate_rental(env, player, home_id)
+            else:
+                from src.game.content import business as _rent_content
+                names = _rent_content.tenant_names() or ["A tenant"]
+                _label = names[rng.randrange(len(names))] \
+                    if rng is not None else names[0]
+                _rent_engine.let_rental(env, player, home_id,
+                                        tenant_label=_label)
+        except PermissionError as _e:
+            raise RuleError("not_allowed", str(_e))
+        except ValueError as _e:
+            raise RuleError("invalid_input", str(_e))
+    # M11: a fame op on the chosen option routes through A's frozen
+    # appliers (contract §3) — scandals and press mutate A's
+    # env["fame"], deals and gigs post A's m11:sponsor/m11:gig legs.
+    # C never posts a fame leg here.
+    _fame_op = option.get("_fame_op")
+    if isinstance(_fame_op, dict):
+        env = getattr(context, "_env", None)
+        _check(isinstance(env, dict), "not_available",
+               "fame records are not reachable here")
+        engine = _require_fame_engine()
+        op = _fame_op.get("op")
+        try:
+            if op == "scandal":
+                engine.start_scandal(
+                    env, player, kind=_fame_op["kind"],
+                    label=_fame_op["label"],
+                    severity=int(_fame_op["severity"]))
+            elif op == "good_press":
+                engine.good_press(env, player,
+                                  label=_fame_op["label"])
+            elif op == "resolve_scandal":
+                scandals = ((env.get("fame") or {})
+                            .get("scandals") or [])
+                active = next((s for s in scandals
+                               if s.get("status") == "active"),
+                              None)
+                _check(active is not None, "not_allowed",
+                       "there is no active scandal to put to rest")
+                engine.resolve_scandal(env, player,
+                                       active["scandal_id"])
+            elif op == "deal":
+                # ruling 4: deals are 18+ flat
+                _check(getattr(player, "age", 0) >= 18,
+                       "not_allowed",
+                       "you must be 18 or older to sign a deal")
+                engine.sign_deal(env, player,
+                                 payout=int(_fame_op["payout"]),
+                                 sponsor_label=_fame_op["label"])
+            elif op == "gig":
+                # ruling 4: under-18 gigs are small sums with
+                # parental framing; A's play_gig is the one seam —
+                # it draws the pay (hash, replay-safe), posts the
+                # right leg family (m11:gig / m11:minor_gig),
+                # applies the manager multiplier and counts the gig
+                _min = int(_fame_op.get("min_age") or 18)
+                _check(getattr(player, "age", 0) >= _min,
+                       "not_allowed",
+                       "you are too young for that gig")
+                engine.play_gig(env, player,
+                                gig_id=_fame_op["gig_id"])
+                _music_practice_gain(env, player)
+        except PermissionError as _e:
+            raise RuleError("not_allowed", str(_e))
+        except ValueError as _e:
+            raise RuleError("invalid_input", str(_e))
+    cost = option.get("_cost")
+    if isinstance(cost, int) and cost > 0:
+        money.append(_money(
+            "events", "ev:cost:%s:%s" % (pending["event_id"],
+                                         option["id"]),
+            "cost", player, "expenses", -cost,
+            "%s: %s" % (pending.get("title") or pending["event_id"],
+                        option["label"])))
     targets = []
     for pid in person_ids:
         try:
@@ -4491,7 +4675,8 @@ def cmd_buy_possession(context, p, payload, rng):
     price = assets_content.quote(item["base_price"], _country(env))
     asset_id = _engine_call(
         _register_fn(engine, "possession"), env, p, possession_id=pid,
-        label=item["label"], category=item["category"], price=price)
+        label=item["label"], category=item["category"], price=price,
+        heirloom=bool(item.get("heirloom")))
     money = [_money("finance", "fin:buy:%s" % asset_id, "purchase", p,
                     "expenses", -price,
                     "Purchase: %s" % item["label"])]
@@ -5872,7 +6057,10 @@ def m7_events_phase(context, rng):
     ev, bindings = engine.sample_v3(
         rng, age, seen_ids, v3_context,
         prefixes=("m7_pet_", "m7_hol_", "m7_night_", "m7_move_",
-                  "m7_lic_", "m8_"),
+                  "m7_lic_", "m8_", "m9_pol_", "m9_court_", "m9_pri_",
+                  "m9_juv_", "m9_rehab_", "m10_biz_", "m10_mkt_",
+                  "m10_ten_", "m10_rent_", "m11_aud_", "m11_sca_",
+                  "m11_spon_", "m11_mus_"),
         actor_id=player.person_id)
     if ev is None:
         return _result(continuation=done)
@@ -6014,9 +6202,103 @@ def cmd_abandon_goal(context, p, payload, rng):
         p, "abandoned", label=goal["label"].lower()), p)])
 
 
+def _acquire_possession_domain(context, player, bindings, value,
+                               rng, **kwargs):
+    """M8 resolve seam (ruling 11): an m8 acquire choice creates the
+    heirloom-flagged M5 possession through A's register_possession.
+    The paid choice's cost.money already charged; the record carries
+    the heirloom base value."""
+    if not isinstance(value, dict) or not value.get("possession_id"):
+        raise ValueError("acquire_possession needs a possession_id")
+    from src.game.content import legacy as legacy_content
+    from src.game.content import assets as assets_content
+    hid = value["possession_id"]
+    heirloom = legacy_content.heirloom(hid)
+    row = assets_content.possession(hid)
+    if heirloom is None or row is None:
+        raise ValueError("unknown heirloom: %r" % (hid,))
+    from src.game.features.assets import state as assets_state
+    assets_state.register_possession(
+        context._env, player, possession_id=hid, label=row["label"],
+        category="collection", price=heirloom["base_price"],
+        heirloom=True)
+    return [], []
+
+
+register_domain_effect("acquire_possession",
+                       _acquire_possession_domain)
+
+
+def _owned_asset_ids(env, person):
+    state = env.get("assets") or {}
+    owned = set()
+    for table in ("homes", "cars", "possessions"):
+        for asset_id, rec in (state.get(table) or {}).items():
+            if rec.get("status") == "owned" and rec.get(
+                    "owner_id") in (None, getattr(
+                        person, "person_id", None)):
+                owned.add(asset_id)
+    # M10: an active business is a bequestable asset (ruling in
+    # 02-contracts-C / codex-m10-review #4); A's will applier routes
+    # it at succession, preserving account and staff.
+    for bid, rec in ((env.get("businesses") or {})
+                     .get("entries") or {}).items():
+        if rec.get("status") == "active" and rec.get(
+                "owner_id") in (None, getattr(
+                    person, "person_id", None)):
+            owned.add(bid)
+    return owned
+
+
+def cmd_write_will(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "will actions need the game service context")
+    _check(getattr(p, "age", 0) >= 18, "not_allowed",
+           "you must be 18 or older to write a will")
+    heir_id = (payload or {}).get("heir_id")
+    _check(heir_id is None or isinstance(heir_id, str),
+           "invalid_input", "heir_id must be a string or null")
+    bequests = (payload or {}).get("bequests") or []
+    _check(isinstance(bequests, list), "invalid_input",
+           "bequests must be a list")
+    owned = _owned_asset_ids(env, p)
+    for row in bequests:
+        _check(isinstance(row, dict), "invalid_input",
+               "bequests must be objects")
+        asset_id = row.get("asset_id")
+        _check(isinstance(asset_id, str) and asset_id
+               and asset_id in owned, "invalid_input",
+               "bequests can only name assets you own")
+        bid = row.get("heir_id")
+        _check(bid is None or isinstance(bid, str),
+               "invalid_input", "bequest heir_id must be a string "
+               "or null")
+    engine = _require_legacy_engine()
+    _engine_call(engine.write_will, env, p, heir_id=heir_id,
+                 bequests=bequests)
+    from src.game.content.journal import legacy_lines
+    line = None
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = legacy_lines.lines_for("will_written")
+    recents = getattr(p, "_legacy_line_recents", None)
+    if recents is None:
+        recents = p._legacy_line_recents = []
+    picked = pick_year_line(p, None, recents, integration._APP_RNG,
+                            pool=pool)
+    if picked:
+        line_id, line = picked
+        recents.append(line_id)
+        del recents[:-40]
+    return _result(events=[_event("legacy", line or
+                                  pool[0]["text"], p)])
+
+
 _LEGACY_SELF_ACTIONS = {
     "adopt_goal": cmd_adopt_goal,
     "abandon_goal": cmd_abandon_goal,
+    "write_will": cmd_write_will,
 }
 
 
@@ -6064,9 +6346,1384 @@ def goal_specs(context):
                           % goal["label"],
                           "goal_id": goal["goal_id"], "enabled": True,
                           "reason": None})
+    age = getattr(p, "age", 0)
+    specs.append({**base, "id": "write_will",
+                  "label": "Write a will",
+                  "enabled": age >= 18,
+                  "reason": None if age >= 18
+                  else "you must be 18 or older to write a will",
+                  "inputs": [
+                      {"id": "heir_id", "type": "text",
+                       "label": "Heir (child id, optional)",
+                       "required": False}]})
     return specs
 
 
+
+# =============================================================== M9 JUSTICE
+# Crime & justice content rules (Kimi C). Catalogues live in
+# src/game/content/justice; case/custody/record STATE is A's
+# env["justice"] (features/justice). Kickoff tone contract governs
+# every word: consequence-led, non-glamorising, no real-world
+# how-to; minors are juvenile cases, never adult prison.
+_JUSTICE_ACTION_IDS = ("commit_crime", "hire_lawyer", "prison_activity",
+                       "pay_fine")
+
+
+def _justice_line(player, situation, **fmt):
+    """Justice-beat journal line through C's frozen pick_year_line on
+    the cosmetic stream."""
+    from src.game.content.journal import justice_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = justice_lines.lines_for(situation)
+    recents = getattr(player, "_justice_line_recents", None)
+    if recents is None:
+        recents = player._justice_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _justice_engine():
+    try:
+        from src.game.features import justice as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_justice_engine():
+    engine = _justice_engine()
+    _check(engine is not None, "not_allowed",
+           "the justice engine has not reached this save yet")
+    return engine
+
+
+def _under_investigation(env, person):
+    engine = _justice_engine()
+    if engine is None:
+        return False
+    try:
+        return bool(engine.justice_state(env, person))
+    except Exception:
+        return False
+
+
+def _incarcerated(env, person):
+    engine = _justice_engine()
+    if engine is None:
+        return False
+    try:
+        return bool(engine.is_incarcerated(env, person))
+    except Exception:
+        return False
+
+
+def _my_cases(env, person):
+    js = env.get("justice")
+    if not isinstance(js, dict):
+        return {}
+    return {cid: c for cid, c in (js.get("cases") or {}).items()
+            if c.get("owner_id") in (None, getattr(
+                person, "person_id", None))}
+
+
+def cmd_commit_crime(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "crime actions need the game service context")
+    from src.game.content import justice as content
+    cid = (payload or {}).get("crime_id")
+    _check(isinstance(cid, str) and cid, "invalid_input",
+           "crime_id must be a non-empty string")
+    crime = content.crime(cid)
+    _check(crime is not None, "invalid_input",
+           "unknown crime: %r" % (cid,))
+    _check(getattr(p, "age", 0) >= crime.get("min_age", 18),
+           "not_allowed", "you must be 18 or older for that")
+    _check(not _under_investigation(env, p), "not_allowed",
+           "you are already in trouble with the law")
+    _check(not _incarcerated(env, p), "not_allowed",
+           "you are in prison")
+    if crime.get("requires_assignment"):
+        try:
+            from src.game.features.careers import core as careers_core
+            has = careers_core.active_assignment(
+                env, p.person_id) is not None
+        except Exception:
+            has = False
+        _check(has, "not_allowed",
+               "you need a job in the till to skim from")
+    engine = _require_justice_engine()
+    # ruling 8: the caught path opens the case SYNCHRONOUSLY inside
+    # the command; the not-caught path posts the one payoff leg
+    draw_rng = rng if rng is not None else __import__("random")
+    caught = draw_rng.random() < crime["catch_chance"]
+    if caught:
+        _engine_call(engine.open_case, env, p, crime_id=cid,
+                     label=crime["label"])
+        return _result(events=[_event("justice", _justice_line(
+            p, "arrested", label=crime["label"].lower()), p)])
+    money = [_money("justice", "m9:payoff:%s" % cid, "payoff", p,
+                    "income", crime["payoff"]["money"],
+                    "Ill-gotten gains: %s" % crime["label"])]
+    return _result(events=[_event("justice", _justice_line(
+        p, "got_away", label=crime["label"].lower()), p)],
+        money_entries=money)
+
+
+def cmd_hire_lawyer(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "legal actions need the game service context")
+    from src.game.content import justice as content
+    case_id = (payload or {}).get("case_id")
+    _check(isinstance(case_id, str) and case_id, "invalid_input",
+           "case_id must be a non-empty string")
+    case = _my_cases(env, p).get(case_id)
+    _check(case is not None, "not_found", "no such case")
+    # ruling 10: allowed in the charged and court phases
+    _check(case.get("phase") in ("charged", "court"), "not_allowed",
+           "that case does not need a lawyer yet")
+    option = next((o for o in content.defence_options()
+                   if o["option_id"] == "hire_lawyer"), None)
+    fee = option["fee"] if option else 1200
+    _check(p.money >= fee, "not_allowed", "cannot afford it")
+    n = 1 + len([r for r in env.get("ledger") or []
+                 if "m9:legal:%s" % case_id in
+                 (r.get("source_key") or "")])
+    money = [_money("justice", "m9:legal:%s:%d" % (case_id, n),
+                    "legal", p, "legal", -fee,
+                    "Legal defence: %s" % case.get("label", case_id))]
+    # Amendment 4: representation persists ON the case through A's
+    # applier (typed 409 outside charged/court — checked above too);
+    # the hearing reads it back WITHOUT charging again
+    from src.game.features.justice import representation as \
+        justice_repr
+    _engine_call(justice_repr.set_representation, env, p, case_id,
+                 "hire_lawyer")
+    return _result(events=[_event("justice", _justice_line(
+        p, "lawyer_hired", label=case.get("label", "the case")), p)],
+        money_entries=money)
+
+
+def cmd_prison_activity(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "prison actions need the game service context")
+    from src.game.content import justice as content
+    aid = (payload or {}).get("activity_id")
+    _check(isinstance(aid, str) and aid, "invalid_input",
+           "activity_id must be a non-empty string")
+    activity = content.activity(aid)
+    _check(activity is not None, "invalid_input",
+           "unknown activity: %r" % (aid,))
+    _check(_incarcerated(env, p), "not_allowed",
+           "that is only for inside")
+    # apply the catalogue effects for real and measure the clamped
+    # deltas (Codex M9 #6: the journal must claim only what landed)
+    applied = {}
+    for key, delta in (activity.get("effects") or {}).get("stats",
+                                                           {}).items():
+        fn = getattr(p, "change_%s" % key, None)
+        if fn is None or not isinstance(delta, int):
+            continue
+        before = getattr(p, key, 0)
+        fn(delta)
+        actual = getattr(p, key, 0) - before
+        if actual:
+            applied[key] = actual
+    # rehabilitation progress: C-side ledger until A publishes the
+    # authoritative seam (same pattern as the retired fine ledger)
+    progress = int(activity.get("rehab_progress") or 0)
+    rehab_total = 0
+    if progress:
+        book = env.setdefault("m9_rehab", {})
+        pid = getattr(p, "person_id", None)
+        entry = book.setdefault(pid, {"steps": 0, "noted": 0})
+        entry["steps"] += progress
+        rehab_total = entry["steps"]
+    journal_situation = "prison_year"
+    if rehab_total and rehab_total // 3 > 0 and \
+            rehab_total // 3 > (env["m9_rehab"]
+                                [getattr(p, "person_id", None)]
+                                ["noted"]):
+        env["m9_rehab"][getattr(p, "person_id", None)]["noted"] = \
+            rehab_total // 3
+        journal_situation = "rehab_step"
+    return _result(events=[_event("justice", _justice_line(
+        p, journal_situation, label=activity["label"]), p,
+        changes=applied or None)])
+
+
+def cmd_pay_fine(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "fine actions need the game service context")
+    case_id = (payload or {}).get("case_id")
+    _check(isinstance(case_id, str) and case_id, "invalid_input",
+           "case_id must be a non-empty string")
+    case = _my_cases(env, p).get(case_id)
+    _check(case is not None, "not_found", "no such case")
+    engine = _require_justice_engine()
+    from src.game.features.justice import fines as justice_fines
+    outcome = ((case.get("court") or {}).get("outcome")) or {}
+    sentence = outcome.get("sentence") or {}
+    _check(sentence.get("type") == "fine", "not_allowed",
+           "that case has no fine to pay")
+    # the authoritative UNPAID balance lives on A's case record
+    # (Codex M9 #1: the m9_fines ledger workaround is retired)
+    owed = justice_fines.fine_owed(env, p, case_id)
+    _check(owed > 0, "not_allowed", "that fine is already paid")
+    amount = (payload or {}).get("amount")
+    _check(amount == owed, "invalid_input",
+           "the unpaid balance is exactly $%d" % owed)
+    _check(p.money >= owed, "not_allowed", "cannot afford it")
+    # record through A BEFORE the leg returns: the command boundary
+    # is the one transaction; a refusal above leaves no leg, and a
+    # retry finds the fine already paid (idempotent, no re-charge)
+    _engine_call(justice_fines.record_fine_payment, env, p, case_id,
+                 owed)
+    money = [_money("justice", "m9:fine:%s" % case_id, "fine", p,
+                    "legal", -owed,
+                    "Fine: %s" % case.get("label", case_id))]
+    return _result(events=[_event("justice", _justice_line(
+        p, "fine_paid", label=case.get("label", "the case")), p)],
+        money_entries=money)
+
+
+_JUSTICE_SELF_ACTIONS = {
+    "commit_crime": cmd_commit_crime,
+    "hire_lawyer": cmd_hire_lawyer,
+    "prison_activity": cmd_prison_activity,
+    "pay_fine": cmd_pay_fine,
+}
+
+
+def justice_specs(context):
+    """C-owned M9 specs (B's 'Risky choices' tiles, the Justice
+    screen rows). Pure read."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    p = _player(context)
+    from src.game.content import justice as content
+    specs = []
+    base = {"category": "justice", "limits": []}
+    age = getattr(p, "age", 0)
+    in_custody = _incarcerated(env, p)
+    investigating = _under_investigation(env, p)
+    for crime in content.crimes():
+        if age < 18:
+            continue  # minors never see crime tiles (ruling 7)
+        ok, reason = True, None
+        if in_custody:
+            ok, reason = False, "you are in prison"
+        elif investigating:
+            ok, reason = False, "you are already in trouble with " \
+                "the law"
+        elif crime.get("requires_assignment"):
+            try:
+                from src.game.features.careers import core as c_core
+                if c_core.active_assignment(env, p.person_id) is None:
+                    ok, reason = False, "you need a job in the " \
+                        "till to skim from"
+            except Exception:
+                pass
+        specs.append({**base, "id": "commit_crime",
+                      "label": crime["label"],
+                      "description": crime["description"],
+                      "crime_id": crime["crime_id"],
+                      "consequences": crime["stakes"],
+                      "enabled": ok, "reason": reason,
+                      "known_costs": []})
+    for case_id, case in _my_cases(env, p).items():
+        if case.get("phase") in ("charged", "court"):
+            fee = next((o["fee"] for o in content.defence_options()
+                        if o["option_id"] == "hire_lawyer"), 1200)
+            specs.append({**base, "id": "hire_lawyer",
+                          "label": "Hire a lawyer (%s)"
+                          % case.get("label", case_id),
+                          "target_id": case_id,
+                          "case_id": case_id,
+                          "enabled": p.money >= fee,
+                          "reason": None if p.money >= fee
+                          else "cannot afford it",
+                          "known_costs": [{"label": "Legal fee",
+                                           "amount": fee}]})
+        outcome = ((case.get("court") or {}).get("outcome")) or {}
+        sentence = outcome.get("sentence") or {}
+        if case.get("phase") == "sentenced" \
+                and sentence.get("type") == "fine":
+            engine = _justice_engine()
+            owed = None
+            if engine is not None:
+                try:
+                    from src.game.features.justice import fines as \
+                        justice_fines
+                    owed = justice_fines.fine_owed(env, p, case_id)
+                except Exception:
+                    owed = None
+            if owed:
+                specs.append({**base, "id": "pay_fine",
+                              "label": "Pay the fine (%s)"
+                              % case.get("label", case_id),
+                              "case_id": case_id,
+                              "amount": owed,
+                              "enabled": p.money >= owed,
+                              "reason": None if p.money >= owed
+                              else "cannot afford it",
+                              "known_costs": [{"label": "Fine",
+                                               "amount": owed}]})
+    if in_custody:
+        for activity in content.activities():
+            specs.append({**base, "id": "prison_activity",
+                          "label": activity["label"],
+                          "activity_id": activity["activity_id"],
+                          "enabled": True, "reason": None,
+                          "known_costs": []})
+    return specs
+
+
+# ---- court resolution (the stored draw, A section 4) -------------------
+def resolve_m9_court(context, player, pending, option_id, rng):
+    """The hearing: the chosen defence shapes the draw; the outcome
+    is drawn ONCE on the resolve rng and stored through A (replay
+    byte-identical)."""
+    from src.game.content import justice as content
+    env = getattr(context, "_env", None)
+    option = next((o for o in pending.get("options", [])
+                   if o["id"] == option_id), None)
+    _check(option is not None, "invalid_input", "unknown option")
+    _check(option.get("enabled", True), "not_allowed",
+           option.get("reason") or "this option is not available")
+    case_id = (pending.get("bindings") or {}).get("case")
+    cases = _my_cases(env, player)
+    if case_id is None:
+        # actor-only court event: the player's case before the court
+        case_id = next((cid for cid, c in cases.items()
+                        if c.get("phase") == "court"), None)
+    case = cases.get(case_id)
+    if case is None or case.get("phase") != "court":
+        # STALE HEARING (D's hard-lock, seed 9203): A's yearly seam
+        # may adjudicate the case (engine verdict/acquittal) AFTER
+        # this pending was served — the letter of the law moved on
+        # without the hearing. Resolve safely so the pending always
+        # clears (the free-exit rule), never a 404 trap.
+        title = pending.get("title") or "the hearing"
+        return _result(events=[_event(
+            "decision",
+            "The court dealt with '%s' without me in the end — the "
+            "papers say it is over." % title, player)])
+    _check(case.get("phase") == "court", "not_allowed",
+           "that case is not before the court")
+    draw_rng = rng if rng is not None else __import__("random")
+    chosen = next((o for o in content.defence_options()
+                   if option_id.endswith("_%s" % o["option_id"])),
+                  content.defence_options()[0])
+    engine = _require_justice_engine()
+    from src.game.features.justice import representation as \
+        justice_repr
+    events = []
+    money = []
+    # Amendment 4: a stored appointment (hired pre-hearing via the
+    # command) is read back WITHOUT charging again; hiring at the
+    # hearing charges once and stores it through A
+    stored = justice_repr.case_representation(env, player, case_id)
+    if stored is not None:
+        defence = next(
+            (o for o in content.defence_options()
+             if o["option_id"] == stored["tier"]), chosen)
+    else:
+        defence = chosen
+        if defence["fee"]:
+            money.append(_money(
+                "justice", "m9:legal:%s:%d"
+                % (case_id, 1 + case.get("legal_count", 0)),
+                "legal", player, "legal", -defence["fee"],
+                "Legal defence: %s" % case.get("label", case_id)))
+            _engine_call(justice_repr.set_representation, env, player,
+                         case_id, defence["option_id"])
+            case = _my_cases(env, player).get(case_id) or case
+    court_cfg = content.load_court()
+    guilty = draw_rng.random() < max(
+        0.05, court_cfg["conviction_base"] - defence["mitigation"])
+    if not guilty:
+        _engine_call(engine.store_court_outcome, env, player, case_id,
+                     verdict="acquitted")
+        events.append(_event("justice", _justice_line(
+            player, "verdict_not_guilty",
+            label=case.get("label", "the case")), player))
+        return _result(events=events, money_entries=money)
+    crime = content.crime(case.get("crime_id")) or {}
+    band = crime.get("sentence_band") or {"min_years": 0,
+                                          "max_years": 0,
+                                          "parole_after": 0}
+    fine_band = crime.get("fine_band") or {"min": 100, "max": 400}
+    juvenile = bool(case.get("juvenile"))
+    prison_ok = band["max_years"] >= 1 and not juvenile
+    sentence = None
+    if prison_ok and draw_rng.random() < 0.7:
+        years = draw_rng.randint(max(1, band["min_years"]),
+                                 band["max_years"])
+        sentence = {"type": "prison", "years_total": years,
+                    "parole_after": min(band["parole_after"],
+                                        years - 1)}
+    else:
+        amount = draw_rng.randint(fine_band["min"], fine_band["max"])
+        sentence = {"type": "fine", "amount": amount}
+    _engine_call(engine.store_court_outcome, env, player, case_id,
+                 verdict="guilty", sentence=sentence)
+    if sentence["type"] == "fine":
+        # C's fine ledger (A's stored sentence omits the amount)
+        env.setdefault("m9_fines", {})[case_id] = sentence["amount"]
+    if sentence["type"] == "prison":
+        from src.game.features.justice import sentence as \
+            justice_sentence
+        _engine_call(justice_sentence.begin_sentence, env, player,
+                     case)
+        events.append(_event(
+            "justice", _justice_line(
+                player, "verdict_guilty_prison",
+                label=case.get("label", "the case"),
+                years=sentence["years_total"]), player))
+    else:
+        events.append(_event(
+            "justice", _justice_line(
+                player, "verdict_guilty_fine",
+                label=case.get("label", "the case"),
+                amount=sentence["amount"]), player))
+    return _result(events=events, money_entries=money)
+
+
+# (the court resolver is registered below, once _RESOLVER_KINDS
+# exists at module level)
+
+
+def _case_phase_domain(context, player, bindings, value, rng,
+                       **kwargs):
+    """m9 police/juvenile events advance the player's reported case
+    through A's phase machine (reported -> charged -> court, where a
+    court is scheduled)."""
+    if not isinstance(value, dict):
+        raise ValueError("case_phase needs a steps list")
+    env = getattr(context, "_env", None)
+    engine = _justice_engine()
+    if engine is None:
+        raise ValueError("justice engine unavailable")
+    cases = _my_cases(env, player)
+    target = None
+    for cid, case in cases.items():
+        if case.get("phase") == "reported":
+            target = cid
+            break
+    if target is None:
+        return [], []
+    for step in value.get("steps") or []:
+        _engine_call(engine.advance_case, env, player, target, step)
+    return [], []
+
+
+register_domain_effect("case_phase", _case_phase_domain)
+
+
+def _open_case_domain(context, player, bindings, value, rng,
+                      **kwargs):
+    """M9 juvenile events (Codex #8): the choice opens a REAL case
+    through A's applier — A computes juvenile from the player's age
+    and a juvenile case can never carry prison. The authored text may
+    then speak about the case honestly."""
+    if not isinstance(value, dict) or not value.get("label"):
+        raise ValueError("open_case needs a label")
+    env = getattr(context, "_env", None)
+    engine = _justice_engine()
+    if engine is None:
+        raise ValueError("justice engine unavailable")
+    crime_id = value.get("crime_id") or "juvenile_offence"
+    _engine_call(engine.open_case, env, player, crime_id=crime_id,
+                 label=value["label"])
+    return [], []
+
+
+register_domain_effect("open_case", _open_case_domain)
+
+
+# register the court resolver once _RESOLVER_KINDS exists (defined
+# below at module level)
+def _register_m9_resolvers():
+    _RESOLVER_KINDS["m9_court_hearing"] = resolve_m9_court
+    # C's prison-phase commands ride A's custody gate (the allowlist
+    # A exposes; idempotent per id)
+    engine = _justice_engine()
+    if engine is not None:
+        try:
+            engine.register_custody_action("prison_activity")
+        except Exception:
+            pass
+
+
+# =============================================================== M10 BUSINESS
+# Business & investing content rules (Kimi C). Catalogues live in
+# src/game/content/business; business/portfolio/rental STATE and ALL
+# money legs are A's (features/business — A posts, C never posts a
+# business leg; rulings: ONE business per life (9), accounts never
+# mixed (10), 18+ (11), recurring money only in A's m10_pl phase (8).
+# C validates, gates, journals, and prices (the M5/M7 quote rule).
+_BUSINESS_ACTION_IDS = ("start_business", "close_business",
+                        "hire_staff", "lay_off_staff", "invest",
+                        "divest", "rent_out_home", "end_tenancy")
+
+
+def _business_line(player, situation, **fmt):
+    """Business-beat journal line through C's frozen pick_year_line
+    on the cosmetic stream."""
+    from src.game.content.journal import business_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = business_lines.lines_for(situation)
+    recents = getattr(player, "_business_line_recents", None)
+    if recents is None:
+        recents = player._business_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if picked:
+        line_id, text = picked
+        recents.append(line_id)
+        del recents[:-40]
+        return text.format(**fmt) if fmt else text
+    return pool[0]["text"].format(**fmt) if fmt else pool[0]["text"]
+
+
+def _business_engine():
+    try:
+        from src.game.features import business as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_business_engine():
+    engine = _business_engine()
+    _check(engine is not None, "not_allowed",
+           "the business engine has not reached this save yet")
+    return engine
+
+
+def _holding(env, person, instrument_id):
+    """The portfolio holding record (units/cost_basis) from A's
+    envelope; holds_instrument is the BOOL leaf, not the record."""
+    pf = env.get("portfolio")
+    if not isinstance(pf, dict):
+        return None
+    mine = (pf.get("holdings") or {}).get(
+        getattr(person, "person_id", None)) or {}
+    return mine.get(instrument_id)
+
+
+def _active_business(env, person):
+    engine = _business_engine()
+    if engine is None:
+        return None
+    try:
+        return engine.active_business(env, person)
+    except Exception:
+        return None
+
+
+def cmd_start_business(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "business actions need the game service context")
+    from src.game.content import business as content
+    bid = (payload or {}).get("business_id")
+    _check(isinstance(bid, str) and bid, "invalid_input",
+           "business_id must be a non-empty string")
+    item = content.business(bid)
+    _check(item is not None, "invalid_input",
+           "unknown business: %r" % (bid,))
+    _check(getattr(p, "age", 0) >= item.get("min_age", 18),
+           "not_allowed", "you must be 18 or older to sign that")
+    _check(_active_business(env, p) is None, "not_allowed",
+           "you already run a business — sell or close it first")
+    _check(p.money >= item["min_cash_to_start"], "not_allowed",
+           "you need $%d set aside to survive the first year"
+           % item["min_cash_to_start"])
+    capital = _local_quote(env, p, item["startup_cost"])
+    engine = _require_business_engine()
+    # A posts the founding capital transfer (household -> business
+    # account, one group) and re-checks affordability inside
+    _engine_call(engine.found_business, env, p, catalogue_id=bid,
+                 label=item["label"], capital=capital)
+    return _result(events=[_event("business", _business_line(
+        p, "started", label=item["label"]), p)])
+
+
+def cmd_close_business(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "business actions need the game service context")
+    rec = _active_business(env, p)
+    _check(rec is not None, "not_allowed", "you run no business")
+    reason = (payload or {}).get("reason", "sell")
+    _check(reason in ("sell", "fold"), "invalid_input",
+           "reason must be 'sell' or 'fold'")
+    engine = _require_business_engine()
+    if reason == "sell":
+        _engine_call(engine.sell_business, env, p,
+                     business_id=rec.get("business_id"))
+        situation = "sold"
+    else:
+        # folding is always legal (no trap)
+        _engine_call(engine.close_business, env, p,
+                     business_id=rec.get("business_id"))
+        situation = "folded"
+    return _result(events=[_event("business", _business_line(
+        p, situation, label=rec.get("label", "the business")), p)])
+
+
+def cmd_hire_staff(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "business actions need the game service context")
+    from src.game.content import business as content
+    rec = _active_business(env, p)
+    _check(rec is not None, "not_allowed", "you run no business")
+    item = content.business(rec.get("catalogue_id")) or {}
+    staff = list(rec.get("staff") or [])
+    _check(len(staff) < item.get("staff_max", 0), "not_allowed",
+           "the team is full")
+    engine = _require_business_engine()
+    draw_rng = rng if rng is not None else __import__("random")
+    names = content.tenant_names()
+    existing = {s.get("name") for s in staff}
+    pool = [n for n in names if n not in existing] or names
+    name = pool[draw_rng.randrange(len(pool))]
+    _engine_call(engine.hire_staff, env, p,
+                 business_id=rec.get("business_id"), name=name,
+                 wage_per_year=item.get("wage_per_staff_per_year",
+                                        20000))
+    return _result(events=[_event("business", _business_line(
+        p, "hired", label=name), p)])
+
+
+def cmd_lay_off_staff(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "business actions need the game service context")
+    rec = _active_business(env, p)
+    _check(rec is not None, "not_allowed", "you run no business")
+    staff = list(rec.get("staff") or [])
+    _check(staff, "not_allowed", "there is nobody to lay off")
+    engine = _require_business_engine()
+    victim = staff[-1]
+    _engine_call(engine.fire_staff, env, p,
+                 business_id=rec.get("business_id"),
+                 staff_pid=victim.get("staff_id")
+                 or victim.get("person_id") or victim.get("name"))
+    return _result(events=[_event("business", _business_line(
+        p, "staff_left", label=victim.get("name", "someone")), p)])
+
+
+def cmd_invest(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "investing needs the game service context")
+    from src.game.content import business as content
+    iid = (payload or {}).get("instrument_id")
+    _check(isinstance(iid, str) and iid, "invalid_input",
+           "instrument_id must be a non-empty string")
+    item = content.instrument(iid)
+    _check(item is not None, "invalid_input",
+           "unknown instrument: %r" % (iid,))
+    _check(getattr(p, "age", 0) >= item.get("min_age", 18),
+           "not_allowed", "you must be 18 or older to invest")
+    amount = _require_int(payload, "amount", 100, 10 ** 12)
+    engine = _require_business_engine()
+    price = engine.market_price(env, iid)
+    _check(isinstance(price, int) and price > 0, "not_allowed",
+           "that has no listed price right now")
+    units = amount // price
+    _check(units >= 1, "invalid_input",
+           "that amount buys nothing at $%d a unit" % price)
+    # A's buy leg now carries C's fee_per_trade INSIDE it (A's M10
+    # Amendment) — C's affordability gate must mirror A's exact cost
+    # (units x price + base fee) so the leg can never overdraw
+    fee = int(item.get("fee_per_trade") or 0)
+    _check(p.money >= units * price + fee, "not_allowed",
+           "cannot afford it")
+    _engine_call(engine.buy_stock, env, p, instrument_id=iid,
+                 units=units)
+    return _result(events=[_event("business", _business_line(
+        p, "invested", label=item["label"]), p)])
+
+
+def cmd_divest(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "investing needs the game service context")
+    from src.game.content import business as content
+    iid = (payload or {}).get("instrument_id")
+    _check(isinstance(iid, str) and iid, "invalid_input",
+           "instrument_id must be a non-empty string")
+    item = content.instrument(iid)
+    _check(item is not None, "invalid_input",
+           "unknown instrument: %r" % (iid,))
+    engine = _require_business_engine()
+    holding = _holding(env, p, iid)
+    _check(bool(holding) and int(holding.get("units", 0)) > 0,
+           "not_allowed", "you hold none of that")
+    amount = _require_int(payload, "amount", 1, 10 ** 12)
+    price = engine.market_price(env, iid)
+    units = min(amount // max(1, price),
+                int(holding.get("units", 0)))
+    _check(units >= 1, "invalid_input",
+           "that amount sells nothing at $%d a unit" % price)
+    # A posts the sale proceeds
+    _engine_call(engine.sell_stock, env, p, instrument_id=iid,
+                 units=units)
+    return _result(events=[_event("business", _business_line(
+        p, "divested", label=item["label"]), p)])
+
+
+def cmd_rent_out_home(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "rental actions need the game service context")
+    from src.game.content import assets as assets_content
+    from src.game.content import business as content
+    asset_id = (payload or {}).get("asset_id")
+    _check(isinstance(asset_id, str) and asset_id, "invalid_input",
+           "asset_id must be a non-empty string")
+    home = ((env.get("assets") or {}).get("homes") or {}).get(asset_id)
+    _check(home is not None, "not_found", "no such home")
+    _check(home.get("status") == "owned" and home.get("owner_id")
+           in (None, getattr(p, "person_id", None)), "not_allowed",
+           "you do not own that home")
+    _check(not home.get("rental") and not home.get("tenancy"),
+           "not_allowed", "that home is already on the market")
+    _check(getattr(p, "age", 0) >= 18, "not_allowed",
+           "you must be 18 or older to be a landlord")
+    engine = _require_business_engine()
+    catalogue = assets_content.home(home.get("catalogue_id") or "")
+    bills = (catalogue or {}).get("bills_estimate_per_year", 1000)
+    rent = max(1, _local_quote(
+        env, p, int(round(bills * content.rent_constants()[
+            "rent_multiplier_of_upkeep"]))))
+    _engine_call(engine.advertise_rental, env, p, home_id=asset_id,
+                 rent_per_year=rent)
+    draw_rng = rng if rng is not None else __import__("random")
+    names = content.tenant_names()
+    tenant = names[draw_rng.randrange(len(names))]
+    _engine_call(engine.let_rental, env, p, home_id=asset_id,
+                 tenant_label=tenant)
+    return _result(events=[_event("business", _business_line(
+        p, "tenant_moved_in", label=tenant), p)])
+
+
+def cmd_end_rental(context, p, payload, rng):
+    # M5 owns the `end_tenancy` id (ending your own rental); the M10
+    # landlord command is `end_rental` (ending a tenant's lease)
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "rental actions need the game service context")
+    asset_id = (payload or {}).get("asset_id")
+    _check(isinstance(asset_id, str) and asset_id, "invalid_input",
+           "asset_id must be a non-empty string")
+    home = ((env.get("assets") or {}).get("homes") or {}).get(asset_id)
+    _status = (home.get("rental") or {}).get("status") \
+        if home is not None else None
+    _check(home is not None and _status in ("let", "advertised"),
+           "not_allowed",
+           "that home has no tenancy or vacancy to end")
+    engine = _require_business_engine()
+    _engine_call(engine.end_rental, env, p, home_id=asset_id)
+    return _result(events=[_event("business", _business_line(
+        p, "tenant_moved_out",
+        label=((home.get("rental") or {}).get("tenant_label")
+               or "the tenant")), p)])
+
+
+_BUSINESS_SELF_ACTIONS = {
+    "start_business": cmd_start_business,
+    "close_business": cmd_close_business,
+    "hire_staff": cmd_hire_staff,
+    "lay_off_staff": cmd_lay_off_staff,
+    "invest": cmd_invest,
+    "divest": cmd_divest,
+    "rent_out_home": cmd_rent_out_home,
+    "end_rental": cmd_end_rental,
+}
+
+
+# ---------------------------------------------------------------------------
+# M11 fame (C-owned commands + specs; A's fame appliers mutate state)
+# src/game/content/fame; fame/follower/reputation STATE and ALL fame
+# money legs are A's (features/fame — A posts, C never posts a fame
+# leg; rulings: one music track (1), under-18s parental framing and NO
+# contracts (4), fame does NOT pass on inheritance (5), original
+# names only (10)). C validates, gates, journals, prices.
+_FAME_ACTION_IDS = ("open_account", "post")
+
+
+def _fame_engine():
+    try:
+        from src.game.features import fame as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_fame_engine():
+    engine = _fame_engine()
+    _check(engine is not None, "not_available",
+           "the fame engine has not landed yet")
+    return engine
+
+
+def _fame_line(player, situation, **fmt):
+    """Fame-beat journal line through C's frozen pick_year_line on
+    the cosmetic stream."""
+    from src.game.content.journal import fame_lines
+    from src.game.content.journal.yearly_lines import pick_year_line
+    from src.appearance import integration
+    pool = fame_lines.lines_for(situation)
+    recents = getattr(player, "_fame_line_recents", None)
+    if recents is None:
+        recents = player._fame_line_recents = []
+    picked = pick_year_line(player, None, recents,
+                            integration._APP_RNG, pool=pool)
+    if not picked:
+        return None
+    line_id, line = picked
+    recents.append(line_id)
+    del recents[:-40]
+    if fmt:
+        try:
+            line = line.format(**fmt)
+        except (KeyError, IndexError, ValueError):
+            pass
+    return line
+
+
+def _fame_handle(p, platform_id):
+    base = getattr(p, "firstname", None) or getattr(p, "name", None) \
+        or "me"
+    return "@%s" % str(base).lower().replace(" ", ".")
+
+
+def cmd_open_account(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "fame actions need the game service context")
+    from src.game.content import fame as content
+    pid = (payload or {}).get("platform_id")
+    _check(isinstance(pid, str) and pid, "invalid_input",
+           "platform_id must be a non-empty string")
+    platform = content.platform(pid)
+    _check(platform is not None, "invalid_input",
+           "unknown platform: %r" % (pid,))
+    handle = (payload or {}).get("handle") or _fame_handle(p, pid)
+    engine = _require_fame_engine()
+    # A enforces the platform min_age and the parental_safety flag;
+    # C re-checks the catalogue floor so the refusal is typed even
+    # before A's engine is present
+    _check(getattr(p, "age", 0) >= platform["min_age"], "not_allowed",
+           "you must be at least %d to join %s"
+           % (platform["min_age"], platform["label"]))
+    try:
+        engine.open_account(env, p, platform_id=pid, handle=handle)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+    return _result(events=[_event(
+        "fame", _fame_line(p, "opened_account",
+                           label=platform["label"]) or
+        "I opened an account on %s." % platform["label"], p)])
+
+
+def cmd_post(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "fame actions need the game service context")
+    from src.game.content import fame as content
+    pid = (payload or {}).get("platform_id")
+    _check(isinstance(pid, str) and pid, "invalid_input",
+           "platform_id must be a non-empty string")
+    platform = content.platform(pid)
+    _check(platform is not None, "invalid_input",
+           "unknown platform: %r" % (pid,))
+    kind = (payload or {}).get("post_type_id")
+    _check(isinstance(kind, str) and kind, "invalid_input",
+           "post_type_id must be a non-empty string")
+    post_type = content.post_type(kind)
+    _check(post_type is not None, "invalid_input",
+           "unknown post type: %r" % (kind,))
+    _check(pid in post_type["platform_fit"], "invalid_input",
+           "that kind of post does not fit %s" % platform["label"])
+    engine = _require_fame_engine()
+    try:
+        engine.post(env, p, platform_id=pid, post_kind=kind)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+    situation = "first_post" \
+        if not getattr(p, "_fame_posted_once", False) \
+        else "posted"
+    p._fame_posted_once = True
+    return _result(events=[_event(
+        "fame", _fame_line(p, situation, label=platform["label"]) or
+        "I posted on %s." % platform["label"], p)])
+
+
+_FAME_MANAGER_FEE = 500  # C's pricing (A Amendment 1: C prices the fee)
+
+
+def _track_state(env, engine, p):
+    try:
+        return engine.track_state(env, p)
+    except Exception:
+        return None
+
+
+def _instrument_skill(env, p):
+    try:
+        from src.game.features.careers import core as careers_core
+        values = careers_core.skill_values(env, p.person_id)
+        for key in ("instrument", "music"):
+            if isinstance(values.get(key), (int, float)):
+                return int(values[key])
+    except Exception:
+        pass
+    return 0
+
+
+def _music_gate(env, p, row, track):
+    """C's enabled/reason computation for a role or gig — the same
+    catalogue data A re-checks inside its appliers (parity)."""
+    min_age = int(row.get("min_age") or 0)
+    if p.age < min_age:
+        return False, "you must be at least %d for that" % min_age
+    req = row.get("requires") or {}
+    need_skill = req.get("instrument_skill")
+    if need_skill is not None:
+        have = _instrument_skill(env, p)
+        if have < need_skill:
+            return False, "your musicianship is %d and that needs %d" \
+                % (have, need_skill)
+    need_gigs = req.get("gigs_played", 0)
+    if track and track.get("gigs_played", 0) < need_gigs:
+        return False, "you have played %d gigs and that needs %d" \
+            % (track.get("gigs_played", 0), need_gigs)
+    need_followers = req.get("followers")
+    if need_followers:
+        total = 0
+        for a in ((env.get("fame") or {})
+                  .get("accounts") or {}).values():
+            try:
+                total += int(a.get("followers") or 0)
+            except (TypeError, ValueError):
+                pass
+        if total < need_followers:
+            return False, "you need a bigger audience for that " \
+                "(%d of %d followers)" % (total, need_followers)
+    return True, None
+
+
+def cmd_join_music(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "music actions need the game service context")
+    from src.game.content import fame as content
+    rid = (payload or {}).get("role_id")
+    _check(isinstance(rid, str) and rid, "invalid_input",
+           "role_id must be a non-empty string")
+    role = content.music_role(rid)
+    _check(role is not None, "invalid_input",
+           "unknown track role: %r" % (rid,))
+    engine = _require_fame_engine()
+    track = _track_state(env, engine, p)
+    _check(not track or track.get("role_id") is None, "not_allowed",
+           "you're already on the track — quit first")
+    ok, reason = _music_gate(env, p, role, track)
+    _check(ok, "not_allowed", reason or "not eligible yet")
+    try:
+        result = engine.join_track(env, p, role_id=rid)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+    salary = (result or {}).get("salary")
+    line = _fame_line(p, "track_joined", label=role["label"])
+    if salary:
+        line = (line or "") + \
+            " The pay is %d a year, when the year behaves." % salary
+    return _result(events=[_event(
+        "fame", line or "I joined the music track as %s."
+        % role["label"], p)])
+
+
+def cmd_quit_music(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "music actions need the game service context")
+    engine = _require_fame_engine()
+    track = _track_state(env, engine, p)
+    _check(bool(track) and track.get("role_id"), "not_allowed",
+           "you're not on the music track")
+    from src.game.content import fame as content
+    role = content.music_role(track["role_id"])
+    try:
+        engine.quit_track(env, p)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    return _result(events=[_event(
+        "fame", _fame_line(p, "track_quit",
+                           label=(role or {}).get("label", "the music"))
+        or "I left the music track.", p)])
+
+
+def cmd_hire_manager(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "music actions need the game service context")
+    engine = _require_fame_engine()
+    # ruling 4: management is 18+ flat
+    _check(getattr(p, "age", 0) >= 18, "not_allowed",
+           "you must be 18 or older to sign a manager")
+    track = _track_state(env, engine, p)
+    _check(bool(track) and track.get("role_id"), "not_allowed",
+           "you're not on the music track")
+    _check(not track.get("manager"), "not_allowed",
+           "you already have a manager")
+    _check(p.money >= _FAME_MANAGER_FEE, "not_allowed",
+           "the signing fee is $%d and you have $%d"
+           % (_FAME_MANAGER_FEE, p.money))
+    money = [_money("m11", "m11:manager:%s:%s"
+                    % (p.person_id, getattr(p, "age", 0)),
+                    "cost", p, "expenses", -_FAME_MANAGER_FEE,
+                    "Manager signing fee")]
+    try:
+        engine.hire_manager(env, p)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    return _result(events=[_event(
+        "fame", _fame_line(p, "manager_hired") or
+        "I signed a manager.", p)], money_entries=money)
+
+
+def cmd_fire_manager(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "music actions need the game service context")
+    engine = _require_fame_engine()
+    track = _track_state(env, engine, p)
+    _check(bool(track) and track.get("manager"), "not_allowed",
+           "you don't have a manager")
+    try:
+        engine.fire_manager(env, p)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    return _result(events=[_event(
+        "fame", _fame_line(p, "manager_fired") or
+        "I ended the management agreement.", p)])
+
+
+def _music_practice_gain(env, p, amount=2):
+    """Every gig practises the craft: a small DETERMINISTIC
+    musicianship gain (no rng — replay-safe), clamped to headroom.
+    This is the real path in: baseline musicianship (0-7) plus a
+    couple of years of busking clears the entry role's gate."""
+    try:
+        from src.game.features.skills import state as skills_state
+        values = skills_state.values(env, p.person_id)
+        headroom = 100 - int(values.get("instrument", 0))
+        if headroom <= 0:
+            return 0
+        gain = min(amount, headroom)
+        skills_state.add_gain(env, p.person_id, "instrument", gain,
+                              "gig_played", getattr(p, "age", 0))
+        return gain
+    except Exception:
+        return 0
+
+
+def cmd_play_gig(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "music actions need the game service context")
+    from src.game.content import fame as content
+    gid = (payload or {}).get("gig_id")
+    _check(isinstance(gid, str) and gid, "invalid_input",
+           "gig_id must be a non-empty string")
+    row = content.gig(gid)
+    _check(row is not None, "invalid_input",
+           "unknown gig: %r" % (gid,))
+    engine = _require_fame_engine()
+    track = _track_state(env, engine, p)
+    ok, reason = _music_gate(env, p, row, track)
+    _check(ok, "not_allowed", reason or "not eligible yet")
+    try:
+        amount, gigs_played = engine.play_gig(env, p, gig_id=gid)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+    _music_practice_gain(env, p)
+    situation = "gig_good" if (amount or 0) > 0 else "gig_bad"
+    return _result(events=[_event(
+        "fame", _fame_line(p, situation, label=row["label"]) or
+        "I played %s." % row["label"], p)])
+
+
+_FAME_SELF_ACTIONS = {
+    "open_account": cmd_open_account,
+    "post": cmd_post,
+    "join_music": cmd_join_music,
+    "quit_music": cmd_quit_music,
+    "hire_manager": cmd_hire_manager,
+    "fire_manager": cmd_fire_manager,
+    "play_gig": cmd_play_gig,
+}
+
+
+def fame_specs(context):
+    """C-owned M11 specs (B's Fame screen renders these). Pure read;
+    empty until A's fame engine lands (the M10 pattern)."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    engine = _fame_engine()
+    if engine is None:
+        return []
+    p = _player(context)
+    from src.game.content import fame as content
+    base = {"category": "fame", "limits": []}
+    specs = []
+    # the account map lives in A's frozen envelope shape §2 — read
+    # directly (A exposes leaves, not an accounts accessor)
+    accounts = ((env.get("fame") or {}).get("accounts") or {})
+    for platform in content.platforms():
+        if platform["platform_id"] in accounts:
+            continue
+        ok = p.age >= platform["min_age"]
+        specs.append({**base, "id": "open_account",
+                      "label": "Join %s" % platform["label"],
+                      "platform_id": platform["platform_id"],
+                      "enabled": ok,
+                      "reason": None if ok else
+                      "you must be at least %d to join %s"
+                      % (platform["min_age"], platform["label"]),
+                      "known_costs": [],
+                      "inputs": [{
+                          "id": "handle", "type": "text",
+                          "label": "Handle (optional)",
+                          "required": False}]})
+    for platform in content.platforms():
+        if platform["platform_id"] not in accounts:
+            continue
+        for kind in platform["post_types"]:
+            post_type = content.post_type(kind)
+            specs.append({**base, "id": "post",
+                          "label": post_type["label"]
+                          + " (%s)" % platform["label"],
+                          "platform_id": platform["platform_id"],
+                          "post_type_id": kind, "enabled": True,
+                          "reason": None, "known_costs": []})
+    # the ONE music track (ruling 1) — A's careers wiring makes each
+    # join a REAL assignment; specs mirror A's gates with C's data
+    track = _track_state(env, engine, p)
+    on_track = bool(track) and track.get("role_id") is not None
+    for role in content.music_roles():
+        if on_track:
+            ok, reason = False, \
+                "you're already on the track — quit first"
+        else:
+            ok, reason = _music_gate(env, p, role, track)
+        specs.append({**base, "id": "join_music",
+                      "label": "Become a %s" % role["label"],
+                      "role_id": role["role_id"],
+                      "enabled": ok, "reason": reason,
+                      "known_costs": []})
+    if on_track:
+        role = content.music_role(track["role_id"])
+        specs.append({**base, "id": "quit_music",
+                      "label": "Step away from %s"
+                      % (role or {}).get("label", "the music"),
+                      "enabled": True, "reason": None,
+                      "known_costs": []})
+        if track.get("manager"):
+            specs.append({**base, "id": "fire_manager",
+                          "label": "End the management agreement",
+                          "enabled": True, "reason": None,
+                          "known_costs": []})
+        else:
+            ok = p.age >= 18
+            reason = None if ok else \
+                "you must be 18 or older to sign a manager"
+            if ok and p.money < _FAME_MANAGER_FEE:
+                ok, reason = False, \
+                    "the signing fee is $%d and you have $%d" \
+                    % (_FAME_MANAGER_FEE, p.money)
+            specs.append({**base, "id": "hire_manager",
+                          "label": "Hire a manager ($%d signing fee)"
+                          % _FAME_MANAGER_FEE,
+                          "enabled": ok, "reason": reason,
+                          "known_costs": [{"label": "Signing fee",
+                                           "amount": _FAME_MANAGER_FEE}]})
+    for gig_row in content.gigs():
+        ok, reason = _music_gate(env, p, gig_row, track)
+        specs.append({**base, "id": "play_gig",
+                      "label": "Play: %s" % gig_row["label"],
+                      "gig_id": gig_row["gig_id"],
+                      "enabled": ok, "reason": reason,
+                      "known_costs": []})
+    return specs
+
+
+def business_specs(context):
+    """C-owned M10 specs (B's Business screen + Assets section render
+    these). Pure read."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    p = _player(context)
+    from src.game.content import business as content
+    specs = []
+    base = {"category": "business", "limits": []}
+    age = getattr(p, "age", 0)
+    mine = _active_business(env, p)
+    if age < 18:
+        return specs
+    for item in content.businesses():
+        price = _local_quote(env, p, item["startup_cost"])
+        ok, reason = True, None
+        if mine is not None:
+            ok, reason = False, "you already run a business — " \
+                "sell or close it first"
+        elif p.money < item["min_cash_to_start"]:
+            ok, reason = False, "you need $%d set aside to survive " \
+                "the first year" % item["min_cash_to_start"]
+        elif p.money < price:
+            ok, reason = False, "cannot afford it"
+        specs.append({**base, "id": "start_business",
+                      "label": "Start %s" % item["label"].lower(),
+                      "description": item["description"],
+                      "business_id": item["business_id"],
+                      "enabled": ok, "reason": reason,
+                      "known_costs": [{"label": "Capital",
+                                       "amount": price}]})
+    for item in content.instruments():
+        engine = _business_engine()
+        price = None
+        if engine is not None:
+            try:
+                price = engine.market_price(env,
+                                            item["instrument_id"])
+            except Exception:
+                price = None
+        fee = int(item.get("fee_per_trade") or 0)
+        ok = p.money > fee + (price or 100)
+        specs.append({**base, "id": "invest",
+                      "label": "Invest in %s" % item["label"],
+                      "instrument_id": item["instrument_id"],
+                      "enabled": ok,
+                      "reason": None if ok else "cannot afford it",
+                      "known_costs": [{"label": "Broker fee (in the "
+                                       "trade leg)", "amount": fee}],
+                      "inputs": [{
+                          "id": "amount", "type": "number",
+                          "label": "Amount to invest ($)",
+                          "min": 100, "max": max(100, p.money),
+                          "required": True, "integer": True}]})
+    for asset_id, home in ((env.get("assets") or {})
+                           .get("homes") or {}).items():
+        if home.get("status") != "owned" or home.get("rental") \
+                or home.get("tenancy"):
+            continue
+        specs.append({**base, "id": "rent_out_home",
+                      "label": "Rent out %s"
+                      % home.get("label", "the place"),
+                      "asset_id": asset_id, "enabled": True,
+                      "reason": None, "known_costs": []})
+    for asset_id, home in ((env.get("assets") or {})
+                           .get("homes") or {}).items():
+        _status = (home.get("rental") or {}).get("status")
+        if _status == "let":
+            _label = "End the tenancy (%s)" \
+                % home.get("label", "the place")
+        elif _status == "advertised":
+            # Codex M10 R4: a vacated home still offers a free path —
+            # take the vacancy off the market (or re-let via the
+            # new-tenant event)
+            _label = "Take %s off the rental market" \
+                % home.get("label", "the place")
+        else:
+            continue
+        specs.append({**base, "id": "end_rental",
+                      "label": _label,
+                      "asset_id": asset_id, "enabled": True,
+                      "reason": None, "known_costs": []})
+    for item in content.instruments():
+        holding = _holding(env, p, item["instrument_id"])
+        if holding and holding.get("units"):
+            engine = _business_engine()
+            price = None
+            if engine is not None:
+                try:
+                    price = engine.market_price(
+                        env, item["instrument_id"])
+                except Exception:
+                    price = None
+            price = price or 1
+            max_amount = int(holding.get("units", 0)) * price
+            specs.append({**base, "id": "divest",
+                          "label": "Sell %s" % item["label"],
+                          "instrument_id": item["instrument_id"],
+                          "enabled": True, "reason": None,
+                          "known_costs": [],
+                          "inputs": [{
+                              "id": "amount", "type": "number",
+                              "label": "Amount to sell ($)",
+                              "min": price, "max": max_amount,
+                              "required": True, "integer": True}]})
+
+    if mine is not None:
+        item = content.business(mine.get("catalogue_id")) or {}
+        staff = list(mine.get("staff") or [])
+        specs.append({**base, "id": "close_business",
+                      "label": "Sell %s" % mine.get("label",
+                                                    "the business"),
+                      "close_reason": "sell", "enabled": True,
+                      "reason": None, "known_costs": []})
+        specs.append({**base, "id": "close_business",
+                      "label": "Fold %s" % mine.get("label",
+                                                    "the business"),
+                      "close_reason": "fold", "enabled": True,
+                      "reason": None, "known_costs": []})
+        if item and len(staff) < item.get("staff_max", 0):
+            wage = item.get("wage_per_staff_per_year", 20000)
+            specs.append({**base, "id": "hire_staff",
+                          "label": "Hire staff (%s)"
+                          % mine.get("label", "the business"),
+                          "enabled": True, "reason": None,
+                          "known_costs": [{"label": "Yearly wage",
+                                           "amount": wage}]})
+        if staff:
+            specs.append({**base, "id": "lay_off_staff",
+                          "label": "Lay off staff (%s)"
+                          % mine.get("label", "the business"),
+                          "enabled": True, "reason": None,
+                          "known_costs": []})
+
+    return specs
 
 def romance_events_phase(context, rng):
     """Yearly v3 romance slot (fix round 2, R7): offers at most ONE rom_*
@@ -6504,6 +8161,7 @@ def resolve_baby_naming(player, pending, option_id, inputs, rng):
 
 
 _RESOLVER_KINDS["baby_naming"] = resolve_baby_naming
+_register_m9_resolvers()
 _PHASES["family_events"] = family_events_phase
 
 

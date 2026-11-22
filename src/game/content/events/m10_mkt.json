@@ -1,0 +1,275 @@
+{
+ "schema_version": 3,
+ "_comment": "M10 market events (Kimi C). Gate on holds_instrument; consequence-led, never advice; the scam tip is the M5 pattern.",
+ "events": [
+  {
+   "id": "m10_mkt_dip",
+   "title": "The Red Year",
+   "text": "The market has a bad year, and every headline uses the word 'plunge' with some enthusiasm.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "holds_instrument"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "hold",
+     "label": "Hold and keep living",
+     "effects": {
+      "stats": {
+       "happiness": -1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I held through the red year because the money was not needed and the panic was. The statement recovered; the lesson stuck."
+    },
+    {
+     "id": "sell",
+     "label": "Sell everything at the bottom",
+     "effects": {
+      "stats": {
+       "happiness": -3
+      }
+     },
+     "outcome_text": "I sold everything in the red year and locked the loss in writing. Panic is the only investment strategy that never fails to fail."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_mkt_hot_year",
+   "title": "The Green Year",
+   "text": "The market has a good year, and my statement looks like a typo in the nice direction.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "holds_instrument"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "enjoy",
+     "label": "Enjoy it without touching it",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I enjoyed the green year's statement and changed nothing. Gains you do not need are best left to keep gaining."
+    },
+    {
+     "id": "trim",
+     "label": "Trim a little profit",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I trimmed a little profit off the green year and bought something small and celebratory. Discipline and dessert can coexist."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_mkt_fee_letter",
+   "title": "The Broker's Fee Letter",
+   "text": "A letter from the brokerage explains its new fee structure using words designed to be unread.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "holds_instrument"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "read",
+     "label": "Read every line",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I read the broker's fee letter line by line. The fees were small, the honesty about them smaller, and I noted both."
+    },
+    {
+     "id": "bin",
+     "label": "Bin it with prejudice",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I binned the broker's fee letter unread, which is how fees prefer to be received."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_mkt_dividend",
+   "title": "The Dividend Notice",
+   "text": "A small dividend lands — the market's way of saying 'we exist' once a year.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "holds_instrument"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "reinvest",
+     "label": "Reinvest it",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I reinvested the dividend because small money grows by refusing to be small."
+    },
+    {
+     "id": "treat",
+     "label": "Take the treat",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I took the dividend as a treat and bought the good cheese. Financial planning is mostly this, scaled."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_mkt_scam_tip",
+   "title": "The Hot Tip",
+   "text": "An acquaintance promises a 'sure thing' that 'cannot miss', which is how sure things introduce themselves.",
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "decline",
+     "label": "Decline the tip",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I declined the hot tip. Anything that cannot miss has already missed something — usually legality."
+    },
+    {
+     "id": "buy",
+     "label": "Buy the sure thing",
+     "effects": {
+      "stats": {
+       "happiness": -3
+      }
+     },
+     "outcome_text": "I bought the sure thing and it surely fell. The acquaintance moved cities, which at least was a consistent investment strategy.",
+     "cost": {
+      "money": 500
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_mkt_first_investment",
+   "title": "The First Statement",
+   "text": "My first yearly investment statement arrives, and it looks like a report card for a very slow student.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "holds_instrument"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "frame",
+     "label": "Keep it in perspective",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I read the first statement with the perspective it deserved: a year is a coin flip, a decade is a trend. I filed it and kept going."
+    },
+    {
+     "id": "steady1",
+     "label": "Let the year be the year",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I let the year be the year, checked the numbers once, and got on with living."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

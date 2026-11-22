@@ -173,6 +173,12 @@ def _validate_achievements(d):
         if aid in ids:
             raise LegacyDataError("duplicate achievement_id %r" % aid)
         ids.add(aid)
+        # A's evaluator consumes the frozen catalogue_id (Codex M8
+        # #4): expose it and pin it to the achievement id
+        if a.get("catalogue_id") != aid:
+            raise LegacyDataError(
+                "achievement %r: catalogue_id must equal "
+                "achievement_id" % aid)
         _require_str(a, "label", "achievement %r" % aid)
         _require_str(a, "description", "achievement %r" % aid)
         if a.get("tier") not in TIERS:
@@ -230,3 +236,21 @@ def _validate_heirlooms(d):
         if h.get("journal") != "heirloom_lines":
             raise LegacyDataError("heirloom %r: journal must name "
                                   "heirloom_lines" % hid)
+        # ruling 11: every heirloom is an M5 possession row (the flag
+        # rides the possession record through A's register_possession
+        # seam and passes with inheritance)
+        from src.game.content import assets as assets_content
+        row = assets_content.possession(hid)
+        if row is None:
+            raise LegacyDataError(
+                "heirloom %r: no M5 possession row with that id "
+                "(ruling 11)" % hid)
+        if row.get("base_price") != h["base_price"]:
+            raise LegacyDataError(
+                "heirloom %r: possession base_price %r != heirloom "
+                "base_price %r" % (hid, row.get("base_price"),
+                                   h["base_price"]))
+        if row.get("category") != "collection":
+            raise LegacyDataError(
+                "heirloom %r: possessions row must be a collection"
+                % hid)

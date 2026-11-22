@@ -1,0 +1,16 @@
+{"events": [
+  {"id": "m11_scandal_test_all_paid", "schema_version": 3,
+   "title": "Every Apology Invoiced",
+   "text": "Whatever I chose, the crisis firm wanted a retainer.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "hire_firm", "label": "Hire the crisis firm",
+      "cost": {"money": 3000}, "effects": {},
+      "outcome_text": "The firm took the retainer."},
+     {"id": "buy_silence", "label": "Buy the silence",
+      "cost": {"money": 1500}, "effects": {},
+      "outcome_text": "The silence lasted a news cycle."}],
+   "weight": 1}]}

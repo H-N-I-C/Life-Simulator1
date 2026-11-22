@@ -476,6 +476,19 @@ def register_car(env, person, *, car_id=None, label, price, age_years=0,
     return asset_id
 
 
+def _stamp_heirloom_provenance(env, rec, person):
+    """Codex M8 #5: provenance (origin life/name/generation) is
+    stamped ONCE, at heirloom acquisition, and PRESERVED across
+    holders — ownership routing never touches it."""
+    if rec.get("heirloom_provenance"):
+        return rec["heirloom_provenance"]
+    rec["heirloom_provenance"] = {
+        "origin_life_id": person.person_id,
+        "origin_name": person.name,
+        "origin_generation": env.get("generation", 1)}
+    return rec["heirloom_provenance"]
+
+
 def register_possession(env, person, *, possession_id=None, label,
                         category, price, heirloom=False):
     if category not in POSSESSION_DRIFT_BY_CATEGORY:
@@ -488,13 +501,16 @@ def register_possession(env, person, *, possession_id=None, label,
         "current_value": price, "condition": 80, "status": "owned",
         "heirloom": bool(heirloom),  # ruling 11: the M8 heirloom flag
         "owner_id": _owner(person)}   # rides the possession record and
-    return asset_id                  # passes with M5 inheritance
+    if heirloom:                     # passes with M5 inheritance
+        _stamp_heirloom_provenance(env, a["possessions"][asset_id],
+                                   person)
+    return asset_id
 
 
 def set_heirloom(env, person, asset_id, heirloom=True):
     """The ONLY heirloom-flag mutator (ruling 11): flag (or unflag)
     an owned possession record; the flag rides the record through
-    M5 inheritance."""
+    M5 inheritance. Flagging stamps provenance once (Codex #5)."""
     a = ensure(env)
     rec = a["possessions"].get(asset_id)
     if rec is None or rec.get("owner_id") != person.person_id:
@@ -502,4 +518,6 @@ def set_heirloom(env, person, asset_id, heirloom=True):
     if rec["status"] != "owned":
         raise PermissionError("that possession is not owned")
     rec["heirloom"] = bool(heirloom)
+    if heirloom:
+        _stamp_heirloom_provenance(env, rec, person)
     return rec

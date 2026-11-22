@@ -1186,7 +1186,7 @@ def m5_ui_assets_tab(ctx):
             return "PENDING", "B: #v2AssetsMount empty at %s (module not " \
                              "landed)" % tag
         nw = _assets(ctx.state()).get("net_worth")
-        txt = s.js("document.body.innerText")
+        txt = str(s.js("document.body.innerText")).replace(",", "").replace("$", "")
         if nw is not None and str(nw) not in str(txt).replace(",", ""):
             return "FAIL", "B: net_worth %s not rendered anywhere at %s " \
                            "(header chip/card missing)" % (nw, tag)

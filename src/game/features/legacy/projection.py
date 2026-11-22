@@ -58,6 +58,11 @@ def legacy_views(env):
     heirlooms_out = [{
         "asset_id": rec["asset_id"], "label": rec["label"],
         "catalogue_id": rec.get("catalogue_id"),
+        # Codex #5: frozen provenance fields, preserved across holders
+        "origin_name": (rec.get("heirloom_provenance") or {})
+        .get("origin_name"),
+        "origin_generation": (rec.get("heirloom_provenance") or {})
+        .get("origin_generation"),
     } for rec in sorted((assets.get("possessions") or {}).values(),
                         key=lambda r: r.get("asset_id") or "")
         if rec.get("owner_id") == player.person_id

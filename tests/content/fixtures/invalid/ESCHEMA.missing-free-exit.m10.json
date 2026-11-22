@@ -1,0 +1,16 @@
+{"events": [
+  {"id": "m10_mem_test_all_paid", "schema_version": 3,
+   "title": "Every Invoice Due",
+   "text": "Whatever I chose, the quarter wanted money for it.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "consultant", "label": "Pay the consultant",
+      "cost": {"money": 900}, "effects": {},
+      "outcome_text": "The consultant took the quarter's float."},
+     {"id": "rush_job", "label": "Pay for the rush job",
+      "cost": {"money": 450}, "effects": {},
+      "outcome_text": "The rush job cost the week's take."}],
+   "weight": 1}]}

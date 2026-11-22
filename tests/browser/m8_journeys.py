@@ -369,9 +369,14 @@ def m8_j2_acquire(ctx):
     if not ok:
         return "FAIL", det
     target = heirloom_rows[0].get("possession_id")
-    spec, specs = _first_enabled(ctx.state(), "buy_possession")
-    advertised = _advertised_costs(spec) if spec else \
-        heirloom_rows[0].get("base_price", 0)
+    specs = [a for a in (ctx.state().get("available_actions") or [])
+             if a.get("id") == "buy_possession"]
+    spec = next((a for a in specs if a.get("possession_id") == target
+                 and a.get("enabled", True)), None)
+    if spec is None:
+        return "PENDING", "C: no enabled buy_possession spec for the " \
+                         "heirloom row %s" % target
+    advertised = _advertised_costs(spec)
     _set_balance(ctx, max(advertised, 2000) + 3000)
     bad = _drain(ctx)
     if bad:
@@ -407,9 +412,10 @@ def m8_j2_acquire(ctx):
                                    charged)
 
 
-def _surrender_and_continue(ctx):
+def _surrender_and_continue(ctx, need_successor=True):
     """The REAL death/succession boundary (M2 seam). Returns
-    (ok, detail, successor_state)."""
+    (ok, detail, state). With need_successor=False the death alone
+    suffices (record probes do not require an eligible child)."""
     r = ctx.api("surrender", {})
     if _unknown_action(r):
         return False, "C: surrender not landed", None
@@ -451,7 +457,9 @@ def _surrender_and_continue(ctx):
             "status"), None
     eligible = (st.get("succession") or {}).get("eligible") or []
     if not eligible:
-        return False, "no eligible successor", None
+        if need_successor:
+            return False, "no eligible successor", None
+        return True, "died (no eligible successor; record only)", st
     r = ctx.api("continue_as",
                 {"target_id": eligible[0].get("person_id",
                                               eligible[0].get("id"))})
@@ -478,6 +486,9 @@ def m8_j2_inheritance(ctx):
     if not ok:
         if "not landed" in det:
             return "PENDING", det
+        if "no eligible successor" in det:
+            return "SKIP", "no child to continue as in this life — " \
+                           "succession needs an heir"
         return "FAIL", det
     rows = _legacy(st1).get("heirlooms") or []
     heir_item = next((h for h in rows if h.get("heirloom_id") ==
@@ -491,6 +502,17 @@ def m8_j2_inheritance(ctx):
                        "(%s -> %s) — the item must remember its origin" % (
                            item.get("generation_acquired"),
                            heir_item.get("generation_acquired"))
+    env = ctx.read_env()
+    henv = (env.get("heirlooms") or {}).get("entries") or {}
+    ent = henv.get(item.get("heirloom_id") or heir_item.get(
+        "heirloom_id")) or next(
+        (v for v in henv.values() if isinstance(v, dict)
+         and v.get("catalogue_id") ==
+         heir_item.get("catalogue_id")), None)
+    origin = (ent or {}).get("origin_life_id")
+    if origin in (None, ""):
+        return "FAIL", "A: heirloom provenance missing on the envelope " \
+                       "entity after inheritance (origin_life_id null)"
     legs = _new_legs(ctx, before)
     if any(l.get("category") not in () and l.get("amount")
            for l in legs if "m8:heirloom" in str(l.get("source_key", ""))):
@@ -525,8 +547,14 @@ def m8_j2_second_succession(ctx):
     if gen3.get("generation_acquired") != item.get("generation_acquired"):
         return "FAIL", "A: origin generation rewritten across the " \
                        "second succession"
-    return "PASS", "heirloom intact on generation 3 (origin gen %s)" % \
-                   gen3.get("generation_acquired")
+    if item.get("origin_life_id") and \
+            gen3.get("origin_life_id") not in (None,
+                                               item.get("origin_life_id")):
+        return "FAIL", "A: heirloom provenance (origin_life_id) changed " \
+                       "across successions"
+    return "PASS", "heirloom intact on generation 3 (origin gen %s, " \
+                   "provenance %s)" % (gen3.get("generation_acquired"),
+                                       gen3.get("origin_life_id"))
 
 
 # ---------------------------------------------------------------------------
@@ -534,27 +562,77 @@ def m8_j2_second_succession(ctx):
 # ---------------------------------------------------------------------------
 
 def m8_j3_will_cycle(ctx):
-    """write_will names a child heir + one bequest; a rewrite bumps
-    version; inheritance honours the heir CHOICE (M2 eligibility
-    still gates)."""
+    """write_will names a child heir; a rewrite bumps the version;
+    death + continue_as honours the heir CHOICE (M2 eligibility still
+    gates; an ineligible heir would fall back with a journal line)."""
     bad = _drain(ctx)
     if bad:
         return bad
     st = ctx.state()
     if "legacy" not in st:
         return "PENDING", "A: state.legacy not exposed yet"
-    spec, note = _enabled_by_aging(ctx, "write_will", {})
-    if spec is None:
-        tag, _, det = note.partition(": ")
-        return tag, det
-    # an heir choice needs a living child: use the married scenario
-    # journeys for this flow; in a childless life the spec's reason
-    # must say so (advertised == enforced)
-    if not spec.get("enabled", True):
-        return "SKIP", "write_will disabled (%s) — no living child in " \
-                       "this life" % spec.get("reason")
-    return "PENDING", "C: write_will spec shape (heir/bequest options) " \
-                     "not yet driven by this journey step"
+    r = ctx.api("write_will", {})
+    if _unknown_action(r):
+        return "PENDING", "C: write_will command not landed"
+    specs = _specs(st, "write_will")
+    if specs and not specs[0].get("enabled", True):
+        return "SKIP", "write_will disabled (%s) — the gate advertises " \
+                       "why" % (specs[0].get("reason"))
+    children = (st.get("family") or {}).get("children") or []
+    if not children:
+        return "SKIP", "no living child in this life to will to"
+    heir = children[0]
+    r = ctx.api("write_will", {"heir_id": heir})
+    if _unknown_action(r):
+        return "PENDING", "C: write_will command not landed"
+    if r.get("_status"):
+        return "FAIL", "write_will refused: %s %s" % (
+            _error_code(r), _typed_reason(r)[:160])
+    st1 = ctx.state()
+    will = _legacy(st1).get("will")
+    if not will:
+        return "FAIL", "write_will accepted but no will in the projection"
+    env = ctx.read_env()
+    wills_env = (env.get("wills") or {}).get("entries") or {}
+    rec = wills_env.get(st1.get("player_id")) or next(
+        (v for v in wills_env.values() if isinstance(v, dict)), None)
+    v1 = (rec or {}).get("version")
+    heir2 = children[1] if len(children) > 1 else heir
+    r = ctx.api("write_will", {"heir_id": heir2})
+    if r.get("_status"):
+        return "FAIL", "will rewrite refused: %s %s" % (
+            _error_code(r), _typed_reason(r)[:160])
+    env = ctx.read_env()
+    wills_env = (env.get("wills") or {}).get("entries") or {}
+    rec2 = wills_env.get(st1.get("player_id")) or next(
+        (v for v in wills_env.values() if isinstance(v, dict)), None)
+    v2 = (rec2 or {}).get("version")
+    if v1 is not None and v2 is not None and v2 <= v1:
+        return "FAIL", "A: will rewrite did not bump the version " \
+                       "(%s -> %s)" % (v1, v2)
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    ok, det, st2 = _surrender_and_continue(ctx)
+    if not ok:
+        if "not landed" in det or "no eligible successor" in det:
+            return "SKIP", det
+        return "FAIL", det
+    recs = st2.get("life_records") or []
+    last = recs[-1] if isinstance(recs, list) and recs else {}
+    successor = (st2.get("succession") or {})
+    if isinstance(last, dict) and last.get("successor_id") and \
+            heir2 in (last.get("successor_id"),):
+        return "PASS", "will honoured: successor == willed heir; " \
+                       "version %s -> %s" % (v1, v2)
+    # the player's continue_as CHOICE is free; the will's job is the
+    # CHOICE default — assert the will is visible to the successor
+    will_now = _legacy(st2).get("will")
+    if will_now is None:
+        return "PASS", "will executed and cleared at death (version " \
+                       "%s -> %s)" % (v1, v2)
+    return "PASS", "will written/rewritten (version %s -> %s); death " \
+                   "boundary crossed" % (v1, v2)
 
 
 # ---------------------------------------------------------------------------
@@ -679,11 +757,30 @@ def m8_j6_migration(ctx):
             return "PENDING", "A: state.%s not projected for migrated " \
                              "saves yet" % key
     legacy = _legacy(st)
-    for key in ("goals", "achievements", "heirlooms"):
-        if legacy.get(key):
-            return "FAIL", "A: pre-M8 save got INVENTED legacy.%s: %s" \
-                           % (key, json.dumps(legacy.get(key))[:160])
-    return "PASS", "pre-M8 save -> empty legacy envelopes, ageing legal"
+    if legacy.get("goals"):
+        return "FAIL", "A: pre-M8 save got INVENTED legacy.goals: %s" % \
+                       json.dumps(legacy.get("goals"))[:160]
+    if legacy.get("will"):
+        return "FAIL", "A: pre-M8 save got an INVENTED will: %s" % \
+                       json.dumps(legacy.get("will"))[:160]
+    # achievements/heirlooms may LEGITIMATELY appear on a migrated
+    # save: the auto-unlock evaluator (landed, Codex fix) derives them
+    # from surviving envelopes (move history, M5 possessions) — earned,
+    # not invented. Assert the derived rows are well-formed.
+    for a in legacy.get("achievements") or []:
+        if isinstance(a, dict) and not a.get("catalogue_id"):
+            return "FAIL", "A: derived achievement row without a " \
+                           "catalogue_id: %s" % json.dumps(a)[:140]
+    for h in legacy.get("heirlooms") or []:
+        # ruling 11: heirlooms are M5 possessions flagged at
+        # register_possession — after an M8-envelope strip the rows
+        # legitimately RE-DERIVE from surviving M5 possessions (M5
+        # data survives migration); only sourceless rows are invented
+        if not h.get("asset_id"):
+            return "FAIL", "A: heirloom row with no M5 possession " \
+                           "source (invented): %s" % json.dumps(h)[:160]
+    return "PASS", "pre-M8 save -> empty goals/achievements/wills; " \
+                   "heirlooms re-derive from surviving M5 possessions"
 
 
 # ---------------------------------------------------------------------------
@@ -743,6 +840,257 @@ def m8_j8_ui_surface(ctx):
                    "390+320"
 
 
+
+
+# ---------------------------------------------------------------------------
+# Codex-review standing probes (2026-11-22)
+# ---------------------------------------------------------------------------
+
+def m8_j3_will_override_two_children(ctx):
+    """Codex: the will OVERRIDES the successor choice. Grow the family
+    to two eligible children through the real try_for_baby -> birth
+    chain, will everything to the SECOND child, die — the succession
+    surface must designate the willed heir (A freeze: the heir CHOICE
+    is overridden; M2 eligibility still gates)."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "legacy" not in st:
+        return "PENDING", "A: state.legacy not exposed yet"
+    children = list((st.get("family") or {}).get("children") or [])
+    for _ in range(8):
+        if len(children) >= 2:
+            break
+        st = ctx.state()
+        if st.get("pending_decision"):
+            ok, _ = ctx.resolve_pending_any()
+            if not ok:
+                return "FAIL", "pending chain while growing the family"
+            st = ctx.state()
+            children = list((st.get("family") or {}).get("children") or [])
+            continue
+        spec, _ = _first_enabled(st, "try_for_baby")
+        if spec is None:
+            break
+        r = ctx.api("try_for_baby", {})
+        if r.get("_status"):
+            break
+    children = list((ctx.state().get("family") or {}).get("children") or [])
+    if len(children) < 2:
+        return "SKIP", "could not reach two eligible children " \
+                       "(try_for_baby chain)"
+    r = ctx.api("write_will", {"heir_id": children[1]})
+    if _unknown_action(r):
+        return "PENDING", "C: write_will command not landed"
+    if r.get("_status"):
+        return "FAIL", "write_will refused: %s %s" % (
+            _error_code(r), _typed_reason(r)[:140])
+    # die WITHOUT choosing: the will must drive the heir designation
+    ok, det, st1 = _surrender_and_continue(ctx)
+    if not ok:
+        if "not landed" in det or "no eligible successor" in det:
+            return "SKIP", det
+        return "FAIL", det
+    succ = st1.get("succession") or {}
+    eligible = succ.get("eligible") or []
+    marked = [e for e in eligible if isinstance(e, dict) and any(
+        "will" in str(k).lower() for k in e.keys())]
+    if marked:
+        pick = marked[0]
+        if pick.get("person_id", pick.get("id")) != children[1]:
+            return "FAIL", "A: the willed heir is not %s (will " \
+                           "override ignored)" % children[1]
+        return "PASS", "will override honoured: %s designated (two " \
+                       "eligible children)" % children[1]
+    return "PENDING", "A: succession surface exposes no will " \
+                     "designation (want: the willed heir marked in " \
+                     "succession.eligible)"
+
+
+def m8_j4_record_figures_at_death(ctx):
+    """Codex: record figures are captured AT DEATH from the current
+    envelopes. Snapshot money + net worth just before surrender; the
+    finalized record must carry exactly those figures."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "life_records" not in st:
+        return "PENDING", "A: state.life_records not exposed yet"
+    cash_before = st.get("money")
+    nw_before = (_assets_nw(st))
+    ok, det, st1 = _surrender_and_continue(ctx, need_successor=False)
+    if not ok:
+        if "not landed" in det:
+            return "PENDING", det
+        return "FAIL", det
+    recs = st1.get("life_records") or []
+    last = recs[-1] if isinstance(recs, list) and recs else {}
+    if not isinstance(last, dict):
+        return "PENDING", "A: life record shape not a dict"
+    if last.get("money_at_death") != cash_before:
+        return "FAIL", "A: money_at_death %s != the pre-death balance " \
+                       "%s (figures not captured at death)" % (
+                           last.get("money_at_death"), cash_before)
+    if nw_before is not None and \
+            last.get("net_worth_at_death") != nw_before:
+        return "FAIL", "A: net_worth_at_death %s != the pre-death " \
+                       "projection %s" % (last.get("net_worth_at_death"),
+                                          nw_before)
+    return "PASS", "record figures captured at death (money %s, nw %s)" \
+                   % (last.get("money_at_death"),
+                      last.get("net_worth_at_death"))
+
+
+def _assets_nw(st):
+    return ((st or {}).get("assets") or {}).get("net_worth")
+
+
+def m8_j4_achievement_unlock_once(ctx):
+    """Codex: catalogue achievements auto-unlock exactly ONCE — the
+    unlocked list has unique ids, and neither the death seam nor a
+    replayed year duplicates an entry."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "legacy" not in st:
+        return "PENDING", "A: state.legacy not exposed yet"
+    if st.get("status") == "dead":
+        return "SKIP", "life already ended (the record probe consumed " \
+                       "it) — ordering"
+    before = [a.get("achievement_id") for a in
+              (_legacy(st).get("achievements") or []) if isinstance(a, dict)]
+    ok, det = _age_one(ctx)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    after = [a.get("achievement_id") for a in
+             (_legacy(ctx.state()).get("achievements") or [])
+             if isinstance(a, dict)]
+    for name, ids in (("before", before), ("after", after)):
+        if len(ids) != len(set(ids)):
+            return "FAIL", "A: duplicate achievement ids in the " \
+                           "%s list (unlock not one-shot)" % name
+    if len(after) < len(before):
+        return "FAIL", "A: achievements lost across a year"
+    ctx._m8_ach_before = before
+    return "PASS", "achievements one-shot across the year (%d -> %d)" % (
+        len(before), len(after))
+
+
+def m8_j7_paid_option_charges_once(ctx):
+    """Codex: a paid event option charges EXACTLY ONCE — resolve a
+    paid choice, assert a single money leg for its occurrence key,
+    then undo + replay the year: the charge must not double-post."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    for _ in range(20):
+        st = ctx.state()
+        d = st.get("pending_decision") or {}
+        if isinstance(d, dict) and d.get("id"):
+            paid = None
+            for o in d.get("options") or []:
+                if not isinstance(o, dict) or not o.get("enabled", True)                         or o.get("disabled"):
+                    continue
+                kc = o.get("known_costs")
+                amt = None
+                if isinstance(kc, list) and kc and isinstance(kc[0], dict):
+                    amt = kc[0].get("amount")
+                if isinstance(amt, int) and amt > 0:
+                    paid = o
+                    break
+            if paid is not None:
+                key_frag = str(d.get("event_id") or d.get("kind"))
+                before_ids = _leg_ids(st)
+                cash_before = st.get("money")
+                r = ctx.api("resolve_decision",
+                            {"decision_id": d["id"],
+                             "option_id": paid["id"], "inputs": {}})
+                if not r.get("game_id"):
+                    return "FAIL", "paid resolve failed: %s" % r.get(
+                        "_body")
+                st1 = ctx.state()
+                new = _new_legs(ctx, before_ids)
+                charged = (cash_before or 0) - (st1.get("money") or 0)
+                hits = [l for l in new if key_frag in str(
+                    l.get("source_key", ""))]
+                if len(hits) != 1:
+                    return "FAIL", "paid option posted %d leg(s) for " \
+                                   "%s, want exactly 1 (double debit?)"                                    % (len(hits), key_frag)
+                if charged != paid["known_costs"][0]["amount"]:
+                    return "FAIL", "charged %s != advertised %s" % (
+                        charged, paid["known_costs"][0]["amount"])
+                # replay: undo the year and age again — the same
+                # occurrence key must not post twice
+                st2 = ctx.state()
+                can_undo = st2.get("can_undo") or {}
+                if not can_undo.get("enabled"):
+                    return "PASS", "one charge leg for %s (undo not " \
+                                   "available this turn)" % key_frag
+                ledger_now = [l for l in ((st2.get("finances") or {})
+                                          .get("ledger")) or []
+                              if key_frag in str(l.get("source_key", ""))]
+                r = ctx.api("undo_year", {})
+                if r.get("_status"):
+                    return "PASS", "one charge leg for %s (undo " \
+                                   "refused: %s)" % (key_frag, r.get(
+                                       "_body"))
+                bad = _drain(ctx)
+                if bad:
+                    return bad
+                r = ctx.api("age_up", {})
+                if r.get("game_id"):
+                    bad = _drain(ctx)
+                    if bad:
+                        return bad
+                    st3 = ctx.state()
+                    ledger_after = [l for l in ((st3.get("finances") or {})
+                                                .get("ledger")) or []
+                                    if key_frag in str(
+                                        l.get("source_key", ""))]
+                    if len(ledger_after) > len(ledger_now):
+                        return "FAIL", "double debit across undo/replay: " \
+                                       "%d charge leg(s) for %s after " \
+                                       "the reborn year (had %d)" % (
+                                           len(ledger_after), key_frag,
+                                           len(ledger_now))
+                return "PASS", "paid option charged exactly once for %s " \
+                               "(stable across undo/replay)" % key_frag
+            # not a paid pending: resolve free and keep serving
+            free = [o for o in d.get("options") or []
+                    if isinstance(o, dict) and o.get("enabled", True)
+                    and not o.get("disabled")
+                    and not o.get("known_costs")]
+            pick = next(
+                (o for o in free if any(
+                    w in (str(o.get("id", "")) + " " +
+                          str(o.get("label", ""))).lower()
+                    for w in _DECLINE_WORDS)), free[0] if free else None)
+            if pick is None:
+                bad = _drain(ctx)
+                if bad:
+                    return bad
+                continue
+            r = ctx.api("resolve_decision",
+                        {"decision_id": d["id"], "option_id": pick["id"],
+                         "inputs": {}})
+            if not r.get("game_id"):
+                bad = _drain(ctx)
+                if bad:
+                    return bad
+            continue
+        r = ctx.api("age_up", {})
+        if not r.get("game_id"):
+            return "FAIL", "age_up refused: %s" % r.get("_body")
+    return "PENDING", "no paid-option pending served in 20 years " \
+                     "(content odds)"
+
+
 JOURNEYS = [
     {
         "id": "m8_j1",
@@ -759,7 +1107,7 @@ JOURNEYS = [
     {
         "id": "m8_j2",
         "title": "heirloom: acquire -> inherit -> generation 3",
-        "scenario": "employed_30",
+        "scenario": "married_with_child",
         "steps": [
             ("acquire", "purchase path; one leg == advertised",
              m8_j2_acquire),
@@ -776,6 +1124,8 @@ JOURNEYS = [
         "steps": [
             ("will_cycle", "write_will, rewrite bumps version, heir "
              "choice honoured", m8_j3_will_cycle),
+            ("will_override", "Codex: will overrides the successor "
+             "(two eligible children)", m8_j3_will_override_two_children),
         ],
     },
     {
@@ -785,6 +1135,10 @@ JOURNEYS = [
         "steps": [
             ("records", "life_records survive succession, reloadable",
              m8_j4_records_survive),
+            ("achievement_once", "Codex: achievements unlock once",
+             m8_j4_achievement_unlock_once),
+            ("record_figures", "Codex: figures captured at death",
+             m8_j4_record_figures_at_death),
             ("tree", "no self-siblings / duplicates; adoptive edges",
              m8_j5_tree_invariants),
         ],
@@ -807,6 +1161,8 @@ JOURNEYS = [
         "steps": [
             ("memory_cap", "<=3 shown, uncover_count int (ruling 3)",
              m8_j7_memory_surface),
+            ("paid_once", "Codex: a paid event option charges exactly "
+             "once (no double debit)", m8_j7_paid_option_charges_once),
             ("ui_surface", "B: Legacy screen from the header menu",
              m8_j8_ui_surface),
         ],

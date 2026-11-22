@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "platforms": [
+  {
+   "platform_id": "chatterbox",
+   "label": "Chatterbox",
+   "kind": "text",
+   "min_age": 13,
+   "reach_band": [3, 9],
+   "stress_per_post": 1,
+   "post_types": ["hot_take", "quiet_update", "milestone_post",
+                  "apology_post", "behind_scenes"]
+  },
+  {
+   "platform_id": "lenswall",
+   "label": "Lenswall",
+   "kind": "visual",
+   "min_age": 13,
+   "reach_band": [2, 7],
+   "stress_per_post": 1,
+   "post_types": ["song_clip", "gig_photo", "behind_scenes",
+                  "milestone_post", "tour_diary"]
+  },
+  {
+   "platform_id": "longform_ledger",
+   "label": "The Longform Ledger",
+   "kind": "essay",
+   "min_age": 15,
+   "reach_band": [1, 4],
+   "stress_per_post": 0,
+   "post_types": ["quiet_update", "milestone_post", "apology_post",
+                  "tour_diary"]
+  }
+ ]
+}

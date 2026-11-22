@@ -1,0 +1,330 @@
+{
+ "schema_version": 3,
+ "_comment": "M10 tenant events (Kimi C). Gate on lets_home (A's reconciled leaf — a real let tenancy, not an advert).",
+ "events": [
+  {
+   "id": "m10_ten_late_rent",
+   "title": "The Late Transfer",
+   "text": "The tenant's rent is late by a week, with an apology message that sounds genuinely embarrassed.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "grace",
+     "label": "Grant a week's grace",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I granted the tenant a week's grace. The transfer arrived eight days later with interest in the form of homemade jam."
+    },
+    {
+     "id": "remind",
+     "label": "Send the formal reminder",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I sent the formal reminder, which arrived in the tenant's inbox with the warmth of a tax demand. The rent arrived on time forever after."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_ten_overpays",
+   "title": "The Extra Money",
+   "text": "The tenant's transfer is too large by a neat round amount, and they have not noticed.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "return",
+     "label": "Return the overpayment",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I returned the tenant's overpayment the same day. Trust between landlord and tenant is worth more than the arithmetic, just."
+    },
+    {
+     "id": "hold",
+     "label": "Hold it against next month",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I held the overpayment against next month's rent and told the tenant plainly. Honest bookkeeping is still honest if it is lazy."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_ten_boiler",
+   "title": "The Boiler at the Rental",
+   "text": "The tenant reports the rental's boiler making a noise 'like a dragon with a cold'.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "repair",
+     "label": "Fix it this week",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I fixed the boiler within the week because a landlord's reputation is built of warm radiators.",
+     "cost": {
+      "money": 400
+     }
+    },
+    {
+     "id": "patch",
+     "label": "Send the handyman with tape",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I sent the handyman with tape and optimism. The dragon recovered, but the tenant's review of me did not."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_ten_vacancy",
+   "title": "The Notice on the Mat",
+   "text": "My tenant at the rental hands in their notice — a new job in another city — and the calendar of empty months starts itself.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "accept",
+     "label": "Accept the notice",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "rental_transition": "vacate",
+     "outcome_text": "I accepted the tenant's notice and took back the keys. The rental sits advertised again, and the rent stops until someone new moves in."
+    },
+    {
+     "id": "discount",
+     "label": "Offer a rent cut to keep them",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I offered a rent cut to keep my tenant, and they stayed for it. A smaller certain rent beats a larger imaginary one.",
+     "cost": {
+      "money": 200
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_ten_new_tenant",
+   "title": "The New Tenant's Boxes",
+   "text": "Someone has seen the listing and wants the rental — boxes already packed, references ready.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "rental_vacant"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "screen",
+     "label": "Screen them properly",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "rental_transition": "let",
+     "outcome_text": "I checked the new tenant's references properly before handing over the rental's keys. The rent resumes with a name I trust on the lease."
+    },
+    {
+     "id": "handover",
+     "label": "Hand over the keys",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "rental_transition": "let",
+     "outcome_text": "I handed the rental's keys to the new tenant and the quiet months ended. Occupancy is the only rent policy that works."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_ten_lease_renewal",
+   "title": "The Lease Question",
+   "text": "The lease ends soon, and the tenant asks whether the rent will 'change'.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "fair_rise",
+     "label": "Raise it fairly",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I raised the rent by a fair amount and explained it in person. The tenant signed for another year, slightly mournful but staying."
+    },
+    {
+     "id": "freeze",
+     "label": "Freeze the rent",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I froze the rent for a good tenant. Good tenants are an asset class of their own."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_ten_gift",
+   "title": "The Gift on the Step",
+   "text": "The tenant leaves a small gift on the doorstep at the year's end: a plant and a card.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "keep",
+     "label": "Keep the plant alive",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I kept the tenant's gift plant alive out of pure landlordly pride. The card is pinned inside my kitchen cupboard."
+    },
+    {
+     "id": "steady1",
+     "label": "Let the year be the year",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I let the year be the year, checked the numbers once, and got on with living."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

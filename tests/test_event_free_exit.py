@@ -87,3 +87,59 @@ class FreeExitValidatorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgeFitValidatorTests(unittest.TestCase):
+    """Age-fit rule (Claude's browser finding): an event with a paid
+    choice must not be served to a child. Rule: any paid choice over
+    pocket money (>$30) requires min_age >= 12; <= $30 may go down to
+    6 (pocket-money scale). Free events still need age-true text —
+    pinned per event in the content suites."""
+
+    def test_paid_choices_over_pocket_money_need_twelve(self):
+        for ev in _all_v3_events():
+            paid = [(c.get("cost") or {}).get("money", 0)
+                    for c in ev.get("choices") or []]
+            big = [a for a in paid if a > 30]
+            if not big:
+                continue
+            min_age = (ev.get("conditions") or {}).get("min_age", 0)
+            self.assertGreaterEqual(
+                min_age, 12,
+                "%s charges %s but serves from age %d"
+                % (ev["id"], big, min_age))
+
+    def test_pocket_money_scale_may_serve_children(self):
+        # the pocket-money exemption: charity at 6 with a $20 give
+        # option stays legal, and no child-serving event exceeds it
+        served_young = []
+        for ev in _all_v3_events():
+            min_age = (ev.get("conditions") or {}).get("min_age", 0)
+            if min_age >= 12:
+                continue
+            for c in ev.get("choices") or []:
+                amount = (c.get("cost") or {}).get("money", 0)
+                if amount > 30:
+                    served_young.append((ev["id"], min_age, amount))
+        self.assertFalse(served_young, served_young)
+
+    def test_pin_the_raised_bands(self):
+        by_id = {e["id"]: e for e in _all_v3_events()}
+        bands = {
+            "m5_money_found_wallet": 10,
+            "m5_money_phishing_scam": 12,
+            "m5_money_charity_ask": 6,
+            "m5_money_prize_draw": 12,
+            "m7_hol_food_poisoning": 12,
+            "m7_hol_delayed_flight": 12,
+            "m7_lic_theory_nerves": 16,
+            "m7_lic_examiner": 16,
+            "m7_pet_vet_emergency": 12,
+            "m7_pet_chewed_shoes": 12,
+            "m7_pet_old_age": 12,
+        }
+        for eid, want in bands.items():
+            self.assertIn(eid, by_id, eid)
+            got = (by_id[eid].get("conditions") or {}).get("min_age", 0)
+            self.assertEqual(got, want, "%s: min_age %d != %d"
+                             % (eid, got, want))

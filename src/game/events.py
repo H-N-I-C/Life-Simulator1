@@ -185,6 +185,17 @@ V3_DOMAIN_EFFECTS = {
     # M6 remembered-consequence chains (A's record_consequence applier,
     # features/projects/consequences.py; due_age computed at record time)
     "record_consequence",
+    # M8 heirloom acquisition at resolve: C's resolver registers the
+    # heirloom-flagged possession through A's register_possession
+    # seam (ruling 11); value = {possession_id}
+    "acquire_possession",
+    # M9 justice: a police/juvenile event advances the player's
+    # reported case through A's phase machine; value = {steps: [...]}
+    "case_phase",
+    # M9 juvenile events open a REAL juvenile case through A's
+    # open_case applier (juvenile computed from age; never prison);
+    # value = {crime_id, label}
+    "open_case",
 }
 V3_CONDITION_KINDS = CONDITION_KINDS | {
     "relationship_state", "union_state", "expectation",
@@ -209,8 +220,33 @@ V3_CONDITION_KINDS = CONDITION_KINDS | {
     # absent -> False)
     "money_at_least", "children_count_at_least", "age_at_least",
     "countries_lived_at_least",
+    # M9 justice gates (read-only probes of A's env["justice"], A
+    # section 11; absent -> False)
+    "justice_state", "has_record", "conviction_count_at_least",
     # M8 save-wide achievement gate (a completed life exists)
     "life_completed",
+    # M8 ruling-8 extension (Amendment): save-wide achievement probes
+    # as frozen-vocabulary leaves (C's check trees replace the opaque
+    # a:* eval ids)
+    "holiday_ever_booked", "friend_made",
+    "homeowning_generations_at_least", "pet_inherited",
+    "save_net_worth_at_least", "pets_remembered_count_at_least",
+    # M8 Codex #6: the SAVE-WIDE travel aggregation (per-life goals
+    # use countries_lived_at_least, owner-keyed)
+    "save_countries_lived_at_least",
+    # M9 justice gates (read-only probes of A's env["justice"])
+    "justice_state", "justice_custody", "has_record",
+    "conviction_count_at_least", "completed_custodial_term",
+    # M10 gates (read-only probes of A's business envelopes)
+    "owns_business", "holds_instrument", "lets_home",
+    "business_profit_at_least", "portfolio_risk_at_least",
+    # M11 fame gates (read-only probes of A's env["fame"])
+    "fame_level_at_least", "followers_at_least",
+    "reputation_at_least", "has_active_scandal", "has_account",
+    "deals_signed_at_least", "music_next_step_ready",
+    # M10 Codex #9: an owned home sitting ADVERTISED (vacated, awaiting
+    # a tenant) — the re-let gate; read locally off the home record
+    "rental_vacant",
     # generic stat floor for the v3 tree (legacy requires-clause parity)
     "min_stat",
 }
@@ -543,6 +579,26 @@ def validate_event3(ev):
             cost = c.get("cost", {})
             if cost.get("money", 0) == 0 and "money_sampled" not in cost:
                 free += 1
+            if "account" in cost:
+                # Codex M10 #3: a business-account cost spends from the
+                # business's own cash via A's debit_business, never the
+                # household (frozen ruling 10)
+                if cost.get("account") != "business" or \
+                        not isinstance(cost.get("money"), int) or \
+                        cost["money"] <= 0:
+                    raise EventValidationError(
+                        f"{ev['id']}:{c.get('id')}: cost.account must be "
+                        f"'business' with a positive int cost.money")
+            rt = c.get("rental_transition")
+            if rt is not None:
+                # Codex M10 #9: a rental transition applied at resolve
+                # through A's tenancy appliers (vacate_rental /
+                # let_rental); rent follows real occupancy
+                if rt not in ("vacate", "let"):
+                    raise EventValidationError(
+                        f"{ev['id']}:{c.get('id')}: rental_transition "
+                        f"must be 'vacate' or 'let'")
+            _v3_validate_fame_ops(ev, c)
             if isinstance(cost.get("money"), int) and cost["money"] > 0 \
                     and isinstance(effects.get("money"), (int, dict)) \
                     and _v3_money_negative(effects["money"]):
@@ -1080,16 +1136,40 @@ class EventEngine:
                       if k in V3_DOMAIN_EFFECTS}
             structural = cls._split_structural(bundle.get("effects", {}))
             enabled, reason = True, None
+            # AFFORDABILITY gate covers both the declared cost and a
+            # negative money effect (either can be the price)...
             gate = 0
+            charge = 0
+            biz_cost = 0
             cost = c.get("cost") or {}
             if isinstance(cost.get("money"), int):
-                gate = max(0, cost["money"])
+                if cost.get("account") == "business":
+                    # Codex M10 #3: business expenses spend from the
+                    # business account (A's debit_business at resolve);
+                    # the household affordability/charge paths skip it
+                    biz_cost = max(0, cost["money"])
+                else:
+                    charge = max(0, cost["money"])
+            gate = charge
             if fx.get("money", 0) < 0:
                 gate = max(gate, -fx["money"])
-            if context is not None and gate > 0 and gate > context.money():
+            if biz_cost:
+                cash = _active_business_cash(context, actor_id)
+                if cash is None:
+                    enabled, reason = False, \
+                        "you no longer run that business"
+                elif biz_cost > cash:
+                    enabled, reason = False, \
+                        (f"the business account cannot cover "
+                         f"${biz_cost:,} (it holds ${cash:,})")
+            elif context is not None and gate > 0 and gate > context.money():
                 enabled = False
                 reason = (f"this choice costs ${gate:,} and you have "
                           f"${context.money():,}")
+            # ...but the CHARGE is only the declared cost.money: a
+            # negative money effect posts once through its own path
+            # (Codex M8 #1: storing the gate as the charge double-
+            # debits effect-only choices)
             options.append({
                 "id": f"d_{seq}_{c['id']}",
                 "label": c["label"],
@@ -1102,6 +1182,12 @@ class EventEngine:
                 "_domain": domain or None,
                 "_structural": structural or None,
                 "_person_ids_extra": extra or None,
+                # the resolver charges the DECLARED cost only (Codex
+                # M8 #1); effects post separately, exactly once
+                "_cost": charge or None,
+                "_biz_cost": biz_cost or None,
+                "_rental_transition": c.get("rental_transition"),
+                "_fame_op": _v3_fame_op(c, rng),
             })
         return {
             "id": f"d_{seq}",
@@ -1221,6 +1307,98 @@ def _v3_env(context):
         raise EventValidationError(
             "v3 conditions need an envelope-backed context")
     return env
+
+
+def _v3_validate_fame_ops(ev, choice):
+    """M11: a choice may carry AT MOST ONE fame seam (the applier call
+    A's frozen contract §3 defines). `scandal` starts one (severity
+    1-3), `good_press` repairs reputation, `resolve_scandal` ends the
+    active scandal, `deal` signs one sponsor deal (18+ flat, one per
+    sponsor event), `gig` pays a music-track gig through the m11:gig
+    seam. All are applied at resolve through A's appliers."""
+    eid = "%s:%s" % (ev["id"], choice.get("id"))
+    present = [k for k in ("scandal", "good_press", "resolve_scandal",
+                           "deal", "gig")
+               if choice.get(k) is not None]
+    if len(present) > 1:
+        raise EventValidationError(
+            f"{eid}: at most one fame op per choice, got {present}")
+    if not present:
+        return
+    op = present[0]
+    data = choice[op]
+    if op == "resolve_scandal":
+        if data is not True:
+            raise EventValidationError(
+                f"{eid}: resolve_scandal must be true")
+        return
+    if not isinstance(data, dict):
+        raise EventValidationError(f"{eid}: {op} must be an object")
+    if op == "scandal":
+        _require_str(data, "kind", eid)
+        _require_str(data, "label", eid)
+        sev = data.get("severity")
+        if not isinstance(sev, int) or not 1 <= sev <= 3:
+            raise EventValidationError(
+                f"{eid}: scandal severity 1..3")
+    elif op == "good_press":
+        _require_str(data, "label", eid)
+    elif op == "deal":
+        _require_str(data, "sponsor_id", eid)
+        _require_str(data, "label", eid)
+        payout = data.get("payout")
+        if not isinstance(payout, int) or payout <= 0:
+            raise EventValidationError(
+                f"{eid}: deal payout must be a positive int")
+    elif op == "gig":
+        from src.game.content import fame as fame_content
+        if fame_content.gig(data.get("gig_id")) is None:
+            raise EventValidationError(
+                f"{eid}: unknown gig {data.get('gig_id')!r}")
+
+
+def _require_str(row, key, where):
+    if not isinstance(row.get(key), str) or not row[key]:
+        raise EventValidationError("%s: missing %r" % (where, key))
+
+
+def _v3_fame_op(choice, rng):
+    """Serve-time: materialise the choice's fame op into the option's
+    stored `_fame_op`. Gig pay is drawn inside the catalogue band NOW
+    (stored in the pending — resolve never rolls)."""
+    for key in ("scandal", "good_press", "resolve_scandal",
+                "deal", "gig"):
+        data = choice.get(key)
+        if data is None:
+            continue
+        if key == "resolve_scandal":
+            return {"op": "resolve_scandal"}
+        if key == "gig":
+            from src.game.content import fame as fame_content
+            row = fame_content.gig(data["gig_id"])
+            return {"op": "gig", "gig_id": row["gig_id"],
+                    "label": row["label"],
+                    "min_age": row.get("min_age", 18)}
+        return {"op": key, **data}
+    return None
+
+
+def _active_business_cash(context, person_id):
+    """Cash of the person's ACTIVE business, or None when they run
+    none (Codex M10 #3: business-account costs gate on business cash,
+    never on the household)."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict) or not person_id:
+        return None
+    for b in ((env.get("businesses") or {})
+              .get("entries") or {}).values():
+        if b.get("owner_id") == person_id \
+                and b.get("status") == "active":
+            try:
+                return int(b.get("cash") or 0)
+            except (TypeError, ValueError):
+                return None
+    return None
 
 
 def _v3_bound_id(bindings, people, role):
@@ -1546,6 +1724,158 @@ def _v3_node(node, context, bindings, people, pid):
         records = env.get("life_records") or {}
         return bool(isinstance(records, dict)
                     and records.get("entries"))
+
+    if kind in ("holiday_ever_booked", "friend_made",
+                "homeowning_generations_at_least", "pet_inherited",
+                "save_net_worth_at_least",
+                "pets_remembered_count_at_least",
+                "save_countries_lived_at_least"):
+        # M8 ruling-8 extension (Amendment): save-wide achievement
+        # probes delegate to A's read-only accessors, same pattern as
+        # the ruling-8 goal gates; absent -> False
+        try:
+            from src.game.features import legacy as legacy_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        fn = getattr(legacy_mod, kind, None)
+        if fn is None:
+            return False
+        try:
+            return bool(fn(env, person, node.get("value", 0)))
+        except Exception:
+            return False
+
+    if kind in ("justice_state", "has_record",
+                "conviction_count_at_least"):
+        try:
+            from src.game.features import justice as justice_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            if kind == "justice_state":
+                return bool(justice_mod.justice_state(
+                    env, person, node.get("phase")))
+            if kind == "has_record":
+                return bool(justice_mod.has_record(env, person))
+            return bool(justice_mod.conviction_count(
+                env, person, node.get("value", 1)))
+        except Exception:
+            return False
+
+    if kind in ("justice_state", "justice_custody", "has_record",
+                "conviction_count_at_least",
+                "completed_custodial_term"):
+        # M9: delegate to A's read-only justice probes; absent ->
+        # False. justice_state takes the FULL case-phase vocabulary
+        # (pending probe when phase is absent); justice_custody takes
+        # free/serving/paroled/released (Codex #5 reconciliation)
+        try:
+            from src.game.features import justice as justice_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            if kind == "justice_state":
+                return justice_mod.justice_state(
+                    env, person, phase=node.get("phase"))
+            if kind == "justice_custody":
+                return justice_mod.justice_custody(
+                    env, person, state=node.get("state"))
+            if kind == "has_record":
+                return justice_mod.has_record(env, person)
+            if kind == "completed_custodial_term":
+                return justice_mod.completed_custodial_term(
+                    env, person)
+            return justice_mod.conviction_count(
+                env, person, node.get("value", 1))
+        except Exception:
+            return False
+
+    if kind in ("fame_level_at_least", "followers_at_least",
+                "reputation_at_least", "has_active_scandal",
+                "has_account", "deals_signed_at_least",
+                "music_next_step_ready"):
+        # M11: delegate to A's read-only fame probes; absent ->
+        # False
+        try:
+            from src.game.features import fame as fame_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            if kind == "has_active_scandal":
+                return fame_mod.has_active_scandal(env, person)
+            if kind == "has_account":
+                return fame_mod.has_account(env, person,
+                                            node.get("platform_id"))
+            if kind == "music_next_step_ready":
+                return fame_mod.next_step_ready(env, person)
+            if kind == "fame_level_at_least":
+                return fame_mod.fame_level_at_least(
+                    env, person, node.get("value", 1))
+            if kind == "followers_at_least":
+                return fame_mod.followers_at_least(
+                    env, person, node.get("value", 0))
+            if kind == "reputation_at_least":
+                return fame_mod.reputation_at_least(
+                    env, person, node.get("value", 0))
+            return fame_mod.deals_signed_at_least(
+                env, person, node.get("value", 1))
+        except Exception:
+            return False
+
+    if kind in ("owns_business", "holds_instrument", "lets_home",
+                "business_profit_at_least", "portfolio_risk_at_least"):
+        # M10: delegate to A's read-only business probes; absent ->
+        # False
+        try:
+            from src.game.features import business as business_mod
+        except ImportError:
+            return False
+        person = people.get(pid)
+        if person is None:
+            return False
+        try:
+            if kind == "owns_business":
+                return business_mod.owns_business(
+                    env, person, node.get("catalogue_id"))
+            if kind == "holds_instrument":
+                return business_mod.holds_instrument(
+                    env, person, node.get("instrument_id"))
+            if kind == "lets_home":
+                return business_mod.lets_home(
+                    env, person, node.get("asset_id"))
+            if kind == "business_profit_at_least":
+                return business_mod.business_profit_at_least(
+                    env, person, node.get("value", 0))
+            return business_mod.portfolio_risk(
+                env, person) >= int(node.get("value", 0))
+        except Exception:
+            return False
+
+    if kind == "rental_vacant":
+        # Codex M10 #9: true when one of the person's owned homes is
+        # advertised-but-not-let (vacated, awaiting a tenant). A has no
+        # probe for this state; the record is on the M5 home itself.
+        homes = ((env.get("assets") or {}).get("homes") or {})
+        for home in homes.values():
+            if home.get("owner_id") != pid \
+                    or home.get("status") != "owned":
+                continue
+            rental = home.get("rental") or {}
+            if rental.get("status") == "advertised":
+                return True
+        return False
 
     if kind == "has_pet_housing":
         try:

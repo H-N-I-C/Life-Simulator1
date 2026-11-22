@@ -54,7 +54,10 @@ def annual_hook(env, service, rng=None):
         except Exception:
             rows = []
         for row in rows or []:
-            catalogue_id = row.get("goal_id") or row.get("catalogue_id")
+            # the REAL catalogue key (Codex #4): one-shot identity is
+            # the frozen achievement_id, whatever shape C's rows use
+            catalogue_id = row.get("achievement_id") \
+                or row.get("goal_id") or row.get("catalogue_id")
             if not catalogue_id or achievements_mod.achievement_unlocked(
                     env, catalogue_id):
                 continue

@@ -1,0 +1,189 @@
+{
+ "schema_version": 3,
+ "_comment": "M10 landlord-side events (Kimi C). Gate on lets_home; eviction costs money and time, honestly.",
+ "events": [
+  {
+   "id": "m10_rent_nightmare",
+   "title": "The Tenant From the Deep",
+   "text": "The current tenant has turned my investment into a saga the neighbours narrate at barbecues.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "evict",
+     "label": "Begin the eviction process",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I began the eviction process, which cost money, took months, and felt awful throughout. Some doors are expensive to close.",
+     "cost": {
+      "money": 800
+     }
+    },
+    {
+     "id": "mediate",
+     "label": "Try mediation first",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I tried mediation with the nightmare tenant and half-worked a miracle. The noise halved; my blood pressure only rose a third."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_rent_dream",
+   "title": "The Tenant Who Cares",
+   "text": "The tenant mends the fence unprompted and sends photos of the garden like postcards.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "thanks",
+     "label": "Thank them properly",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I thanked the dream tenant properly, with a rent gift and a card. Good tenancy is a partnership and this one is equal."
+    },
+    {
+     "id": "raise",
+     "label": "Raise the rent anyway",
+     "effects": {
+      "stats": {
+       "happiness": -3
+      }
+     },
+     "outcome_text": "I raised the dream tenant's rent anyway, because the spreadsheet told me to. The spreadsheet did not have to collect the keys, which I now do, alone."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_rent_rise_letter",
+   "title": "The Rent-Rise Letter",
+   "text": "Costs climbed this year, and the rent-rise letter writes itself in my head at 3am.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "send",
+     "label": "Send the fair rise",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I sent the fair rent rise with a cost breakdown attached. Transparency softens the arithmetic slightly."
+    },
+    {
+     "id": "absorb",
+     "label": "Absorb another year",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I absorbed the costs another year. Generosity is a budget line too, and it is in the red."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_rent_selling",
+   "title": "Selling with a Sitting Tenant",
+   "text": "A buyer asks about the rental: do they want the home, the tenant, or both?",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "lets_home"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "honest",
+     "label": "Be honest about the tenancy",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I told the buyer the truth about the sitting tenancy. Honesty lost me one buyer and found me a better one."
+    },
+    {
+     "id": "vague",
+     "label": "Be vague and hopeful",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I was vague about the tenancy and the sale collapsed at the survey. Vagueness is a cost with no receipt."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

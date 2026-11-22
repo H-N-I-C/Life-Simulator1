@@ -319,7 +319,9 @@ class LegacyProjectionTests(unittest.TestCase):
     def test_specs_present_and_adopt_parity(self):
         state = self.svc.get_state(self.gid)
         leg = self._legacy(state)
-        self.assertEqual(len(leg), 12)
+        self.assertEqual(len([a for a in leg
+                              if a["id"] == "adopt_goal"]), 12)
+        self.assertTrue(any(a["id"] == "write_will" for a in leg))
         spec = next(a for a in leg if a.get("goal_id") == "debt_free")
         self.assertTrue(spec["enabled"])
         self.assertIsNone(spec["reason"])
@@ -347,9 +349,166 @@ class LegacyProjectionTests(unittest.TestCase):
         self._cmd("abandon_goal", {"goal_id": "debt_free"})
         state = self.svc.get_state(self.gid)
         leg = self._legacy(state)
-        # abandonment is swappable: every goal readsoptable again,
-        # no abandon tile while nothing is active
+        # abandonment is swappable: every age-eligible goal is
+        # adoptable again, no abandon tile while nothing is active
+        # (lifelong_learner stays gated on its min_age — correct)
         enabled = [a for a in leg if a["id"] == "adopt_goal"
                    and a["enabled"]]
-        self.assertEqual(len(enabled), 12)
+        self.assertEqual(len(enabled), 11)
+        blocked = next(a for a in leg if a["id"] == "adopt_goal"
+                       and not a["enabled"])
+        self.assertEqual(blocked.get("goal_id"), "lifelong_learner")
+        self.assertIn("30", blocked["reason"])
         self.assertFalse([a for a in leg if a["id"] == "abandon_goal"])
+
+
+class HeirloomAcquisitionTests(unittest.TestCase):
+    """Ruling 11: an m8 acquire choice registers the heirloom-flagged
+    possession through A's seam at resolve."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="lifesim-m8-heirloom-")
+        self.svc = GameService(self.dir)
+        st = self.svc.new_game(dict(PROFILE), self.id() + "-c")
+        self.gid = st["game_id"]
+        env = self.svc._load(self.gid)
+        env["player"].age = 30
+        env["player"].money = 1000
+        self.svc._save(env)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def _resolve(self, event_id, choice_suffix):
+        from src.game.context import RuleContext
+        ev = next(e for e in event_mod.EventEngine(
+            event_mod.load_event_files()).events
+            if e["id"] == event_id)
+        env = self.svc._load(self.gid)
+        ctx = RuleContext(env, self.svc)
+        v3ctx = event_mod.GameContext(env, self.svc)
+        pending = event_mod.EventEngine.instantiate3(
+            ev, 1, random.Random(1), v3ctx)
+        option = next(o for o in pending["options"]
+                      if o["id"].endswith("_%s" % choice_suffix))
+        result = ra.resolve_choice(ctx, pending, option["id"], {},
+                                   random.Random(2))
+        self.svc._save(env)
+        return result, self.svc._load(self.gid)
+
+    def test_watch_keep_registers_the_heirloom(self):
+        _, env = self._resolve("m8_watch_kept", "keep")
+        possessions = (env.get("assets") or {}).get("possessions") or {}
+        hit = [p for p in possessions.values()
+               if p.get("catalogue_id") == "grandmothers_watch"]
+        self.assertEqual(len(hit), 1)
+        self.assertTrue(hit[0].get("heirloom"))
+        self.assertEqual(hit[0]["current_value"], 300)
+
+    def test_compass_paid_choice_registers_and_charges(self):
+        before = self.svc._load(self.gid)["player"].money
+        result, env = self._resolve("m8_compass_window", "buy_it")
+        possessions = (env.get("assets") or {}).get("possessions") or {}
+        self.assertTrue(any(p.get("catalogue_id") == "the_travel_compass"
+                            and p.get("heirloom")
+                            for p in possessions.values()))
+        from src.game import rule_adapter
+        rule_adapter.post_money_entries(
+            env, self.svc, env["turn"]["turn_id"], env["player"].age,
+            result.get("money_entries"))
+        self.svc._save(env)
+        env = self.svc._load(self.gid)
+        self.assertEqual(env["player"].money, before - 90)
+
+
+class WriteWillTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="lifesim-m8-will-")
+        self.svc = GameService(self.dir)
+        st = self.svc.new_game(dict(PROFILE), self.id() + "-c")
+        self.gid = st["game_id"]
+        env = self.svc._load(self.gid)
+        env["player"].age = 40
+        env["player"].money = 10 ** 6
+        self.svc._save(env)
+        self._n = 0
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def env(self):
+        return self.svc._load(self.gid)
+
+    def cmd(self, payload):
+        env = self.env()
+        self._n += 1
+        self.svc.command(self.gid, env["revision"],
+                         "w%d" % self._n, "write_will", payload)
+        return self.svc._load(self.gid)
+
+    def cmd_error(self, payload):
+        env = self.env()
+        self._n += 1
+        with self.assertRaises(GameError) as cm:
+            self.svc.command(self.gid, env["revision"],
+                             "w%d" % self._n, "write_will", payload)
+        return cm.exception
+
+    def _add_child(self, env):
+        from src.game.features.family_graph import graph
+        from src.lifesim_lib.lifesim_lib import Gender
+        from src.people.classes.child import Child
+        child = Child("Bo", "Lee", Gender.Male, 50, 50)
+        child.age = 20
+        env["player"].children.append(child)
+        env["player"].relations.append(child)
+        graph.add_parentage(env["graph"], child, env["player"],
+                            "biological", "recorded")
+        return env, child
+
+    def test_write_and_rewrite_with_bequests(self):
+        env = self.env()
+        env, child = self._add_child(env)
+        self.svc._save(env)
+        self.cmd({})
+        env = self.cmd({"heir_id": child.person_id})
+        wills = (env.get("wills") or {}).get("entries") or {}
+        will = wills.get(env["player"].person_id)
+        self.assertIsNotNone(will)
+        self.assertEqual(will["heir_id"], child.person_id)
+        self.assertEqual(will["version"], 2)  # rewritten
+        # bequests must name OWNED assets
+        from src.game.features.assets import state as asset_state
+        env = self.env()
+        asset_state.ensure(env)
+        asset_id = asset_state.register_possession(
+            env, env["player"], possession_id="old_fridge",
+            label="Old fridge", category="appliance", price=80)
+        self.svc._save(env)
+        e = self.cmd_error({"bequests": [{"asset_id": "h_999"}]})
+        self.assertEqual(e.code, "invalid_input")
+        env = self.cmd({"bequests": [{"asset_id": asset_id}]})
+        wills = (env.get("wills") or {}).get("entries") or {}
+        will = wills[env["player"].person_id]
+        self.assertEqual(will["bequests"],
+                         [{"asset_id": asset_id, "heir_id": None}])
+
+    def test_heir_must_be_a_child(self):
+        e = self.cmd_error({"heir_id": "not_my_child"})
+        self.assertEqual(e.code, "not_allowed")
+        self.assertIn("children", e.message)
+
+    def test_spec_advertised(self):
+        env = self.env()
+        ctx = RuleContext(env, self.svc)
+        spec = next(s for s in ra.goal_specs(ctx)
+                    if s["id"] == "write_will")
+        self.assertTrue(spec["enabled"])
+        env = self.env()
+        env["player"].age = 10
+        self.svc._save(env)
+        ctx = RuleContext(self.env(), self.svc)
+        spec = next(s for s in ra.goal_specs(ctx)
+                    if s["id"] == "write_will")
+        self.assertFalse(spec["enabled"])
+        self.assertIn("18", spec["reason"])

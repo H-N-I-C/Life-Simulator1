@@ -57,6 +57,16 @@ _SKILL_LINES = {
         "I told a story at a gathering and people actually leaned "
         "in. Leaning in! From people!",
     ],
+    "instrument": [
+        "I practised until the notes stopped being instructions and "
+        "started being sentences.",
+        "Another session with the instrument, and something that was "
+        "effort last month is habit this one.",
+        "My fingers complained, the neighbours noticed, and the music "
+        "improved anyway.",
+        "I played the hard passage slowly until it could run. Slow, "
+        "it turns out, is how fast gets made.",
+    ],
     "care": [
         "I spent my time looking after people who needed it. Turns "
         "out I am rather good at noticing what hurts.",

@@ -1,0 +1,1256 @@
+{
+ "schema_version": 3,
+ "_comment": "M11 fame events (Kimi C). Gate on A's frozen fame leaves; fame ops (scandal/good_press/resolve_scandal/deal/gig) ride choices and are applied at resolve through A's appliers. Tone: original names, consequence-led, the player is the target of pile-ons never the organiser; minors get parental-safety framing and never sign contracts.",
+ "events": [
+  {
+   "id": "m11_aud_first_comment",
+   "title": "The First Kind Stranger",
+   "text": "A stranger on Chatterbox leaves a comment on my post that is simply, unaccountably kind.",
+   "conditions": {
+    "min_age": 13,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "chatterbox"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "reply",
+     "label": "Reply to them",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I replied to the kind stranger on Chatterbox, and we talked about the song for an evening. The internet can be a porch, occasionally."
+    },
+    {
+     "id": "lurk",
+     "label": "Let it sit there, smiling",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I left the kind Chatterbox comment unread in the open like a warm window. Some small kindnesses you do not touch, you just stand in."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_aud_cover_song",
+   "title": "The Cover That Found Me",
+   "text": "Someone I have never met posts a cover of my song clip on Lenswall, and they play it better than my nerves would have.",
+   "conditions": {
+    "min_age": 13,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "lenswall"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "share",
+     "label": "Share it with everyone",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "good_press": {
+      "label": "the cover that found me"
+     },
+     "outcome_text": "I shared the stranger's Lenswall cover of my song and said so in plain words. Borrowing my own song back from them was the best thing that happened to it."
+    },
+    {
+     "id": "smile",
+     "label": "Just smile at it",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I watched the Lenswall cover three times and told no one. The song had left home; it has a key to the house now."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_aud_quoted",
+   "title": "Quoted by a Stranger",
+   "text": "Something I posted on Chatterbox gets quoted by someone with a much bigger audience, without my name on it.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "chatterbox"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "claim",
+     "label": "Claim it, gently",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I claimed my own Chatterbox words in the replies, gently, with the original attached. The strangers who cared made sure my name travelled with it."
+    },
+    {
+     "id": "let_go",
+     "label": "Let the words go",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I let the uncredited quote go. Words that want to walk will walk; I kept the feet that made them."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_aud_comment_turns",
+   "title": "The Comment Section Turns",
+   "text": "A post of mine on Chatterbox catches a wave, and the comments under it curdle from curious to cruel.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "chatterbox"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "log_off",
+     "label": "Log off for the week",
+     "effects": {
+      "stats": {
+       "health": 1
+      }
+     },
+     "outcome_text": "I logged off Chatterbox for a week and let the comment section argue with the furniture. The post was still there when I got back; so was I."
+    },
+    {
+     "id": "clap_back",
+     "label": "Fire back one reply",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "scandal": {
+      "kind": "the_clapback",
+      "label": "The clapback heard round Chatterbox",
+      "severity": 1
+     },
+     "outcome_text": "I fired back one Chatterbox reply with my whole chest, and it became the story instead of the post. A screenshot of my temper now walks around without me."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_aud_fan_letter",
+   "title": "The Letter With a Stamp",
+   "text": "Among everything electronic, a real paper letter arrives about my Longform Ledger page, written in careful handwriting.",
+   "conditions": {
+    "min_age": 13,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "longform_ledger"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "write_back",
+     "label": "Write back on paper",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I answered the paper letter with a paper letter. Slow words for slow words — the Ledger moves at the speed of trust."
+    },
+    {
+     "id": "pin_up",
+     "label": "Pin it above the desk",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I pinned the handwritten letter above my desk where the numbers cannot reach it. One reader, fully real, outweighs a thousand metrics."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_aud_milestone",
+   "title": "The Counter Rolls Over",
+   "text": "My audience on Lenswall passes a number I would have laughed at a few years ago, and the little counter does its quiet roll.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "lenswall"
+     },
+     {
+      "kind": "followers_at_least",
+      "value": 250
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "milestone_post",
+     "label": "Mark it with a thank-you post",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I marked the Lenswall milestone by thanking the audience by name-pattern — the early ones, the kind ones. The counter is a crowd only if you remember they are people."
+    },
+    {
+     "id": "quiet",
+     "label": "Notice it and move on",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I noted the Lenswall milestone in my head and got on with the work. Counters count; they do not clap, and they do not buy the bread."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_spon_kettle",
+   "title": "The Coffee Offer",
+   "text": "Copper Kettle Roasters, a small honest brand, offers me money to put their tin in one Lenswall post a month for a year.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "lenswall"
+     },
+     {
+      "kind": "reputation_at_least",
+      "value": 50
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "sign",
+     "label": "Sign the deal",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "deal": {
+      "sponsor_id": "copper_kettle_roasters",
+      "label": "Copper Kettle Roasters",
+      "payout": 1200
+     },
+     "outcome_text": "I signed with Copper Kettle Roasters and put their tin in a Lenswall post. The coffee is decent, the money is real, and the small print was actually small."
+    },
+    {
+     "id": "decline",
+     "label": "Decline, keep it clean",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I declined Copper Kettle Roasters politely and kept my Lenswall page mine. The empty space where an advert would go is worth something too."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_spon_trailhead",
+   "title": "The Gear Deal",
+   "text": "Trailhead Gear offers more money for a year of posts — and their contract wants my face, my weekends, and my silence about the warranty.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "lenswall"
+     },
+     {
+      "kind": "reputation_at_least",
+      "value": 55
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "sign",
+     "label": "Sign it anyway",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "deal": {
+      "sponsor_id": "trailhead_gear",
+      "label": "Trailhead Gear",
+      "payout": 2400
+     },
+     "outcome_text": "I signed with Trailhead Gear and the money landed warmly. The weekends they bought, I will spend smiling in waterproof fabric, mostly sincerely."
+    },
+    {
+     "id": "decline",
+     "label": "Read the small print and walk",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I read Trailhead Gear's small print twice, declined, and kept my weekends. Expensive silence is still a purchase."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_spon_offbrand",
+   "title": "The Shiny Wrong Fit",
+   "text": "A flashy outfit I have never used offers real money — more than both decent brands combined — to pretend I have always loved them.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "chatterbox"
+     },
+     {
+      "kind": "followers_at_least",
+      "value": 500
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "sign",
+     "label": "Take the money",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "deal": {
+      "sponsor_id": "velvet_vapor",
+      "label": "Velvet Vapor",
+      "payout": 5000
+     },
+     "outcome_text": "I took Velvet Vapor's money and posted the grin they bought. The audience noticed the shape of the grin before I did."
+    },
+    {
+     "id": "decline",
+     "label": "Decline the wrong fit",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I declined Velvet Vapor's fat cheque. Some money fits like a borrowed coat: warm for an evening, obvious forever after."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_spon_regret",
+   "title": "The Sponsor's Invoice",
+   "text": "The gear sponsor decides a post of mine was 'off-brand' and wants an extra post, free, to make it right.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "deals_signed_at_least",
+      "value": 1
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "honour",
+     "label": "Honour the spirit of it",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I gave the gear sponsor their extra post and counted the contract's remaining months. Some money you earn twice, and the second earning is the one that stings."
+    },
+    {
+     "id": "push_back",
+     "label": "Point at the contract",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "scandal": {
+      "kind": "the_sponsor_spat",
+      "label": "The sponsor spat, in public",
+      "severity": 1
+     },
+     "outcome_text": "I pointed the gear sponsor at the contract's own words, in public, where my audience could watch. Right, and watched, are not the same as comfortable."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_sca_leaked_remark",
+   "title": "The Leaked Remark",
+   "text": "A rude remark I made years ago, in what I thought was a private corner, surfaces on Chatterbox with my name attached.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "chatterbox"
+     },
+     {
+      "kind": "followers_at_least",
+      "value": 100
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "apologise_now",
+     "label": "Get ahead of it with an honest apology",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "scandal": {
+      "kind": "the_leaked_remark",
+      "label": "The leaked remark",
+      "severity": 1
+     },
+     "outcome_text": "I apologised for the leaked Chatterbox remark before the wave crested, in plain words with no lawyer's shape on them. The story ran smaller for it, but it still ran."
+    },
+    {
+     "id": "say_nothing",
+     "label": "Say nothing and wait",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "scandal": {
+      "kind": "the_leaked_remark",
+      "label": "The leaked remark",
+      "severity": 2
+     },
+     "outcome_text": "I said nothing about the leaked remark and let Chatterbox supply both sides of the argument. Silence read as the worst possible editorial."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_sca_aged_post",
+   "title": "The Post That Aged Badly",
+   "text": "Something I posted at fifteen resurfaces on Lenswall, and fifteen-year-old me is asking twenty-year-old me to explain it.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "lenswall"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "context",
+     "label": "Explain the context, once",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "scandal": {
+      "kind": "the_aged_post",
+      "label": "The post that aged badly",
+      "severity": 1
+     },
+     "outcome_text": "I explained the aged Lenswall post once — who I was, what I meant, why it was wrong anyway — and did not argue with the replies. Once is the correct dose."
+    },
+    {
+     "id": "delete_all",
+     "label": "Delete everything old",
+     "effects": {
+      "stats": {
+       "smarts": -1
+      }
+     },
+     "scandal": {
+      "kind": "the_aged_post",
+      "label": "The post that aged badly",
+      "severity": 2
+     },
+     "outcome_text": "I deleted my whole old Lenswall history in a panic, which told the audience there was more to find. Deleting everything is an autobiography in one act."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_sca_rumour",
+   "title": "The Rumour That Wasn't",
+   "text": "A rumour about me that is entirely invented starts travelling on Chatterbox, and corrections cannot catch it.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "chatterbox"
+     },
+     {
+      "kind": "followers_at_least",
+      "value": 250
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "correct_once",
+     "label": "Correct it once, on the Ledger",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "scandal": {
+      "kind": "the_rumour",
+      "label": "The rumour that wasn't",
+      "severity": 1
+     },
+     "outcome_text": "I put one calm correction of the rumour on the Longform Ledger and refused the hundred replies. The truth does not need my adrenaline."
+    },
+    {
+     "id": "ignore",
+     "label": "Ignore it completely",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "scandal": {
+      "kind": "the_rumour",
+      "label": "The rumour that wasn't",
+      "severity": 2
+     },
+     "outcome_text": "I ignored the invented rumour and it grew in the dark like everything ignored. By the time I looked again it had a biography of me attached."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_sca_pile_on",
+   "title": "The Pile-On Week",
+   "text": "The scandal is a week old and the crowd has found its rhythm: every post I have ever made is now evidence.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_active_scandal"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "stay_off",
+     "label": "Stay off the platforms",
+     "effects": {
+      "stats": {
+       "health": 1,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I stayed off the platforms for the pile-on week and let the crowd tire itself on my old posts. The garden went unwatered and survived; so did I."
+    },
+    {
+     "id": "read_everything",
+     "label": "Read every single word",
+     "effects": {
+      "stats": {
+       "happiness": -3,
+       "health": -1
+      }
+     },
+     "outcome_text": "I read every word of the pile-on, which taught me nothing except how long a week is. The crowd moved on by Friday; my sleep took longer."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_sca_money_trap",
+   "title": "The Manager With the Pen",
+   "text": "A smooth 'manager' offers an advance and a contract where I pay his fees forever, whatever I earn, and the venue is a rented desk.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "followers_at_least",
+      "value": 500
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "walk",
+     "label": "Sign nothing, walk away",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I read the manager's contract twice, found the forever-fees clause, and walked. The advance glittered all the way to the door and not one step further."
+    },
+    {
+     "id": "sign",
+     "label": "Sign — the advance is real",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "scandal": {
+      "kind": "the_manager_trap",
+      "label": "The manager trap",
+      "severity": 1
+     },
+     "outcome_text": "I signed the manager's advance and spent it before the first fee notice arrived. The contract, it turns out, was the product he was selling."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_sca_apology_tour",
+   "title": "The Long Way Back",
+   "text": "The scandal is finally old enough to address, and the audience is ready to hear one honest paragraph.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_active_scandal"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "honest_apology",
+     "label": "Say the honest paragraph",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "resolve_scandal": true,
+     "outcome_text": "I wrote the honest paragraph about the scandal — no excuses, no stagecraft — and posted it on the Longform Ledger where slow words live. The noise began, at last, to settle."
+    },
+    {
+     "id": "wait_fade",
+     "label": "Let it fade on its own",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I let the scandal fade on its own rather than feed it one more sentence. It faded, mostly, leaving the residue that unaddressed things leave."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m11_mus_busking_day",
+   "title": "The High Street Pitch",
+   "text": "The high street corner is free this Saturday, the case is open, and the weather is almost kind.",
+   "conditions": {
+    "min_age": 13
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play",
+     "label": "Play the corner (with permission)",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "gig": {
+      "gig_id": "busk_corner"
+     },
+     "outcome_text": "I busked the high street with the needed permission and a heart going like the snare. The case filled slowly with small coins and one enormous note of encouragement."
+    },
+    {
+     "id": "walk_past",
+     "label": "Walk past the corner",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I walked past my own corner on Saturday and heard someone else playing it. Opportunity keeps a pitch whether you turn up or not."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_open_mic",
+   "title": "The Open Mic List",
+   "text": "The pub's open mic list has one slot left tonight and my name could be on it if my nerve holds at the bar.",
+   "conditions": {
+    "min_age": 16
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play",
+     "label": "Put your name on the list",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "gig": {
+      "gig_id": "open_mic_night"
+     },
+     "outcome_text": "I put my name on the open mic list and played to a pub half-listening. The half that listened listened completely, and one of them asked where I play next."
+    },
+    {
+     "id": "watch",
+     "label": "Watch from the back",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I watched the open mic from the back and studied every mistake I would not make. Learning from other people's nerves is cheaper than spending your own."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_rehearsal_row",
+   "title": "The Setlist Argument",
+   "text": "A rehearsal with the people I play with dissolves into an argument about the setlist, the volume, and everything unsaid about both.",
+   "conditions": {
+    "min_age": 13
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "compromise",
+     "label": "Split the setlist difference",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I split the setlist argument down the middle and we played both halves slightly angry, which suited the material."
+    },
+    {
+     "id": "stand_ground",
+     "label": "Stand your ground",
+     "effects": {
+      "stats": {
+       "happiness": -1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I stood my ground on the setlist and won the song and lost the evening. Bands are friendships with a tempo; mine skipped a beat this year."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_demo",
+   "title": "The Demo Tape",
+   "text": "The demo is finally something I would play for a stranger, and the little red light in my chest says: share it or shelve it.",
+   "conditions": {
+    "min_age": 16,
+    "all": [
+     {
+      "kind": "has_account",
+      "platform_id": "lenswall"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "post_clip",
+     "label": "Post a clip on Lenswall",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "good_press": {
+      "label": "the demo tape"
+     },
+     "outcome_text": "I posted a demo clip on Lenswall and let the internet have its first honest listen. The kind strangers found it within the day; the demo now has a life of its own."
+    },
+    {
+     "id": "keep_private",
+     "label": "Keep it private a while longer",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I kept the demo private one more year, playing it only for people in rooms. Some work ripens better in the dark."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_first_paid_gig",
+   "title": "The First Real Pay",
+   "text": "A proper venue — a club across town — offers an actual support slot with an actual envelope at the end of the night.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "followers_at_least",
+      "value": 100
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play",
+     "label": "Take the support slot",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "gig": {
+      "gig_id": "club_support_slot"
+     },
+     "outcome_text": "I took the club support slot and earned the first envelope of my life from music. It was not much money; it was the correct kind of not-much."
+    },
+    {
+     "id": "pass",
+     "label": "Pass this time",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I passed on the club support slot and watched someone else play it from the crowd. The stage did not wait; it never does."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_van_breakdown",
+   "title": "The Tour Van Gives Up",
+   "text": "The van that carries the gear to every gig makes a sound like a goodbye an hour from the venue.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "followers_at_least",
+      "value": 250
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "mechanic",
+     "label": "Pay the mechanic properly",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "cost": {
+      "money": 300
+     },
+     "outcome_text": "I paid the mechanic his proper rate and the van coughed back to life with an hour to spare. The gig happened because the bill did."
+    },
+    {
+     "id": "diy",
+     "label": "Fix it yourselves by torchlight",
+     "effects": {
+      "stats": {
+       "health": -1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "We fixed the tour van ourselves by torchlight and made the gig smelling of coolant. The crowd never knew; the van knew everything."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_showcase",
+   "title": "The Showcase Room",
+   "text": "A small label invites me to play the showcase room — twenty industry people with notebooks and one chance to be boring or brave.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "followers_at_least",
+      "value": 1000
+     },
+     {
+      "kind": "reputation_at_least",
+      "value": 60
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play_straight",
+     "label": "Play it straight and true",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "gig": {
+      "gig_id": "festival_stage"
+     },
+     "outcome_text": "I played the showcase straight, no tricks, and the notebooks stopped scribbling and just listened. The label's offer was quiet, decent, and real."
+    },
+    {
+     "id": "overdo",
+     "label": "Overplay every moment",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I overplayed the showcase, hitting every moment twice, and the notebooks wrote 'trying'. Trying, in that room, was the one unforgivable genre."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_one_hit_fear",
+   "title": "The One-Hit Question",
+   "text": "A journalist on the Longform Ledger asks, gently, whether I worry about being remembered for one thing only.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "fame_level_at_least",
+      "value": 2
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "honest_answer",
+     "label": "Answer it honestly",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I told the Ledger the truth: yes, I worry about the one thing, and the worry is the tax on the good years. The piece ran kind because it was given something true."
+    },
+    {
+     "id": "deflect",
+     "label": "Deflect with a joke",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I deflected the one-hit question with a joke that sounded better in my head. The Ledger printed the joke and the silence after it."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m11_mus_farewell",
+   "title": "The Farewell Gig Question",
+   "text": "Standing at the edge of the fame bands, I feel the road loosening its grip — and a small hall asking if I would play one last one.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "fame_level_at_least",
+      "value": 2
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "play_last",
+     "label": "Play the last one properly",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "gig": {
+      "gig_id": "club_support_slot"
+     },
+     "outcome_text": "I played the farewell gig properly, every song like a door left open, and the small hall gave it back to me twice as loud. Endings, done right, are just encores facing the other way."
+    },
+    {
+     "id": "quiet_end",
+     "label": "Let it end quietly",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "health": 1
+      }
+     },
+     "outcome_text": "I let the music end quietly, no farewell gig, just a last rehearsal and a locked case. The songs do not stop existing because the road does."
+    }
+   ],
+   "weight": 2
+  }
+ ]
+}

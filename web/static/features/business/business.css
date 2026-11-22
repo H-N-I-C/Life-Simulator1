@@ -1,0 +1,165 @@
+/* v2 Business module styles (Kimi B, M10 §UI). The overlay host is themed
+ * in v2/theme.css (mirrors .v2ju-overlay); these are the Assets
+ * "Business & investing" section card and the Business screen's
+ * internals. 320-safe by construction: tiles wrap, tags shrink,
+ * single-column everywhere. */
+
+/* ---- Assets section card ------------------------------------------------ */
+.v2bz-card {
+  background: var(--v2-card, #fff);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v2bz-card-title { margin: 0; font-size: 1.05rem; }
+
+.v2bz-section-row {
+  appearance: none;
+  text-align: left;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+.v2bz-section-row-head { display: flex; align-items: baseline; gap: 8px; }
+.v2bz-section-label { font-weight: 800; }
+.v2bz-section-line { font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2bz-section-open {
+  appearance: none;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--v2-accent, #2a63e6);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- shared tiles / notes / tags ---------------------------------------- */
+.v2bz-tiles { display: flex; flex-direction: column; gap: 8px; }
+
+.v2bz-tile {
+  appearance: none;
+  text-align: left;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+.v2bz-tile:disabled { cursor: not-allowed; opacity: .85; }
+.v2bz-tile-on { border-color: var(--v2-accent, #2a63e6); }
+.v2bz-tile-label { font-weight: 800; }
+.v2bz-tile-desc { font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2bz-reason { font-size: .8rem; color: var(--v2-bar-bad, #dc2626); }
+
+.v2bz-note { margin: 0; font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2bz-empty { padding: 24px 16px; text-align: center; color: var(--v2-muted); }
+
+.v2bz-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--v2-track, #e7ebf3);
+  color: var(--v2-ink-soft, #2b3550);
+  font-size: .75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+.v2bz-tag-active, .v2bz-tag-let { background: #e5f4ea; color: var(--v2-bar-good, #15803d); }
+.v2bz-tag-advertised { background: #e3edff; color: var(--v2-accent, #2a63e6); }
+.v2bz-tag-vacant { background: #fdf3e2; color: var(--v2-bar-mid, #b45309); }
+.v2bz-tag-sold, .v2bz-tag-closed { background: var(--v2-track, #e7ebf3); }
+.v2bz-tag-bankrupt { background: #fdeaea; color: var(--v2-danger, #b91c1c); }
+
+/* ---- Business screen ----------------------------------------------------- */
+.v2bz-scope {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--v2-ink, #16203a);
+}
+.v2bz-title { margin: 4px 0 0; font-size: 1.35rem; }
+
+.v2bz-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v2bz-card-title { margin: 0; font-size: 1.05rem; }
+
+.v2bz-acct { margin: 0; font-weight: 800; }
+.v2bz-pl { display: flex; flex-direction: column; gap: 2px; }
+.v2bz-pl-line { margin: 0; font-size: .92rem; }
+.v2bz-pl-profit { font-weight: 800; }
+
+.v2bz-holding, .v2bz-rental {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(127, 127, 127, .18);
+}
+.v2bz-holding:first-of-type, .v2bz-rental:first-of-type { border-top: 0; }
+.v2bz-holding-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.v2bz-holding-label, .v2bz-rental-label { font-weight: 800; overflow-wrap: anywhere; }
+.v2bz-holding-value { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
+/* ---- confirm panel (M5 dialect, + advertised inputs) --------------------- */
+.v2bz-confirm {
+  position: sticky;
+  bottom: 8px;
+  background: var(--v2-card, #fff);
+  border: 1px solid var(--v2-accent, #2a63e6);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v2bz-confirm-title { font-weight: 800; }
+.v2bz-cost-line { font-size: .9rem; }
+.v2bz-error { color: var(--v2-danger, #b91c1c); font-size: .9rem; font-weight: 700; }
+.v2bz-confirm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.v2bz-confirm-go, .v2bz-cancel {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.v2bz-confirm-go { background: var(--v2-accent, #2a63e6); color: #fff; }
+.v2bz-cancel { background: var(--v2-track, #e7ebf3); color: var(--v2-ink, #16203a); }
+
+.v2bz-field { display: flex; flex-direction: column; gap: 2px; }
+.v2bz-field-label { font-size: .85rem; font-weight: 700; }
+.v2bz-field-input {
+  border: 1px solid rgba(127, 127, 127, .35);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  background: var(--v2-card, #fff);
+  color: inherit;
+}

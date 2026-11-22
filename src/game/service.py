@@ -163,6 +163,26 @@ def knowledge_journal_visible(env, entry):
 
 
 
+
+def _custody_filtered_actions(env, player, actions):
+    """M9 exit check (Codex #3): while serving/paroled, every
+    advertised ENABLED action must be legal. A's custody gate owns
+    dispatch; this applies the SAME authority to the advertised set
+    across ALL spec builders (careers/education/skills/feature lists
+    included), keeping only age_up/resolve/undo/continue plus C's
+    registered prison commands. Absent engine or free state: verbatim.
+    """
+    try:
+        from src.game.features import justice as justice_mod
+        if justice_mod.custody_state(env, player) in (
+                "serving", "paroled"):
+            return [a for a in actions
+                    if justice_mod.custody_allows(a.get("id"))]
+    except Exception:
+        pass
+    return actions
+
+
 class GameService:
     """Owns web games. All methods return plain JSON-compatible dicts."""
 
@@ -619,6 +639,28 @@ class GameService:
             legacy_state.ensure_wills(env)
             legacy_state.ensure_life_records(env)
             legacy_state.ensure_family_memory(env)
+            # §Justice (M9): empty envelope — no record, no cases
+            from src.game.features.justice import state as justice_state
+            env.setdefault("justice", justice_state.new_justice_state())
+            justice_state.ensure_justice(env)
+            # §Business (M10, rulings 9/12): empty envelopes — no
+            # business, flat market, no holdings; nothing invented
+            from src.game.features.business import state as \
+                business_state
+            env.setdefault("businesses",
+                           business_state.new_businesses_state())
+            env.setdefault("market",
+                           business_state.new_market_state(env))
+            env.setdefault("portfolio",
+                           business_state.new_portfolio_state())
+            business_state.ensure_businesses(env)
+            business_state.ensure_market(env)
+            business_state.ensure_portfolio(env)
+            # §Fame (M11, ruling 5): empty envelope — nobody is
+            # invented famous
+            from src.game.features.fame import state as fame_state
+            env.setdefault("fame", fame_state.new_fame_state())
+            fame_state.ensure_fame(env)
             if not isinstance(env["ledger"], list) \
                     or not isinstance(env["balances"], dict):
                 raise TypeError("ledger fields")
@@ -883,6 +925,30 @@ class GameService:
         bundle = self._legacy_bundle(env)
         return bundle["life_records"] if bundle else None
 
+    def _justice_view(self, env):
+        try:
+            from src.game.features.justice import projection as \
+                justice_projection
+            return justice_projection.justice_view(env)
+        except Exception:
+            return None
+
+    def _fame_view(self, env):
+        try:
+            from src.game.features.fame import projection as \
+                fame_projection
+            return fame_projection.fame_view(env)
+        except Exception:
+            return None
+
+    def _business_view(self, env):
+        try:
+            from src.game.features.business import projection as \
+                business_projection
+            return business_projection.business_view(env)
+        except Exception:
+            return None
+
     def _family_tree_view(self, env):
         try:
             from src.game.features.legacy import family_tree
@@ -1117,7 +1183,8 @@ class GameService:
             # after the SAME player_known re-filter as journal entries.
             "last_decision_outcome": self._visible_outcome(
                 env, env.get("last_decision_outcome")),
-            "available_actions": actions,
+            "available_actions": _custody_filtered_actions(
+                env, player, actions),
             # §Undo (contracts.md): one-level undo availability for the
             # shell's Undo control (same source as the advertised spec)
             "can_undo": self._can_undo(env),
@@ -1143,6 +1210,14 @@ class GameService:
             # §Legacy (M8, A-owned projections per 02-contracts-A.md
             # §9; guarded; ruling 3 uncover_count rides legacy)
             "legacy": self._legacy_view(env),
+            # §Justice (M9, A-owned projection per 02-contracts-A.md
+            # §10; guarded; ruling 5 consequences ride it)
+            "justice": self._justice_view(env),
+            # §Business (M10, A-owned projection per §8; guarded;
+            # revenue/profit separate, ruling 10)
+            "business": self._business_view(env),
+            # §Fame (M11, A-owned projection per FROZEN §9; guarded)
+            "fame": self._fame_view(env),
             "family_tree": self._family_tree_view(env),
             "life_records": self._life_records_view(env),
             "pending_decision": pending_out,
@@ -1343,9 +1418,22 @@ class GameService:
             "debts": ledger.debt_projection(),
             "annual_estimate": estimate,
             "last_closed_turn": env.get("turn", {}).get("turn_id"),
+            # M10 ruling 10: the household and business accounts stay
+            # SEPARATE (balances never mix), but the OWNER sees both
+            # — the business-account legs join the projection so the
+            # found_pair (capital in/out) and P&L probes reconcile
             "ledger": ledger.entries_for(
-                owner_id=player.person_id),
+                owner_id=player.person_id) + [
+                row for bid in self._owned_business_ids(env, player)
+                for row in ledger.entries_for(owner_id=bid)],
         }
+
+    @staticmethod
+    def _owned_business_ids(env, player):
+        businesses = env.get("businesses") or {}
+        return [b["business_id"] for b in
+                (businesses.get("entries") or {}).values()
+                if b.get("owner_id") == player.person_id]
 
     @staticmethod
     def _education_view(player):
@@ -1399,9 +1487,15 @@ class GameService:
                     env, player.person_id)
                 if assignment is not None:
                     roles, employers = careers_core.data()
-                    role = roles.get(assignment.get("role_id")) or {}
-                    employer = employers.get(
-                        assignment.get("employer_id")) or {}
+                    try:
+                        role = roles[assignment.get("role_id")]
+                    except KeyError:
+                        role = {}
+                    try:
+                        employer = employers[
+                            assignment.get("employer_id")]
+                    except KeyError:
+                        employer = {}
                     label = role.get("label")
                     place = employer.get("name")
                     if label and place:
@@ -2317,6 +2411,24 @@ class GameService:
                 _legacy_action_ids
             for _aid in _legacy_action_ids:
                 rule_actions_set.add(_aid)
+            # §Justice (M9): C's crime commands mutate ONLY through
+            # A's appliers (allowlist pattern)
+            from src.game.features.justice import ACTION_IDS as \
+                _justice_action_ids
+            for _aid in _justice_action_ids:
+                rule_actions_set.add(_aid)
+            # §Business (M10): C's commands mutate ONLY through A's
+            # appliers (allowlist pattern)
+            from src.game.features.business import ACTION_IDS as \
+                _business_action_ids
+            for _aid in _business_action_ids:
+                rule_actions_set.add(_aid)
+            # §Fame (M11): C's commands mutate ONLY through A's
+            # appliers (allowlist pattern)
+            from src.game.features.fame import ACTION_IDS as \
+                _fame_action_ids
+            for _aid in _fame_action_ids:
+                rule_actions_set.add(_aid)
             if not isinstance(action, str) or (
                     action not in ("age_up", "spend_time",
                                    "resolve_decision", "undo_year")
@@ -2378,6 +2490,17 @@ class GameService:
             if env["status"] != "alive" and action not in (
                     "resolve_decision", "continue_as", "undo_year"):
                 raise _conflict("game_over", "this life has ended")
+            # §M9 custody gate (ruling 1): while serving/paroled only
+            # the Age flow, decision resolves, undo, succession and
+            # C's registered prison commands are legal — one gate for
+            # specs and dispatch (the exit check)
+            from src.game.features import justice as justice_mod
+            if justice_mod.is_incarcerated(env, env["player"]) \
+                    and not justice_mod.custody_allows(action):
+                raise _conflict(
+                    "not_allowed",
+                    "you are in prison — only the year flow is "
+                    "available")
 
             try:
                 if action == "undo_year":
@@ -2656,6 +2779,16 @@ class GameService:
         from src.game.features.education import core as education_core
         from src.game import rule_adapter
         player = env["player"]
+        # §M9 wage authority: the apprenticeship bridge EMPLOYS the
+        # student — nobody becomes employed during custody, so the
+        # funding resolve (whose options include the apprenticeship)
+        # refuses typed 409 while incarcerated.
+        from src.game.features.justice import is_incarcerated
+        if is_incarcerated(env, player):
+            raise _conflict(
+                "not_allowed",
+                "you cannot enrol or take an apprenticeship while "
+                "you are in prison")
         try:
             result = education_core.resolve_funding(
                 env, player, pending, option_id, random)
@@ -2761,6 +2894,16 @@ class GameService:
         from src.game.features.careers import core as careers_core
         from src.game import rule_adapter
         player = env["player"]
+        # §M9 wage authority: nobody becomes EMPLOYED during custody —
+        # a job offer accepted in prison (an offer made before the
+        # sentence, resolved inside) would set has_job/salary and the
+        # wage phase would pay it (D's seed 9203). Declining stays
+        # legal; only the accepting option is gated.
+        from src.game.features.justice import is_incarcerated
+        if is_incarcerated(env, player) and option_id == "accept":
+            raise _conflict(
+                "not_allowed",
+                "you cannot take a job while you are in prison")
         try:
             result = careers_core.resolve_offer(env, player, pending,
                                                 option_id)
@@ -2795,6 +2938,18 @@ class GameService:
                 env["turn"] = {"cursor": {"phase_id": "year_start",
                                           "item_cursor": 0}}
 
+    @staticmethod
+    def stamp_death_record(env):
+        """§M8 (Codex #3): stamp the completed-life record at EVERY
+        terminal death seam, BEFORE any estate transfer, so the
+        figures are the deceased's own (not post-transfer) and a life
+        with NO heir still gets a record. Idempotent; at succession
+        only the successor link is added."""
+        if env.get("status") != "dead":
+            return None
+        from src.game.features.legacy import records as legacy_records
+        return legacy_records.finalize_life(env, env["player"])
+
     def _cmd_continue_as(self, env, payload):
         """M2c succession: continue as one of the deceased's children.
         C supplies the transfer/gameplay instructions; A performs the
@@ -2816,10 +2971,52 @@ class GameService:
         if env["status"] != "dead":
             raise _conflict("game_over", "this life has not ended")
         player = env["player"]
+        # §M8 (Codex #3): stamp the completed-life record BEFORE any
+        # estate transfer — the figures must be the deceased's own,
+        # and a life with no heir still gets a record (idempotent
+        # with the death-seam stamps)
+        self.stamp_death_record(env)
+        # §Justice (M9): no posthumous trials — open cases close
+        # 'died_pending', sentences end; the record never passes on
+        from src.game.features.justice import sentence as \
+            justice_sentence
+        justice_sentence.close_cases_of_deceased(env, player)
+        # §M8 (Codex #2): pre-transfer ownership snapshot — bequests
+        # and heirloom routing read THIS, never the moved records
+        assets_now = env.get("assets") or {}
+        pre_transfer_owners = {
+            aid: rec.get("owner_id")
+            for aid, rec in (assets_now.get("possessions") or {})
+            .items()}
         target_id = payload.get("target_id")
         if not isinstance(target_id, str):
             raise _invalid("target_id is required")
         eligible = rule_actions.eligible_successors(player)
+        # §M8 (Codex #2): a VALID will chooses the successor — the
+        # will heir is validated against M2 eligibility BEFORE the
+        # selection; a payload naming someone else refuses typed 409,
+        # an invalid will heir falls back with a journal line (never
+        # a surprise game-over, FROZEN §4)
+        from src.game.features.legacy import wills as legacy_wills
+        will = legacy_wills.resolve_will(env, player)
+        will_heir_id = None
+        if will is not None:
+            candidate = will.get("heir_id")
+            if candidate is not None:
+                if any(c.person_id == candidate for c in eligible):
+                    will_heir_id = candidate
+                else:
+                    self._journal(env, "event",
+                                  "My will named someone who could not "
+                                  "inherit; the law decided.",
+                                  [player.person_id])
+        if will_heir_id is not None and will_heir_id != target_id:
+            raise _conflict(
+                "not_allowed",
+                "your will names a different heir — rewrite the will "
+                "first")
+        if will_heir_id is not None:
+            target_id = will_heir_id
         child = next((c for c in eligible if c.person_id == target_id),
                      None)
         if child is None:
@@ -2912,23 +3109,19 @@ class GameService:
             if pet.get("owner_id") == player.person_id \
                     and pet.get("status") == "alive":
                 pet["owner_id"] = successor.person_id
-        # §Legacy (M8): stamp the completed-life record (idempotent),
-        # then will resolution — bequests re-point heirloom possession
-        # records (ruling 11); an ineligible will heir falls back with
-        # a journal line, never a surprise (FROZEN §4)
+                # M8 heir_to_the_dog probe: stamp the inheritance
+                pet["inherited_from"] = player.person_id
+        # §Legacy (M8): the record was stamped BEFORE the transfers
+        # (Codex #3) — here we only add the successor link; will
+        # bequests and heirloom routing use the PRE-TRANSFER
+        # ownership snapshot (Codex #2)
         from src.game.features.legacy import records as legacy_records
-        from src.game.features.legacy import wills as legacy_wills
-        legacy_records.finalize_life(env, player,
-                                     successor_id=successor.person_id)
-        will = legacy_wills.resolve_will(env, player)
+        records_env = legacy_records.ensure_life_records(env)
+        record = records_env["entries"].get(player.person_id)
+        if record is not None:
+            record["successor_id"] = successor.person_id
         if will is not None:
             children = {c.person_id for c in player.children}
-            will_heir = will.get("heir_id")
-            if will_heir is not None and will_heir not in children:
-                self._journal(env, "event",
-                              "My will named someone who could not "
-                              "inherit; the law decided.", [player.person_id])
-                will_heir = None
             assets = env.get("assets") or {}
             possessions = assets.get("possessions") or {}
             routed = set()
@@ -2937,14 +3130,55 @@ class GameService:
                 heir = bequest.get("heir_id")
                 if rec is None or heir not in children:
                     continue
+                # route only what the DECEASED owned pre-transfer
+                if pre_transfer_owners.get(rec["asset_id"]) \
+                        != player.person_id:
+                    continue
                 rec["owner_id"] = heir
                 routed.add(rec["asset_id"])
-            if will_heir is not None and will_heir != successor.person_id:
+            if will_heir_id is not None \
+                    and will_heir_id != successor.person_id:
                 for rec in possessions.values():
                     if rec.get("heirloom") \
-                            and rec.get("owner_id") == player.person_id \
-                            and rec["asset_id"] not in routed:
-                        rec["owner_id"] = will_heir
+                            and rec["asset_id"] not in routed \
+                            and pre_transfer_owners.get(
+                                rec["asset_id"]) == player.person_id:
+                        rec["owner_id"] = will_heir_id
+        # §M10 (ruling 9): businesses join the M8 bequests — a
+        # bequest naming the business routes it; otherwise the
+        # active business passes to the successor (staff and the
+        # business account carry over unchanged). This runs for
+        # EVERY succession — will or no will.
+        children = {c.person_id for c in player.children}
+        businesses_env = env.get("businesses") or {}
+        for b in (businesses_env.get("entries") or {}).values():
+            if b.get("owner_id") != player.person_id \
+                    or b["status"] != "active":
+                continue
+            target = None
+            for bequest in (will or {}).get("bequests") or []:
+                if bequest.get("asset_id") == b["business_id"] \
+                        and bequest.get("heir_id") in children:
+                    target = bequest["heir_id"]
+                    break
+            b["owner_id"] = target or successor.person_id
+        # portfolio holdings re-point to the successor
+        portfolio_env = env.get("portfolio") or {}
+        holdings = portfolio_env.get("holdings") or {}
+        if player.person_id in holdings:
+            holdings[successor.person_id] = holdings.pop(
+                player.person_id)
+        # §Fame (M11 ruling 5): fame does NOT pass on inheritance —
+        # the accounts go quiet and the envelope resets; the life
+        # record keeps the audience count
+        from src.game.features.fame import state as fame_state
+        followers_at_death = \
+            fame_state.close_accounts_on_death(env)
+        records_env = env.get("life_records") or {}
+        record = (records_env.get("entries") or {}).get(
+            player.person_id)
+        if record is not None:
+            record["followers_at_death"] = followers_at_death
 
         successor.relations = []
         successor.parents = {}
@@ -3120,6 +3354,18 @@ class GameService:
             raise _conflict("not_allowed", str(e)) from e
         except ValueError as e:
             raise _invalid(str(e)) from e
+        # Codex M11 #1: when the PUBLIC careers path exits (resign),
+        # the music track state must agree — the Fame summary and
+        # Occupation never disagree
+        if action == "careers_resign" \
+                and not getattr(player, "has_job", False):
+            try:
+                from src.game.features.fame import music as \
+                    _music_mod
+                if _music_mod.track_state(env, player)["role_id"]:
+                    _music_mod.quit_track(env, player)
+            except Exception:
+                pass
         turn_id = env["turn"].get("turn_id", f"t_{env['revision'] + 1}")
         rule_adapter.post_money_entries(
             env, self, turn_id, player.age, result.get("money_entries"))
@@ -3263,6 +3509,9 @@ class GameService:
             env["dead_ids"].append(env["player"].person_id)
             env["turn"]["cursor"] = {"phase_id": "year_close",
                                      "item_cursor": 0}
+            # §M8: stamp the life record NOW (pre-transfer figures;
+            # idempotent with the coordinator seams)
+            self.stamp_death_record(env)
         # a resolve may carry the NEXT stored decision (e.g. university
         # application resolve returns the funding offer) — persist it
         env["pending"] = result.get("pending_decision")

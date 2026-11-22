@@ -6,19 +6,52 @@
    "id": "m5_money_tax_refund",
    "title": "A Cheque from the Tax Office",
    "text": "An official envelope arrived: the tax office has decided I overpaid and is sending money back.",
-   "conditions": {"min_age": 18},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "bank_it", "label": "Bank the refund",
-     "effects": {"money": 240, "stats": {"happiness": 2}},
-     "outcome_text": "I banked the $240 tax refund before I could invent a way to spend it."},
-    {"id": "treat", "label": "Treat yourself",
-     "effects": {"money": 240, "stats": {"happiness": 3}},
-     "outcome_text": "I spent the $240 tax refund on something completely unnecessary and thoroughly enjoyed the paperwork of pleasure."},
-    {"id": "owe_first", "label": "Put it toward what you owe",
-     "effects": {"money": 240, "stats": {"smarts": 1}},
-     "outcome_text": "I sent the $240 tax refund straight at my debts. The rarest kind of windfall is the one that lowers a balance."}
+    {
+     "id": "bank_it",
+     "label": "Bank the refund",
+     "effects": {
+      "money": 240,
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I banked the $240 tax refund before I could invent a way to spend it."
+    },
+    {
+     "id": "treat",
+     "label": "Treat yourself",
+     "effects": {
+      "money": 240,
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I spent the $240 tax refund on something completely unnecessary and thoroughly enjoyed the paperwork of pleasure."
+    },
+    {
+     "id": "owe_first",
+     "label": "Put it toward what you owe",
+     "effects": {
+      "money": 240,
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I sent the $240 tax refund straight at my debts. The rarest kind of windfall is the one that lowers a balance."
+    }
    ],
    "weight": 1
   },
@@ -26,19 +59,50 @@
    "id": "m5_money_found_wallet",
    "title": "The Wallet on the Pavement",
    "text": "A fat wallet is lying on the pavement in front of me, unattended and very tempting.",
-   "conditions": {"min_age": 0},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 10
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "hand_in", "label": "Hand it in",
-     "effects": {"stats": {"happiness": 3}},
-     "outcome_text": "I handed the found wallet to the nearest shop. The owner tracked me down later just to say thanks."},
-    {"id": "keep_cash", "label": "Keep the cash, ditch the wallet",
-     "effects": {"money": 50, "stats": {"happiness": -2}},
-     "outcome_text": "I kept the $50 from the found wallet and ditched the rest. The money spent faster than the guilt."},
-    {"id": "leave_it", "label": "Leave it where it is",
-     "effects": {"stats": {"smarts": 1}},
-     "outcome_text": "I left the wallet on the pavement for its owner to retrace their steps to. Not my money, not my call."}
+    {
+     "id": "hand_in",
+     "label": "Hand it in",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I handed the found wallet to the nearest shop. The owner tracked me down later just to say thanks."
+    },
+    {
+     "id": "keep_cash",
+     "label": "Keep the cash, ditch the wallet",
+     "effects": {
+      "money": 50,
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I kept the $50 from the found wallet and ditched the rest. The money spent faster than the guilt."
+    },
+    {
+     "id": "leave_it",
+     "label": "Leave it where it is",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I left the wallet on the pavement for its owner to retrace their steps to. Not my money, not my call."
+    }
    ],
    "weight": 1
   },
@@ -46,19 +110,51 @@
    "id": "m5_money_payroll_overpaid",
    "title": "The Extra in the Pay",
    "text": "My pay came in fatter than it should have. Payroll made a mistake in my favour, and only I seem to have noticed.",
-   "conditions": {"min_age": 18},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "report", "label": "Report the overpayment",
-     "effects": {"stats": {"happiness": 2}},
-     "outcome_text": "I reported the payroll overpayment and they clawed it back politely. My conscience stayed paid up."},
-    {"id": "stay_quiet", "label": "Stay quiet",
-     "effects": {"money": 300, "stats": {"happiness": -3}},
-     "outcome_text": "I said nothing about the $300 payroll overpayment. Payroll noticed eventually and took double next month."},
-    {"id": "hold", "label": "Hold it untouched, just in case",
-     "effects": {"stats": {"smarts": 1, "happiness": -1}},
-     "outcome_text": "I left the overpaid money untouched in my account until payroll asked for it back, which they did."}
+    {
+     "id": "report",
+     "label": "Report the overpayment",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I reported the payroll overpayment and they clawed it back politely. My conscience stayed paid up."
+    },
+    {
+     "id": "stay_quiet",
+     "label": "Stay quiet",
+     "effects": {
+      "money": 300,
+      "stats": {
+       "happiness": -3
+      }
+     },
+     "outcome_text": "I said nothing about the $300 payroll overpayment. Payroll noticed eventually and took double next month."
+    },
+    {
+     "id": "hold",
+     "label": "Hold it untouched, just in case",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I left the overpaid money untouched in my account until payroll asked for it back, which they did."
+    }
    ],
    "weight": 1
   },
@@ -66,20 +162,53 @@
    "id": "m5_money_phishing_scam",
    "title": "The Text from the 'Bank'",
    "text": "A text message claiming to be my bank says my account is frozen and I must verify my details through a link, urgently, now.",
-   "conditions": {"min_age": 0},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 12
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "delete", "label": "Delete the text",
-     "effects": {"stats": {"smarts": 1}},
-     "outcome_text": "I deleted the fake bank text. My real bank never says 'urgently, now' in quite that sweaty way."},
-    {"id": "click", "label": "Click the link and verify",
-     "cost": {"money": 200},
-     "effects": {"stats": {"happiness": -4}},
-     "outcome_text": "I clicked the 'bank' link and typed in my details. $200 left my account before I finished reading the fake page."},
-    {"id": "report_scam", "label": "Report it as a scam",
-     "effects": {"stats": {"smarts": 1, "happiness": 1}},
-     "outcome_text": "I reported the scam text to the real bank's fraud line. They confirmed it was a known con and thanked me."}
+    {
+     "id": "delete",
+     "label": "Delete the text",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I deleted the fake bank text. My real bank never says 'urgently, now' in quite that sweaty way."
+    },
+    {
+     "id": "click",
+     "label": "Click the link and verify",
+     "cost": {
+      "money": 200
+     },
+     "effects": {
+      "stats": {
+       "happiness": -4
+      }
+     },
+     "outcome_text": "I clicked the 'bank' link and typed in my details. $200 left my account before I finished reading the fake page."
+    },
+    {
+     "id": "report_scam",
+     "label": "Report it as a scam",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I reported the scam text to the real bank's fraud line. They confirmed it was a known con and thanked me."
+    }
    ],
    "weight": 1
   },
@@ -87,20 +216,53 @@
    "id": "m5_money_too_good_car_deal",
    "title": "The Car That Costs Nothing",
    "text": "An advert shows a suspiciously new car at a third of its price; the seller just needs a 'holding deposit' to reserve it for me.",
-   "conditions": {"min_age": 18},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "walk", "label": "Walk away from the deal",
-     "effects": {"stats": {"smarts": 1}},
-     "outcome_text": "I walked away from the too-cheap car advert. If the deal were real, the seller would not need my deposit first."},
-    {"id": "deposit", "label": "Send the holding deposit",
-     "cost": {"money": 500},
-     "effects": {"stats": {"happiness": -4}},
-     "outcome_text": "I sent the $500 holding deposit for the imaginary car. The advert vanished, and so did the seller."},
-    {"id": "inspect", "label": "Insist on seeing the car first",
-     "effects": {"stats": {"smarts": 1, "happiness": -1}},
-     "outcome_text": "I insisted on seeing the too-cheap car before any money. The seller stopped answering, which answered everything."}
+    {
+     "id": "walk",
+     "label": "Walk away from the deal",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I walked away from the too-cheap car advert. If the deal were real, the seller would not need my deposit first."
+    },
+    {
+     "id": "deposit",
+     "label": "Send the holding deposit",
+     "cost": {
+      "money": 500
+     },
+     "effects": {
+      "stats": {
+       "happiness": -4
+      }
+     },
+     "outcome_text": "I sent the $500 holding deposit for the imaginary car. The advert vanished, and so did the seller."
+    },
+    {
+     "id": "inspect",
+     "label": "Insist on seeing the car first",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I insisted on seeing the too-cheap car before any money. The seller stopped answering, which answered everything."
+    }
    ],
    "weight": 1
   },
@@ -108,21 +270,55 @@
    "id": "m5_money_mate_loan_request",
    "title": "The Friend in a Hole",
    "text": "An old friend calls in a rough voice: they need money this week and I am the only name left on their list.",
-   "conditions": {"min_age": 18},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "lend", "label": "Lend what they need",
-     "cost": {"money": 300},
-     "effects": {"stats": {"happiness": 1}},
-     "outcome_text": "I lent my friend $300 with a hug and no contract. Whether it comes back, the friendship needed it."},
-    {"id": "decline", "label": "Decline gently",
-     "effects": {"stats": {"happiness": -1}},
-     "outcome_text": "I told my friend I could not lend the money and helped them make a list of other options instead."},
-    {"id": "part", "label": "Offer a smaller amount as a gift",
-     "cost": {"money": 80},
-     "effects": {"stats": {"happiness": 2}},
-     "outcome_text": "I gave my friend $80 as a gift rather than a loan. No debt between us, just help."}
+    {
+     "id": "lend",
+     "label": "Lend what they need",
+     "cost": {
+      "money": 300
+     },
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I lent my friend $300 with a hug and no contract. Whether it comes back, the friendship needed it."
+    },
+    {
+     "id": "decline",
+     "label": "Decline gently",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I told my friend I could not lend the money and helped them make a list of other options instead."
+    },
+    {
+     "id": "part",
+     "label": "Offer a smaller amount as a gift",
+     "cost": {
+      "money": 80
+     },
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I gave my friend $80 as a gift rather than a loan. No debt between us, just help."
+    }
    ],
    "weight": 1
   },
@@ -130,20 +326,53 @@
    "id": "m5_money_subscription_bleed",
    "title": "The Quiet Leak",
    "text": "My statement shows three subscriptions I barely use, quietly sipping money every single month.",
-   "conditions": {"min_age": 18},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "cancel_all", "label": "Cancel the ones you do not use",
-     "effects": {"stats": {"smarts": 2, "happiness": 1}},
-     "outcome_text": "I cancelled the unused subscriptions and kept the ones I actually open. The statement looked instantly healthier."},
-    {"id": "keep_them", "label": "Keep them all, just in case",
-     "cost": {"money": 60},
-     "effects": {"stats": {"happiness": -1}},
-     "outcome_text": "I kept the barely-used subscriptions for another year out of pure inertia. $60 of 'just in case'."},
-    {"id": "rotate", "label": "Rotate one service at a time",
-     "effects": {"stats": {"smarts": 1}},
-     "outcome_text": "I started rotating one subscription at a time instead of holding three. Every show still finds me eventually."}
+    {
+     "id": "cancel_all",
+     "label": "Cancel the ones you do not use",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I cancelled the unused subscriptions and kept the ones I actually open. The statement looked instantly healthier."
+    },
+    {
+     "id": "keep_them",
+     "label": "Keep them all, just in case",
+     "cost": {
+      "money": 60
+     },
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I kept the barely-used subscriptions for another year out of pure inertia. $60 of 'just in case'."
+    },
+    {
+     "id": "rotate",
+     "label": "Rotate one service at a time",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I started rotating one subscription at a time instead of holding three. Every show still finds me eventually."
+    }
    ],
    "weight": 1
   },
@@ -151,21 +380,55 @@
    "id": "m5_money_charity_ask",
    "title": "The Collector on the Street",
    "text": "A charity collector on the street corner catches my eye with a smile and a clipboard and a very good cause.",
-   "conditions": {"min_age": 0},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 6
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "give", "label": "Give something",
-     "cost": {"money": 20},
-     "effects": {"stats": {"happiness": 3}},
-     "outcome_text": "I gave $20 to the street collector's cause and walked on lighter."},
-    {"id": "smile_pass", "label": "Smile and pass",
-     "effects": {"stats": {"happiness": -1}},
-     "outcome_text": "I smiled at the street collector and walked past, my good intentions safely unpunctured."},
-    {"id": "monthly", "label": "Sign up for a small monthly gift",
-     "cost": {"money": 30},
-     "effects": {"stats": {"happiness": 2}},
-     "outcome_text": "I signed up for a $30 monthly gift to the collector's charity. Small, steady, and honest."}
+    {
+     "id": "give",
+     "label": "Give something",
+     "cost": {
+      "money": 20
+     },
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I gave $20 to the street collector's cause and walked on lighter."
+    },
+    {
+     "id": "smile_pass",
+     "label": "Smile and pass",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I smiled at the street collector and walked past, my good intentions safely unpunctured."
+    },
+    {
+     "id": "monthly",
+     "label": "Sign up for a small monthly gift",
+     "cost": {
+      "money": 30
+     },
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I signed up for a $30 monthly gift to the collector's charity. Small, steady, and honest."
+    }
    ],
    "weight": 1
   },
@@ -173,20 +436,53 @@
    "id": "m5_money_prize_draw",
    "title": "You Have Already Won",
    "text": "A glossy letter says I have won a prize draw I never entered, and to claim it I only need to call a premium number and pay a release fee.",
-   "conditions": {"min_age": 0},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 12
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "bin", "label": "Bin the letter",
-     "effects": {"stats": {"smarts": 1}},
-     "outcome_text": "I binned the prize-draw letter. You cannot win a draw you never entered, whatever the gold ink says."},
-    {"id": "call", "label": "Call the number",
-     "cost": {"money": 150},
-     "effects": {"stats": {"happiness": -3}},
-     "outcome_text": "I called the prize-draw number and paid the $150 'release fee'. The prize was the lesson."},
-    {"id": "check_name", "label": "Check with someone first",
-     "effects": {"stats": {"smarts": 1, "happiness": 1}},
-     "outcome_text": "I showed the prize-draw letter to a sharper friend, who laughed me out of calling. Ten seconds well spent."}
+    {
+     "id": "bin",
+     "label": "Bin the letter",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I binned the prize-draw letter. You cannot win a draw you never entered, whatever the gold ink says."
+    },
+    {
+     "id": "call",
+     "label": "Call the number",
+     "cost": {
+      "money": 150
+     },
+     "effects": {
+      "stats": {
+       "happiness": -3
+      }
+     },
+     "outcome_text": "I called the prize-draw number and paid the $150 'release fee'. The prize was the lesson."
+    },
+    {
+     "id": "check_name",
+     "label": "Check with someone first",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I showed the prize-draw letter to a sharper friend, who laughed me out of calling. Ten seconds well spent."
+    }
    ],
    "weight": 1
   },
@@ -194,19 +490,51 @@
    "id": "m5_money_elderly_gift",
    "title": "The Envelope from Grandma",
    "text": "Grandma pressed an envelope into my hand with her usual secrecy, as if we were smuggling jam.",
-   "conditions": {"min_age": 18},
-   "roles": {"actor": {"kind": "person", "select": "player"}},
-   "audience": {"scope": "public"},
+   "conditions": {
+    "min_age": 18
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
    "choices": [
-    {"id": "accept", "label": "Accept it with a hug",
-     "effects": {"money": 120, "stats": {"happiness": 2}},
-     "outcome_text": "I accepted Grandma's $120 envelope and her hug, which was the actual gift."},
-    {"id": "decline", "label": "Try to give it back",
-     "effects": {"stats": {"happiness": -1}},
-     "outcome_text": "I tried to give Grandma's envelope back and was overruled by a look that has worked since my childhood."},
-    {"id": "save_for_her", "label": "Accept it and save it for her",
-     "effects": {"stats": {"smarts": 1, "happiness": 1}},
-     "outcome_text": "I took Grandma's money and quietly set it aside for her next birthday. The envelope made a full circle."}
+    {
+     "id": "accept",
+     "label": "Accept it with a hug",
+     "effects": {
+      "money": 120,
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I accepted Grandma's $120 envelope and her hug, which was the actual gift."
+    },
+    {
+     "id": "decline",
+     "label": "Try to give it back",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I tried to give Grandma's envelope back and was overruled by a look that has worked since my childhood."
+    },
+    {
+     "id": "save_for_her",
+     "label": "Accept it and save it for her",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took Grandma's money and quietly set it aside for her next birthday. The envelope made a full circle."
+    }
    ],
    "weight": 1
   }

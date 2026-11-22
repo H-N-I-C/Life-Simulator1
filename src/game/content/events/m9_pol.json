@@ -1,0 +1,214 @@
+{
+ "schema_version": 3,
+ "_comment": "M9 police events (Kimi C). Gate on A's justice_state leaf; the knock/caution advance reported -> charged -> court through the case_phase domain effect (A's phase machine).",
+ "events": [
+  {
+   "id": "m9_pol_knock",
+   "title": "The Knock",
+   "text": "Two officers at the door want a word about something I hoped was behind me.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "reported"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "steady",
+     "label": "Stay calm and cooperate",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      },
+      "case_phase": {
+       "steps": [
+        "charged",
+        "court"
+       ]
+      }
+     },
+     "outcome_text": "The interview moved my case from a report to a charge with a court date. The calm did not help as much as I hoped."
+    },
+    {
+     "id": "silent",
+     "label": "Say as little as possible",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      },
+      "case_phase": {
+       "steps": [
+        "charged",
+        "court"
+       ]
+      }
+     },
+     "outcome_text": "I kept my answers short. The case moved to a court date anyway; silence is not a defence, just a delay."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pol_caution",
+   "title": "The Caution",
+   "text": "A officer reads me my rights slowly, like I might miss the importance.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "reported"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "listen",
+     "label": "Listen to every word",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      },
+      "case_phase": {
+       "steps": [
+        "charged",
+        "court"
+       ]
+      }
+     },
+     "outcome_text": "I listened to the caution word by word. Understanding the machinery does not stop it, but I know what happens next."
+    },
+    {
+     "id": "ask",
+     "label": "Ask what happens next",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I asked what happens next, and the officer answered plainly. Knowing the shape of it helped more than pretending it away."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pol_mistake",
+   "title": "A Case of Mistaken Identity",
+   "text": "The station holds me for an hour before the paperwork disagrees with itself and I am free to go.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "reported"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "breathe",
+     "label": "Walk out into the daylight",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I walked out of the station into ordinary daylight, case dismissed, with a new respect for ordinary afternoons."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_pol_followup",
+   "title": "The Follow-Up Call",
+   "text": "The investigating officer calls with more questions I do not have good answers to.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "reported"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "answer",
+     "label": "Answer honestly",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      },
+      "case_phase": {
+       "steps": [
+        "charged",
+        "court"
+       ]
+      }
+     },
+     "outcome_text": "I answered honestly, which shortened the call and lengthened my worry. The case now has a court date."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

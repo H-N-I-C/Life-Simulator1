@@ -177,7 +177,10 @@ export function mountLegacy(root, hooks) {
     return card;
   }
 
-  /* ---------- heirlooms (M5 possessions flagged heirloom, ruling 11) ---- */
+  /* ---------- heirlooms (M5 possessions flagged heirloom, ruling 11;
+   * Codex M8 R3: A Amendment 4 projects frozen provenance
+   * {origin_name, origin_generation} preserved across holders — render
+   * it beside the label, omitting absent values honestly) ------------- */
 
   function heirloomsCard(legacy) {
     const card = el("section", "v2lg-card");
@@ -187,12 +190,21 @@ export function mountLegacy(root, hooks) {
     if (!list.length) {
       card.appendChild(el("p", "v2lg-muted",
                           "No heirlooms yet — some things are worth keeping."));
-    } else {
-      for (const h of list) {
-        const row = el("div", "v2lg-heirloom");
-        row.appendChild(el("span", "v2lg-heirloom-label", h.label));
-        card.appendChild(row);
+    }
+    for (const h of list) {
+      const row = el("div", "v2lg-heirloom");
+      row.appendChild(el("span", "v2lg-heirloom-label", h.label));
+      // Provenance: only what A projected, verbatim — a missing origin
+      // name or generation is an omitted line, never a placeholder.
+      const prov = [];
+      if (h.origin_name) prov.push("from " + h.origin_name);
+      if (typeof h.origin_generation === "number") {
+        prov.push("Generation " + h.origin_generation);
       }
+      if (prov.length) {
+        row.appendChild(el("span", "v2lg-heirloom-prov", prov.join(" · ")));
+      }
+      card.appendChild(row);
     }
     return card;
   }

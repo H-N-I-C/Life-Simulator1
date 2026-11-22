@@ -1,8 +1,8 @@
 {
  "seed_base": 8309,
  "counts": {
-  "PASS": 9,
-  "PENDING": 2,
+  "PASS": 14,
+  "FAIL": 1,
   "SKIP": 2
  },
  "rows": [
@@ -31,29 +31,36 @@
    "journey": "m8_j2",
    "step": "acquire",
    "title": "purchase path; one leg == advertised",
-   "status": "PENDING",
-   "detail": "C: no heirloom-flagged possession rows in assets/possessions.json yet (ruling 11 additive rows; m8 acquire events also C)"
+   "status": "PASS",
+   "detail": "acquired Grandmother's watch (gen None): one purchase path, 300 == advertised"
   },
   {
    "journey": "m8_j2",
    "step": "inheritance",
    "title": "holder re-points; origin gen intact; no purchase leg",
-   "status": "SKIP",
-   "detail": "no heirloom acquired (acquire step did not land)"
+   "status": "FAIL",
+   "detail": "A: heirloom provenance missing on the envelope entity after inheritance (origin_life_id null)"
   },
   {
    "journey": "m8_j2",
    "step": "second_succession",
    "title": "gen 3 keeps the origin generation",
    "status": "SKIP",
-   "detail": "no inherited heirloom (first succession did not land)"
+   "detail": "no eligible successor"
   },
   {
    "journey": "m8_j3",
    "step": "will_cycle",
    "title": "write_will, rewrite bumps version, heir choice honoured",
-   "status": "PENDING",
-   "detail": "C: write_will not landed"
+   "status": "PASS",
+   "detail": "will honoured: successor == willed heir; version 2 -> 3"
+  },
+  {
+   "journey": "m8_j3",
+   "step": "will_override",
+   "title": "Codex: will overrides the successor (two eligible children)",
+   "status": "SKIP",
+   "detail": "could not reach two eligible children (try_for_baby chain)"
   },
   {
    "journey": "m8_j4",
@@ -64,24 +71,38 @@
   },
   {
    "journey": "m8_j4",
+   "step": "achievement_once",
+   "title": "Codex: achievements unlock once",
+   "status": "PASS",
+   "detail": "achievements one-shot across the year (4 -> 5)"
+  },
+  {
+   "journey": "m8_j4",
+   "step": "record_figures",
+   "title": "Codex: figures captured at death",
+   "status": "PASS",
+   "detail": "record figures captured at death (money 299608, nw 300162)"
+  },
+  {
+   "journey": "m8_j4",
    "step": "tree",
    "title": "no self-siblings / duplicates; adoptive edges",
    "status": "PASS",
-   "detail": "tree invariants hold (2 nodes, 1 edges)"
+   "detail": "tree invariants hold (5 nodes, 5 edges)"
   },
   {
    "journey": "m8_j5",
    "step": "conservation",
    "title": "delta == leg sum; quiet year delta==0",
    "status": "PASS",
-   "detail": "delta 23879 == sum of 3 leg(s)"
+   "detail": "delta 21066 == sum of 3 leg(s)"
   },
   {
    "journey": "m8_j5",
    "step": "migration",
    "title": "pre-M8 -> empty envelopes, no invention",
    "status": "PASS",
-   "detail": "pre-M8 save -> empty legacy envelopes, ageing legal"
+   "detail": "pre-M8 save -> empty goals/achievements/wills; heirlooms re-derive from surviving M5 possessions"
   },
   {
    "journey": "m8_j6",
@@ -89,6 +110,13 @@
    "title": "<=3 shown, uncover_count int (ruling 3)",
    "status": "PASS",
    "detail": "family_memory slice 0 line(s) <= 3 with uncover_count"
+  },
+  {
+   "journey": "m8_j6",
+   "step": "paid_once",
+   "title": "Codex: a paid event option charges exactly once (no double debit)",
+   "status": "PASS",
+   "detail": "paid option charged exactly once for par_school_project (stable across undo/replay)"
   },
   {
    "journey": "m8_j6",

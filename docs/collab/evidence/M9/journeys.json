@@ -1,0 +1,114 @@
+{
+ "seed_base": 9309,
+ "counts": {
+  "PASS": 11,
+  "SKIP": 4
+ },
+ "rows": [
+  {
+   "journey": "m9_j1",
+   "step": "surface",
+   "title": "A: state.justice projected",
+   "status": "PASS",
+   "detail": "state.justice projected"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "commit_custody",
+   "title": "ruling 8 sync case + custody action diff",
+   "status": "PASS",
+   "detail": "caught: case opened synchronously (ruling 8), action surface changed 61->59"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "court",
+   "title": "case advances to verdict through real age_ups",
+   "status": "PASS",
+   "detail": "court phase reached (phases ['reported', 'reported', 'charged', 'charged', 'charged', 'court'])"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "no_move_charged",
+   "title": "M7 Amendment 2: no move while charged",
+   "status": "PASS",
+   "detail": "move refused typed 409 while charged (you cannot move while facing charges or serving a sentence; specs disabled with reason)"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "to_sentence",
+   "title": "funded, commit while free -> serving",
+   "status": "PASS",
+   "detail": "serving a sentence after 0 commits and 2 served years"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "prison_year",
+   "title": "ruling 6: Age owns the clock; free options",
+   "status": "PASS",
+   "detail": "2 prison year(s) served via the normal Age button; no wages while in custody; free options; no hard-lock"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "activity_stats",
+   "title": "Codex: prison-activity deltas apply",
+   "status": "SKIP",
+   "detail": "not serving (the arc did not land)"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "serving_legal",
+   "title": "Codex: every enabled serving action is legal",
+   "status": "SKIP",
+   "detail": "not serving (the arc did not land)"
+  },
+  {
+   "journey": "m9_j1",
+   "step": "release_record",
+   "title": "surface restored; record projects",
+   "status": "PASS",
+   "detail": "released: serving cleared, surface restored, record projects"
+  },
+  {
+   "journey": "m9_j3",
+   "step": "hardlock_sweep",
+   "title": "STANDING: every $0 pending resolves free",
+   "status": "PASS",
+   "detail": "7 pendings across 7 $0 years \u2014 all resolved via free options"
+  },
+  {
+   "journey": "m9_j3",
+   "step": "juvenile",
+   "title": "rulings 7/12: no tiles, no adult prison",
+   "status": "PASS",
+   "detail": "minor: no crime tiles, adult crime refused typed 409 (rulings 7/12)"
+  },
+  {
+   "journey": "m9_j3",
+   "step": "record_careers",
+   "title": "Codex: record gates affected paths only",
+   "status": "SKIP",
+   "detail": "no conviction on record (the arc did not land)"
+  },
+  {
+   "journey": "m9_j3",
+   "step": "pay_fine_once",
+   "title": "Codex: pay_fine clears the debt once",
+   "status": "SKIP",
+   "detail": "no fine owed (nothing to pay)"
+  },
+  {
+   "journey": "m9_j4",
+   "step": "conservation",
+   "title": "delta == leg sum",
+   "status": "PASS",
+   "detail": "delta 40021 == sum of 3 leg(s)"
+  },
+  {
+   "journey": "m9_j4",
+   "step": "ui_surface",
+   "title": "B: Justice screen from the menu",
+   "status": "PASS",
+   "detail": "Justice screen opens from the header menu at 390+320"
+  }
+ ]
+}

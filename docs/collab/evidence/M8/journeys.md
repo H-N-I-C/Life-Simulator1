@@ -8,23 +8,27 @@ Harness: tools/m8_journeys.py + tests/browser/m8_journeys.py — real service + 
 - **PASS** `exclusive` — exclusive_with refused typed 409 (globetrotter after homeowner)
 
 ## m8_j2
-- **PENDING** `acquire` — C: no heirloom-flagged possession rows in assets/possessions.json yet (ruling 11 additive rows; m8 acquire events also C)
-- **SKIP** `inheritance` — no heirloom acquired (acquire step did not land)
-- **SKIP** `second_succession` — no inherited heirloom (first succession did not land)
+- **PASS** `acquire` — acquired Grandmother's watch (gen None): one purchase path, 300 == advertised
+- **FAIL** `inheritance` — A: heirloom provenance missing on the envelope entity after inheritance (origin_life_id null)
+- **SKIP** `second_succession` — no eligible successor
 
 ## m8_j3
-- **PENDING** `will_cycle` — C: write_will not landed
+- **PASS** `will_cycle` — will honoured: successor == willed heir; version 2 -> 3
+- **SKIP** `will_override` — could not reach two eligible children (try_for_baby chain)
 
 ## m8_j4
 - **PASS** `records` — life_records survive succession (1 records), successor_id stamped
-- **PASS** `tree` — tree invariants hold (2 nodes, 1 edges)
+- **PASS** `achievement_once` — achievements one-shot across the year (4 -> 5)
+- **PASS** `record_figures` — record figures captured at death (money 299608, nw 300162)
+- **PASS** `tree` — tree invariants hold (5 nodes, 5 edges)
 
 ## m8_j5
-- **PASS** `conservation` — delta 23879 == sum of 3 leg(s)
-- **PASS** `migration` — pre-M8 save -> empty legacy envelopes, ageing legal
+- **PASS** `conservation` — delta 21066 == sum of 3 leg(s)
+- **PASS** `migration` — pre-M8 save -> empty goals/achievements/wills; heirlooms re-derive from surviving M5 possessions
 
 ## m8_j6
 - **PASS** `memory_cap` — family_memory slice 0 line(s) <= 3 with uncover_count
+- **PASS** `paid_once` — paid option charged exactly once for par_school_project (stable across undo/replay)
 - **PASS** `ui_surface` — Legacy screen opens from the header menu at 390+320
 
-Counts: {"PASS": 9, "PENDING": 2, "SKIP": 2}
+Counts: {"PASS": 14, "FAIL": 1, "SKIP": 2}

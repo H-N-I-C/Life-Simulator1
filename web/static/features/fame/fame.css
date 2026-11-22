@@ -1,0 +1,168 @@
+/* v2 Fame module styles (Kimi B, M11 §UI). The overlay host is themed
+ * in v2/theme.css (mirrors .v2bz-overlay); these are the header chip
+ * and the Fame screen's internals. 320-safe by construction: tiles
+ * wrap, the chip may wrap, single-column everywhere. No glamour
+ * imagery anywhere in this file (tone pin). */
+
+/* ---- header fame chip (rendered by v2/shell.js) -------------------------- */
+.v2-header-fame {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--v2-track, #e7ebf3);
+  color: var(--v2-ink-soft, #2b3550);
+  font-size: .78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+  font-size: .78rem;
+}
+.v2-header-fame[hidden] { display: none; }
+
+/* ---- Fame screen ---------------------------------------------------------- */
+.v2fm-scope {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--v2-ink, #16203a);
+}
+.v2fm-title { margin: 4px 0 0; font-size: 1.35rem; }
+
+.v2fm-card {
+  background: var(--v2-card, #fff);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v2fm-card-title { margin: 0; font-size: 1.05rem; }
+
+.v2fm-you-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.v2fm-band {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #e3edff;
+  color: var(--v2-accent, #2a63e6);
+  font-size: .85rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.v2fm-followers { font-weight: 800; }
+
+.v2fm-account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(127, 127, 127, .18);
+}
+.v2fm-account:first-of-type { border-top: 0; }
+.v2fm-account-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.v2fm-account-label { font-weight: 800; overflow-wrap: anywhere; }
+.v2fm-handle { color: var(--v2-muted, #6b7690); font-size: .88rem; }
+.v2fm-account-followers { margin-left: auto; font-weight: 700; white-space: nowrap; }
+
+.v2fm-note { margin: 0; font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2fm-empty { padding: 24px 16px; text-align: center; color: var(--v2-muted); }
+
+.v2fm-post-line { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.v2fm-cost-line-text {
+  margin: 0;
+  font-size: .9rem;
+  padding: 8px 10px;
+  border-left: 3px solid var(--v2-bar-mid, #b45309);
+  background: #fdf9f1;
+  border-radius: 0 10px 10px 0;
+}
+
+/* ---- shared tiles ---------------------------------------------------------- */
+.v2fm-tiles { display: flex; flex-direction: column; gap: 8px; }
+
+.v2fm-tile {
+  appearance: none;
+  text-align: left;
+  border: 1px solid rgba(127, 127, 127, .25);
+  border-radius: 12px;
+  background: var(--v2-card, #fff);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+.v2fm-tile:disabled { cursor: not-allowed; opacity: .85; }
+.v2fm-tile-on { border-color: var(--v2-accent, #2a63e6); }
+.v2fm-tile-label { font-weight: 800; }
+.v2fm-tile-desc { font-size: .85rem; color: var(--v2-muted, #6b7690); }
+.v2fm-reason { font-size: .8rem; color: var(--v2-bar-bad, #dc2626); }
+
+.v2fm-jump {
+  appearance: none;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--v2-accent, #2a63e6);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- confirm panel (M5 dialect) --------------------------------------------- */
+.v2fm-confirm {
+  position: sticky;
+  bottom: 8px;
+  background: var(--v2-card, #fff);
+  border: 1px solid var(--v2-accent, #2a63e6);
+  border-radius: var(--v2-radius, 16px);
+  box-shadow: var(--v2-shadow, 0 4px 16px rgba(22, 32, 58, .10));
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.v2fm-confirm-title { font-weight: 800; }
+.v2fm-cost-line { font-size: .9rem; }
+.v2fm-error { color: var(--v2-danger, #b91c1c); font-size: .9rem; font-weight: 700; }
+.v2fm-confirm-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.v2fm-confirm-go, .v2fm-cancel {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.v2fm-confirm-go { background: var(--v2-accent, #2a63e6); color: #fff; }
+.v2fm-cancel { background: var(--v2-track, #e7ebf3); color: var(--v2-ink, #16203a); }
+
+.v2fm-field { display: flex; flex-direction: column; gap: 2px; }
+.v2fm-field-label { font-size: .85rem; font-weight: 700; }
+.v2fm-field-input {
+  border: 1px solid rgba(127, 127, 127, .35);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font: inherit;
+  background: var(--v2-card, #fff);
+  color: inherit;
+}
+
+/* ---- music track summary (A's projection, verbatim) ---------------------- */
+.v2fm-music { display: flex; flex-direction: column; gap: 4px; }
+.v2fm-music-role { margin: 0; font-weight: 800; }
+.v2fm-music-next { margin: 0; font-size: .92rem; font-weight: 700; }

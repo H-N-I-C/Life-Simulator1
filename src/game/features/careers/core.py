@@ -49,9 +49,77 @@ def load_data():
     return data
 
 
+def _music_role_row(role_id):
+    """Codex M11 #1: music track roles resolve through the COMMON
+    careers authority WITHOUT polluting the raw catalogue (len and
+    iteration stay the 12 authored roles — a len() pin in the M3
+    tests). Lookups for a music role build the row on demand."""
+    try:
+        from src.game.content import fame as content
+        roles = (content.load_music_track() or {}).get("roles") or []
+    except Exception:
+        return None
+    for i, role in enumerate(roles):
+        if role["role_id"] != role_id:
+            continue
+        lo, hi = role.get("wage_band_per_year") or [0, 0]
+        return {
+            "id": role["role_id"], "label": role["label"],
+            "path": "music", "level": i + 1,
+            "base_hours": 25, "pay_min": int(lo), "pay_max": int(hi),
+            "prerequisites": {},
+            "promotions_to": [roles[i + 1]["role_id"]]
+            if i + 1 < len(roles) else [],
+            "promote_after_years": 0,
+            "promote_performance_min": 0,
+            "specialist": "music"}
+    return None
+
+
+class _RolesLookup(dict):
+    """dict with a music-track fallback: indexing a music role_id
+    resolves it; len()/iteration stay the authored catalogue."""
+
+    def __missing__(self, key):
+        row = _music_role_row(key)
+        if row is not None:
+            self[key] = row
+            return row
+        raise KeyError(key)
+
+
+class _EmployersLookup(dict):
+    """dict with the music circuit employer on demand."""
+
+    def __missing__(self, key):
+        if key == "music_track":
+            try:
+                from src.game.content import fame as content
+                roles = (content.load_music_track() or {}).get(
+                    "roles") or []
+            except Exception:
+                roles = []
+            row = {"id": "music_track",
+                   "name": "The music circuit", "sector": "music",
+                   "role_ids": [r["role_id"] for r in roles]}
+            self[key] = row
+            return row
+        raise KeyError(key)
+
+
 def data():
     if not ROLES:
         load_data()
+    if not isinstance(ROLES, _RolesLookup):
+        # Codex M11 #1: swap in the fallback lookups (idempotent;
+        # len/iteration stay the authored catalogue)
+        merged_roles = _RolesLookup(ROLES)
+        merged_employers = _EmployersLookup(EMPLOYERS)
+        globals()["ROLES"] = merged_roles
+        globals()["EMPLOYERS"] = merged_employers
+        globals()["_BY_EMPLOYER"] = {
+            eid: [merged_roles[r] for r in e["role_ids"]]
+            for eid, e in merged_employers.items()}
     return ROLES, EMPLOYERS
 
 
@@ -149,6 +217,21 @@ def _credential_label(credential_id):
     return credential_id
 
 
+def _crime_bars_paths(crime_id):
+    """C's crime/path policy, aligned with C's crimes.json schema
+    (Codex re-review R1): the `employer_reject` field lists the
+    career paths a crime bars. Absent catalogue/field -> nothing
+    barred (C owns the data)."""
+    try:
+        from src.game.content import justice as content
+        crime = content.crime(crime_id)
+        if isinstance(crime, dict):
+            return list(crime.get("employer_reject") or [])
+    except Exception:
+        pass
+    return []
+
+
 def check_requirements(env, person, role):
     """Server-side eligibility (§Careers projection): returns
     (requirements_view, eligible, reason). Advertised == dispatched."""
@@ -168,6 +251,50 @@ def check_requirements(env, person, role):
         view["min_age"] = min_age
         if person.age < min_age:
             failures.append(f"this role requires age {min_age} or older")
+
+    # §M11 (ruling 8): the MUSIC track's fame gate — specialist
+    # roles carry C's `fame_requirement` ({followers,
+    # fame_level?, reputation_min?}); unmet gates refuse with C's
+    # verbatim reason. No parallel career system.
+    try:
+        req_fame = role.get("fame_requirement") or {}
+        if req_fame:
+            from src.game.features import fame as fame_mod
+            if req_fame.get("followers") and not                     fame_mod.followers_at_least(env, person,
+                                                req_fame["followers"]):
+                failures.append(
+                    "you need a bigger audience for that role")
+            elif req_fame.get("fame_level") and not                     fame_mod.fame_level_at_least(env, person,
+                                                 req_fame["fame_level"]):
+                failures.append(
+                    "you need a bigger audience for that role")
+            elif req_fame.get("reputation_min") and not \
+                    fame_mod.reputation_at_least(
+                        env, person, req_fame["reputation_min"]):
+                failures.append(
+                    "your reputation isn't ready for that role")
+    except Exception:
+        pass
+
+    # §M9 (Codex #7): the criminal record reaches career eligibility
+    # HERE, the single authority advertised == dispatched. A consults
+    # the owner's ADULT conviction crime ids against C's crime/path
+    # policy (`bars_paths` on the crime data, when the catalogue has
+    # landed); juvenile convictions are exempt by construction.
+    try:
+        from src.game.features.justice import conviction_crime_ids
+        from src.game.features.justice import record as _justice_rec
+        if _justice_rec.has_record(env, person):
+            path = role.get("path")
+            for cid in conviction_crime_ids(env, person):
+                bars = _crime_bars_paths(cid)
+                if path is not None and path in bars:
+                    failures.append(
+                        "your criminal record bars this line of "
+                        "work")
+                    break
+    except Exception:
+        pass
 
     alternatives = req.get("alternatives") or []
 
@@ -299,6 +426,10 @@ def openings_view(env, person):
     out = []
     for eid, employer in employers.items():
         for role in _BY_EMPLOYER[eid]:
+            # specialist tracks (M11 music) join via their own
+            # audition/gig specs, never the ordinary apply flow
+            if role.get("specialist"):
+                continue
             req, eligible, reason = check_requirements(env, person, role)
             out.append({
                 "role_id": role["id"], "role_label": role["label"],
@@ -678,7 +809,8 @@ def action_specs(env, person):
     openings = sorted(
         f"{rid}@{eid}"
         for eid, employer in employers.items()
-        for rid in employer["role_ids"])
+        for rid in employer["role_ids"]
+        if not ROLES.get(rid, {}).get("specialist"))
     specs.append({"id": "careers_apply",
                   "label": "Apply for a job",
                   "category": "work",

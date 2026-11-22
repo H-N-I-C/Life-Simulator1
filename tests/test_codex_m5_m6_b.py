@@ -20,7 +20,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 
-from src.game.service import GameService  # noqa: E402
+from src.game.service import GameError, GameService  # noqa: E402
 from src.game.features.projects import (  # noqa: E402
     start_project, abandon_project, record_consequence, apply_due,
     ensure as projects_ensure, ensure_consequences)
@@ -364,13 +364,23 @@ class PolicyDropCase(unittest.TestCase):
                 guard = 0
                 while st.get("pending_decision") and guard < 20:
                     d = st["pending_decision"]
-                    opt = next(o for o in d["options"]
-                               if o.get("enabled", True))
-                    st = svc.command(gid, st["revision"],
-                                     f"rp-{seed}-{i}-{guard}",
-                                     "resolve_decision",
-                                     {"decision_id": d["id"],
-                                      "option_id": opt["id"]})
+                    resolved = False
+                    for opt in [o for o in d["options"]
+                                if o.get("enabled", True)]:
+                        try:
+                            st = svc.command(
+                                gid, st["revision"],
+                                f"rp-{seed}-{i}-{guard}",
+                                "resolve_decision",
+                                {"decision_id": d["id"],
+                                 "option_id": opt["id"]})
+                            resolved = True
+                            break
+                        except GameError as e:
+                            if e.code != "not_allowed":
+                                raise
+                    if not resolved:
+                        break
                     guard += 1
             env = svc._load(gid)
             self.assertEqual(env["assets"]["homes"][home_id]["status"],

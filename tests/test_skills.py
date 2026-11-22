@@ -65,7 +65,7 @@ class DataValidityTests(SkillsTestCase):
     def test_content_loads_and_validates(self):
         raw = data.load(reload=True)
         self.assertEqual(raw["schema_version"], 1)
-        self.assertEqual(len(raw["skills"]), 4)
+        self.assertEqual(len(raw["skills"]), 5)
         ids = [s["id"] for s in raw["skills"]]
         self.assertEqual(len(ids), len(set(ids)))
         for opt in raw["training_options"]:
@@ -448,7 +448,7 @@ class ProjectionAndQueryTests(SkillsTestCase):
         proj = projection.project(env)
         self.assertEqual(set(proj["values"]),
                          {"practical", "organization", "communication",
-                          "care"})
+                          "care", "instrument"})
         self.assertEqual(len(proj["training"]),
                          len(data.training_options()))
         for spec in proj["training"]:
@@ -485,7 +485,7 @@ class ProjectionAndQueryTests(SkillsTestCase):
         self.assertTrue(course["enabled"], course["reason"])
         self.assertIsNone(course["reason"])
         self.assertEqual(course["inputs"][0]["type"], "choice")
-        self.assertEqual(len(course["inputs"][0]["choices"]), 4)
+        self.assertEqual(len(course["inputs"][0]["choices"]), 5)
         # still disabled when unaffordable (single source with dispatch)
         env = self.adult_env(age=20)
         env["player"].money = 0

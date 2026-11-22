@@ -20,7 +20,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 
-from src.game.service import GameService  # noqa: E402
+from src.game.service import GameError, GameService  # noqa: E402
 from src.game.features.projects import (  # noqa: E402
     start_project, add_hours, abandon_project, committed_hours,
     free_hours, record_consequence, apply_due, ensure,
@@ -514,8 +514,11 @@ class MigrationCase(unittest.TestCase):
         order = coordinator.PHASE_ORDER
         self.assertLess(order.index("debt_service"),
                         order.index("finance"))
-        self.assertEqual(order.index("m5_events"),
+        # M10 ruling 8: finance < m10_pl < m5_events
+        self.assertEqual(order.index("m10_pl"),
                          order.index("finance") + 1)
+        self.assertEqual(order.index("m5_events"),
+                         order.index("m10_pl") + 1)
         self.assertEqual(order.index("projects"),
                          order.index("m5_events") + 1)
         self.assertEqual(order.index("m6_outcomes"),
@@ -561,13 +564,23 @@ class OutcomeServedCase(unittest.TestCase):
                 pending = st["pending_decision"]
                 if pending.get("event_id") == expected_ref:
                     break
-                opt = next(o for o in pending["options"]
-                           if o.get("enabled", True))
-                st = svc.command(gid, st["revision"],
-                                 f"out-w{seed}-{guard}",
-                                 "resolve_decision",
-                                 {"decision_id": pending["id"],
-                                  "option_id": opt["id"]})
+                resolved = False
+                for opt in [o for o in pending["options"]
+                            if o.get("enabled", True)]:
+                    try:
+                        st = svc.command(
+                            gid, st["revision"],
+                            f"out-w{seed}-{guard}",
+                            "resolve_decision",
+                            {"decision_id": pending["id"],
+                             "option_id": opt["id"]})
+                        resolved = True
+                        break
+                    except GameError as e:
+                        if e.code != "not_allowed":
+                            raise
+                if not resolved:
+                    break
                 guard += 1
             pending = st.get("pending_decision")
             self.assertIsNotNone(pending, seed)
@@ -597,12 +610,22 @@ class OutcomeServedCase(unittest.TestCase):
                     d = st["pending_decision"]
                     self.assertNotEqual(d.get("event_id"),
                                         expected_ref, seed)
-                    opt = next(o for o in d["options"]
-                               if o.get("enabled", True))
-                    st = svc.command(gid, st["revision"],
-                                     f"{tag}-{guard}", "resolve_decision",
-                                     {"decision_id": d["id"],
-                                      "option_id": opt["id"]})
+                    resolved = False
+                    for opt in [o for o in d["options"]
+                                if o.get("enabled", True)]:
+                        try:
+                            st = svc.command(
+                                gid, st["revision"],
+                                f"{tag}-{guard}", "resolve_decision",
+                                {"decision_id": d["id"],
+                                 "option_id": opt["id"]})
+                            resolved = True
+                            break
+                        except GameError as e:
+                            if e.code != "not_allowed":
+                                raise
+                    if not resolved:
+                        break
                     guard += 1
                 return st
 

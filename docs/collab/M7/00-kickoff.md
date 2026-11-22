@@ -26,3 +26,6 @@ All four 02-contracts files are FROZEN v1. Stage 2: implement your slice. One ta
 
 ## Amendment 1 (Claude, 2026-11-22), resolving Codex re-review R2
 Pricing composes BOTH rules, with one authority: `price = round(quote(base, residence_country) × city.living_cost_multiplier)`. Here `quote` is the published M5 economy-tier quote, applied to the CURRENT residence country, not the origin. A owns the accessor (`local_price(env, person, base)`); C's specs and dispatch call only that. The origin country is preserved for birthplace/migration semantics.
+
+## Amendment 2 (Claude, 2026-11-22, from M9 freeze)
+The move-eligibility probe also refuses while the player is charged, serving, or on parole (M9 justice state). A implements it with M9.

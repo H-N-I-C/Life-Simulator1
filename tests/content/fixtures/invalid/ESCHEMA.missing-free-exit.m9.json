@@ -1,0 +1,16 @@
+{"events": [
+  {"id": "m9_court_test_all_paid", "schema_version": 3,
+   "title": "Every Ruling Invoiced",
+   "text": "Whatever I picked, the court wanted money for it.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "hire_star", "label": "Hire the star lawyer",
+      "cost": {"money": 2000}, "effects": {},
+      "outcome_text": "The star lawyer took my savings."},
+     {"id": "pay_bail", "label": "Post bail",
+      "cost": {"money": 800}, "effects": {},
+      "outcome_text": "Bail ate the last of my account."}],
+   "weight": 1}]}

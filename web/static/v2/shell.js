@@ -11,6 +11,8 @@
  */
 
 import { normalizeAction } from "../adapter.js";
+import { fameChipText, fameIsRelevant } from
+  "../features/fame/status.js";
 import { formatMoney } from "../common.js";
 
 export const V2_SCREENS = ["home", "job", "assets", "people", "activities"];
@@ -29,6 +31,9 @@ const MORE_ROUTES = [
   { id: "allLives",   label: "All lives" },
   { id: "editor",     label: "Character editor" },
   { id: "legacy",     label: "Legacy" },
+  { id: "justice",    label: "Justice" },
+  { id: "business",   label: "Business" },
+  { id: "fame",       label: "Fame" },
   { id: "familyTree", label: "Family tree" },
   { id: "m25",        label: "Dating & weddings" },
 ];
@@ -111,6 +116,9 @@ export function mountShell(host, hooks, opts = {}) {
   const moreMenu = el("div", "v2-more");
   moreMenu.hidden = true;
   let legacyMenuBtn = null;   // M8: hidden until state.legacy exists
+  let justiceMenuBtn = null;  // M9 (ruling 4): hidden until state.justice
+  let businessMenuBtn = null; // M10 (ruling 4): hidden until state.business
+  let fameMenuBtn = null;     // M11 (ruling 6): hidden until state.fame
   for (const route of MORE_ROUTES) {
     const b = el("button", "", route.label);
     b.type = "button";
@@ -121,6 +129,9 @@ export function mountShell(host, hooks, opts = {}) {
       if (typeof fn === "function") fn();
     });
     if (route.id === "legacy") legacyMenuBtn = b;
+    if (route.id === "justice") justiceMenuBtn = b;
+    if (route.id === "business") businessMenuBtn = b;
+    if (route.id === "fame") fameMenuBtn = b;
     moreMenu.appendChild(b);
   }
   header.appendChild(moreMenu);
@@ -595,9 +606,34 @@ export function mountShell(host, hooks, opts = {}) {
       cashEl.append(el("small", "v2-header-nw", "NET WORTH"),
                     document.createTextNode(formatMoney(nw)));
     }
+    // M11 (ruling 6): ONE compact fame chip, ONLY when famous AND with
+    // an audience — a never-famous life (and every pre-M11 save) shows
+    // nothing. The chip opens the Fame screen. cashEl is wiped and
+    // rebuilt every sync, so the chip is re-created every sync too.
+    const famous = fameIsRelevant(state.fame);
+    if (famous) {
+      const chip = el("button", "v2-header-fame",
+                      "\u2605 " + fameChipText(state.fame));
+      chip.type = "button";
+      chip.title = fameChipText(state.fame);
+      chip.setAttribute("aria-label", "Fame: " + fameChipText(state.fame));
+      chip.addEventListener("click", () => {
+        if (typeof opts.onFame === "function") opts.onFame();
+      });
+      cashEl.appendChild(chip);
+    }
     // M8 (ruling 1): the Legacy screen hides until A projects
     // state.legacy — pre-M8 saves never see the entry.
     if (legacyMenuBtn) legacyMenuBtn.hidden = !state.legacy;
+    // M9 (ruling 4): the Justice screen hides until A projects
+    // state.justice — pre-M9 saves never see the entry.
+    if (justiceMenuBtn) justiceMenuBtn.hidden = !state.justice;
+    // M10 (ruling 4): the Business screen hides until A projects
+    // state.business — pre-M10 saves never see the entry.
+    if (businessMenuBtn) businessMenuBtn.hidden = !state.business;
+    // M11 (ruling 6): the Fame screen hides until A projects
+    // state.fame — pre-M11 saves never see the entry.
+    if (fameMenuBtn) fameMenuBtn.hidden = !state.fame;
     renderStats(state);
     renderAge(state);
     renderUndo(state);

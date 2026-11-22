@@ -1,0 +1,142 @@
+{
+ "schema_version": 3,
+ "_comment": "M9 juvenile events (Kimi C). max_age 17 gates: minors are juvenile cases, never adult prison (the absolute kickoff rule).",
+ "events": [
+  {
+   "id": "m9_juv_shop_scare",
+   "title": "The School Shop Scare",
+   "text": "A teacher finds something in my bag that should never have gone in it, and the room changes temperature.",
+   "conditions": {
+    "max_age": 17
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "own_up",
+     "label": "Own up straight away",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      },
+      "open_case": {
+       "crime_id": "juvenile_offence",
+       "label": "The school shop incident"
+      }
+     },
+     "outcome_text": "I owned up on the spot. Because I am young it is a juvenile case now open against me — it can never carry prison, and the record of it seals when I turn eighteen."
+    },
+    {
+     "id": "deny",
+     "label": "Say nothing",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      },
+      "open_case": {
+       "crime_id": "juvenile_offence",
+       "label": "The school shop incident"
+      }
+     },
+     "outcome_text": "I said nothing, which made the juvenile case against me anyway. Being young means it never carries prison — but it carries my name until eighteen seals it."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_juv_panel",
+   "title": "The Youth Panel",
+   "text": "Three adults and one chair: the panel that decides what my mistake costs.",
+   "conditions": {
+    "max_age": 17,
+    "min_age": 10,
+    "all": [
+     {
+      "kind": "justice_state",
+      "phase": "reported"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "listen",
+     "label": "Listen and agree to the terms",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I listened at the youth panel while my open juvenile case was discussed. The terms were fair, which surprised me more than the punishment."
+    },
+    {
+     "id": "speak",
+     "label": "Say my piece when asked",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "When the panel asked about my open juvenile case, I said my piece in one shaking minute. Being heard changed the flavour of the punishment."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_juv_second_chance",
+   "title": "The Second-Chance Letter",
+   "text": "Months later, a letter confirms the juvenile record is sealed and will not follow me into adulthood.",
+   "conditions": {
+    "max_age": 17,
+    "min_age": 12
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "keep",
+     "label": "Keep the letter somewhere safe",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I keep the second-chance letter where I keep important things. Whatever my juvenile case holds, it seals at eighteen and stays sealed."
+    },
+    {
+     "id": "quiet1",
+     "label": "Take it one step at a time",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I took it one step at a time, the way everyone says, and found that the saying is true."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

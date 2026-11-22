@@ -51,7 +51,14 @@ from src.game.features.legacy.accessors import (  # noqa: F401
     children_count_at_least,
     age_at_least,
     countries_lived_at_least,
+    save_countries_lived_at_least,
     owns_heirloom,
+    holiday_ever_booked,
+    friend_made,
+    homeowning_generations_at_least,
+    pet_inherited,
+    save_net_worth_at_least,
+    pets_remembered_count_at_least,
 )
 from src.game.features.legacy.family_tree import family_tree  # noqa: F401
 from src.game.features.legacy.evaluate import annual_hook  # noqa: F401

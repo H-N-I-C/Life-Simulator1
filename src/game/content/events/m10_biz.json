@@ -1,0 +1,396 @@
+{
+ "schema_version": 3,
+ "_comment": "M10 business events (Kimi C). Gate on A's owns_business leaf; profit-gated beats (buyout, tax) use business_profit_at_least. Honest grind tone.",
+ "events": [
+  {
+   "id": "m10_biz_inspector",
+   "title": "The Inspector's Clipboard",
+   "text": "A health inspector with a polite smile writes things on a clipboard that decide my week.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "fix",
+     "label": "Fix everything on the spot",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I fixed every flagged thing the same afternoon. The clipboard closed with a nod; the wallet felt lighter for a month.",
+     "cost": {
+      "money": 250,
+      "account": "business"
+     }
+    },
+    {
+     "id": "argue",
+     "label": "Argue the small print",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I argued the small print and won half of it. The other half became a deadline with my name on it."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_supplier",
+   "title": "The Supplier's Letter",
+   "text": "My supplier's letter uses the word 'adjustment', which is supplier for 'more money'.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "absorb",
+     "label": "Absorb the increase",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I absorbed the supplier's increase and quietly raised my own prices by a crumb. Everyone absorbed something."
+    },
+    {
+     "id": "haggle",
+     "label": "Renegotiate the terms",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I renegotiated the supplier's terms over one long phone call. We both hung up slightly victorious, which is what compromise is."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_star_review",
+   "title": "The Star Review",
+   "text": "A review calls my little business 'a local treasure', and the queue believes it by Friday.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "enjoy",
+     "label": "Enjoy the week",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I enjoyed the review week, worked twelve-hour days, and would not trade one of them."
+    },
+    {
+     "id": "brace",
+     "label": "Brace for the backlash",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I braced for the review backlash that never came. Some weeks are just good; learning to accept that is a skill."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_quiet_month",
+   "title": "The Quiet Month",
+   "text": "A month passes where the till and I mostly look at each other.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "tighten",
+     "label": "Tighten every cost",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I tightened every cost in the quiet month and found money I was casually spending. Lean months teach arithmetic."
+    },
+    {
+     "id": "promote",
+     "label": "Spend on a promotion",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I spent on a small promotion and the till remembered its purpose. Not every quiet month responds, but this one did.",
+     "cost": {
+      "money": 180,
+      "account": "business"
+     }
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_employee_quits",
+   "title": "The Two Weeks' Notice",
+   "text": "My best worker hands in notice with an apology shaped like a better offer.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "counter",
+     "label": "Make a counter-offer",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I made a counter-offer that was almost competitive. Almost, in wage terms, is a polite way to lose.",
+     "cost": {
+      "money": 400,
+      "account": "business"
+     }
+    },
+    {
+     "id": "wish_well",
+     "label": "Wish them well",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I wished them well and meant the first half hour of it. Losing good people is a tax the catalogue never lists."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_breakdown",
+   "title": "The Machine Gives Up",
+   "text": "The machine I rely on makes a sound like a goodbye and stops.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "repair",
+     "label": "Pay for the repair",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I paid the repair call-out and the machine wheezed back to life. Machinery respects only money and maintenance.",
+     "cost": {
+      "money": 350,
+      "account": "business"
+     }
+    },
+    {
+     "id": "improvise",
+     "label": "Improvise around it",
+     "effects": {
+      "stats": {
+       "health": -1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I improvised around the dead machine for two weeks. My workaround worked, which the machine took personally — it broke again properly."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_buyout_offer",
+   "title": "The Buyout Offer",
+   "text": "A stranger in a good coat offers to buy the whole thing, and the number is real.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     },
+     {
+      "kind": "business_profit_at_least",
+      "value": 1
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "decline",
+     "label": "Decline politely",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I declined the buyout offer with the politeness the good coat deserved. Some things I am not done building."
+    },
+    {
+     "id": "consider",
+     "label": "Ask for the offer in writing",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I asked for the buyout in writing, partly as leverage, partly curiosity. The written number looked smaller than the spoken one, as they do."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m10_biz_tax_season",
+   "title": "The Tax Envelope",
+   "text": "The tax envelope arrives with the flat calm of a number that will not negotiate.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "owns_business"
+     },
+     {
+      "kind": "business_profit_at_least",
+      "value": 1
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "pay",
+     "label": "Pay it and file early",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I paid the business tax early and filed the envelope where I keep finished battles. Twenty per cent of profit is the price of the road, not a robbery."
+    },
+    {
+     "id": "accountant",
+     "label": "Hire the accountant for next year",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I hired an accountant to plan next year's tax properly. The fee stings once; the planning pays every year after.",
+     "cost": {
+      "money": 300,
+      "account": "business"
+     }
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

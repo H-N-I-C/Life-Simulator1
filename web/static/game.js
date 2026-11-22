@@ -116,7 +116,10 @@ function isV2PanelOpen() {
   return Boolean((ep && !ep.hidden) ||
                  (familyTreeCard && !familyTreeCard.hidden) ||
                  (m25Card && !m25Card.hidden) ||
-                 (legacyOverlay && !legacyOverlay.hidden));
+                 (legacyOverlay && !legacyOverlay.hidden) ||
+                 (justiceOverlay && !justiceOverlay.hidden) ||
+                 (businessOverlay && !businessOverlay.hidden) ||
+                 (fameOverlay && !fameOverlay.hidden));
 }
 function closeV2Panels(except) {
   const ep = $("editorPanel");
@@ -124,6 +127,9 @@ function closeV2Panels(except) {
   if (familyTreeCard && except !== "familyTree") familyTreeCard.hidden = true;
   if (m25Card && except !== "m25") m25Card.hidden = true;
   if (legacyOverlay && except !== "legacy") legacyOverlay.hidden = true;
+  if (justiceOverlay && except !== "justice") justiceOverlay.hidden = true;
+  if (businessOverlay && except !== "business") businessOverlay.hidden = true;
+  if (fameOverlay && except !== "fame") fameOverlay.hidden = true;
 }
 function openV2Panel(which, anchor) {
   v2Push({ panel: which, ...(anchor ? { anchor } : {}) });
@@ -290,6 +296,12 @@ const FEATURE_MODULES = [
   { key: "careers", hostId: "v2CareersMount",
     path: "/static/features/careers/careers.js",
     exportName: "mountCareers" },
+  // M11 (ruling 8, Codex M11 #7): the music-track CONTROLS live on
+  // Occupation; the Fame screen keeps the summary + shortcut. B's own
+  // module next to A's careers module.
+  { key: "fame", hostId: "v2MusicMount",
+    path: "/static/features/fame/fame.js",
+    exportName: "mountMusicTrack" },
   { key: "educationFeature", hostId: "v2EducationMount",
     path: "/static/features/education/education.js",
     exportName: "mountEducation" },
@@ -314,6 +326,12 @@ const FEATURE_MODULES = [
   { key: "pets", hostId: "v2LifeMount",
     path: "/static/features/life/life.js",
     exportName: "mountLife" },
+  { key: "justice", hostId: "v2CrimesMount",
+    path: "/static/features/justice/justice.js",
+    exportName: "mountCrimes" },
+  { key: "business", hostId: "v2BusinessMount",
+    path: "/static/features/business/business.js",
+    exportName: "mountBusinessSection" },
 ];
 const featureHandles = new Map();
 
@@ -367,10 +385,12 @@ function syncFeatureModules(s) {
 function applyPendingPause() {
   const paused = Boolean(state && state.pending);
   document.querySelectorAll(
-    "#v2CareersMount, #v2EducationMount, #v2SkillsMount, " +
+    "#v2CareersMount, #v2MusicMount, #v2EducationMount, " +
+    "#v2SkillsMount, " +
     "#v2SocialMount, #v2ClubsMount, #v2AssetsMount, " +
     "#v2ProjectsMount, #v2PlacesMount, #v2LifeMount, " +
-    "#v2LegacyOverlay").forEach((host) => {
+    "#v2CrimesMount, #v2LegacyOverlay, #v2JusticeOverlay, " +
+    "#v2BusinessOverlay, #v2FameOverlay").forEach((host) => {
     if (host.hidden) return;
     host.classList.toggle("v2-paused", paused);
     for (const b of host.querySelectorAll("button")) {
@@ -418,6 +438,21 @@ function render() {
   // --- M8 Legacy screen: keep the open overlay fresh on every refresh.
   if (legacyHandle && legacyOverlay && !legacyOverlay.hidden) {
     legacyHandle.update();
+  }
+
+  // --- M9 Justice screen: same refresh contract.
+  if (justiceHandle && justiceOverlay && !justiceOverlay.hidden) {
+    justiceHandle.update();
+  }
+
+  // --- M10 Business screen: same refresh contract.
+  if (businessHandle && businessOverlay && !businessOverlay.hidden) {
+    businessHandle.update();
+  }
+
+  // --- M11 Fame screen: same refresh contract.
+  if (fameHandle && fameOverlay && !fameOverlay.hidden) {
+    fameHandle.update();
   }
 
   // --- turn progress: player-facing text only (feel-pass F2) — internal
@@ -961,7 +996,8 @@ function renderActions() {
   const acts = $("actionList");
   acts.innerHTML = "";
   const general = state.actions.filter(
-    (a) => a.category !== "legacy" &&
+    (a) => a.category !== "legacy" && a.category !== "justice" &&
+          a.category !== "business" && a.category !== "fame" &&
           (GENERAL_CATEGORIES.includes(a.category) ||
           !ACTION_CATEGORIES.includes(a.category)));
   for (const a of general) {
@@ -1696,6 +1732,15 @@ const shellHooks = {
   // M8 (ruling 1): open the Legacy screen from the ⋯ menu / the
   // Relationships "Family tree" row, optionally scrolled to a section.
   openLegacy: (anchor) => openV2Panel("legacy", anchor),
+  // M9 (ruling 4): the Home "Legal troubles" card and the ⋯ menu open
+  // the Justice screen.
+  openJustice: (anchor) => openV2Panel("justice", anchor),
+  // M10 (ruling 4): the Assets section, the Home card and the ⋯ menu
+  // open the Business screen.
+  openBusiness: (anchor) => openV2Panel("business", anchor),
+  // M11 (ruling 6): the header fame chip and the ⋯ menu open the
+  // Fame screen.
+  openFame: (anchor) => openV2Panel("fame", anchor),
   // M8 ruling 2: a living tree node leaves the Legacy screen for the M4
   // Person page (the deceased get a read-only record sheet instead, so
   // they never reach this hook).
@@ -1754,6 +1799,9 @@ function openV2PanelDispatch(which, personId, anchor) {
   if (which === "familyTree") return openFamilyTreePanel();
   if (which === "m25") return openM25Panel();
   if (which === "legacy") return openLegacyPanel(anchor, true);
+  if (which === "justice") return openJusticePanel(anchor, true);
+  if (which === "business") return openBusinessPanel(anchor, true);
+  if (which === "fame") return openFamePanel(anchor, true);
   return Promise.resolve();
 }
 
@@ -1766,6 +1814,9 @@ async function ensureV2Shell() {
     onAllLives: () => $("backToLives").click(),
     onEditor: () => openEditorFromShell(undefined, false),
     onLegacy: () => openV2Panel("legacy"),
+    onJustice: () => openV2Panel("justice"),
+    onBusiness: () => openV2Panel("business"),
+    onFame: () => openV2Panel("fame"),
     onFamilyTree: () => openV2Panel("familyTree"),
     onM25: () => openV2Panel("m25"),
     // §Editor navigation: exact person ID from the Person module.
@@ -1870,8 +1921,7 @@ $("m25Toggle").addEventListener("click", async () => {
  * full screen opened from the header "⋯" menu (and from Relationships'
  * "Family tree" row), with Back support via the existing v2 panel
  * machinery. Hidden until A projects state.legacy; the module reads the
- * whole state each render and is kept fresh while the screen is open. */
-let legacyOverlay = null;
+ * whole state each render and is kept fresh while the screen is open. */let legacyOverlay = null;
 let legacyMountEl = null;
 let legacyModule = null;
 let legacyHandle = null;
@@ -1915,6 +1965,157 @@ async function openLegacyPanel(anchor, fromHistory) {
     }
   } else if (typeof legacyOverlay.scrollTo === "function") {
     legacyOverlay.scrollTo({ top: 0, behavior: "instant" });
+  }
+  applyPendingPause();
+}
+
+/* M9 Justice screen (Kimi B, features/justice). Ruling 4: same full-
+ * screen pattern as the M8 Legacy screen — header "⋯" menu + Home card
+ * route, Back support, hidden until A projects state.justice. */
+let justiceOverlay = null;
+let justiceMountEl = null;
+let justiceModule = null;
+let justiceHandle = null;
+
+function ensureJusticeOverlay() {
+  if (justiceOverlay) return justiceOverlay;
+  justiceOverlay = document.createElement("div");
+  justiceOverlay.id = "v2JusticeOverlay";
+  justiceOverlay.className = "v2ju-overlay";
+  justiceOverlay.hidden = true;
+  justiceMountEl = document.createElement("div");
+  justiceMountEl.id = "v2JusticeMount";
+  justiceOverlay.appendChild(justiceMountEl);
+  gameView.appendChild(justiceOverlay);
+  return justiceOverlay;
+}
+
+async function openJusticePanel(anchor, fromHistory) {
+  // Hidden until live (ruling 4): pre-M9 saves never reach here.
+  if (!state || !state.justice) {
+    if (justiceOverlay) justiceOverlay.hidden = true;
+    return;
+  }
+  if (!fromHistory) v2Push({ panel: "justice", ...(anchor ? { anchor } : {}) });
+  closeV2Panels("justice");
+  ensureJusticeOverlay();
+  justiceOverlay.hidden = false;
+  if (!justiceModule) {
+    justiceModule = await import("/static/features/justice/justice.js");
+  }
+  if (!justiceHandle) {
+    justiceHandle = justiceModule.mountJustice(justiceMountEl, shellHooks);
+  } else {
+    justiceHandle.update();
+  }
+  if (anchor) {
+    const target = justiceMountEl.querySelector("#v2ju-" + anchor);
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  } else if (typeof justiceOverlay.scrollTo === "function") {
+    justiceOverlay.scrollTo({ top: 0, behavior: "instant" });
+  }
+  applyPendingPause();
+}
+
+/* M10 Business screen (Kimi B, features/business). Ruling 4: same full-
+ * screen pattern as the M8 Legacy / M9 Justice screens — header "⋯" menu
+ * + Assets section + Home card routes, Back support, hidden until A
+ * projects state.business. */
+let businessOverlay = null;
+let businessMountEl = null;
+let businessModule = null;
+let businessHandle = null;
+
+function ensureBusinessOverlay() {
+  if (businessOverlay) return businessOverlay;
+  businessOverlay = document.createElement("div");
+  businessOverlay.id = "v2BusinessOverlay";
+  businessOverlay.className = "v2bz-overlay";
+  businessOverlay.hidden = true;
+  businessMountEl = document.createElement("div");
+  businessMountEl.id = "v2BusinessScreen";
+  businessOverlay.appendChild(businessMountEl);
+  gameView.appendChild(businessOverlay);
+  return businessOverlay;
+}
+
+async function openBusinessPanel(anchor, fromHistory) {
+  // Hidden until live (ruling 4): pre-M10 saves never reach here.
+  if (!state || !state.business) {
+    if (businessOverlay) businessOverlay.hidden = true;
+    return;
+  }
+  if (!fromHistory) v2Push({ panel: "business", ...(anchor ? { anchor } : {}) });
+  closeV2Panels("business");
+  ensureBusinessOverlay();
+  businessOverlay.hidden = false;
+  if (!businessModule) {
+    businessModule = await import("/static/features/business/business.js");
+  }
+  if (!businessHandle) {
+    businessHandle = businessModule.mountBusiness(businessMountEl, shellHooks);
+  } else {
+    businessHandle.update();
+  }
+  if (anchor) {
+    const target = businessMountEl.querySelector("#v2bz-" + anchor);
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  } else if (typeof businessOverlay.scrollTo === "function") {
+    businessOverlay.scrollTo({ top: 0, behavior: "instant" });
+  }
+  applyPendingPause();
+}
+
+/* M11 Fame screen (Kimi B, features/fame). Ruling 6/8: same full-screen
+ * pattern as the M8-M10 screens — header "⋯" menu + fame chip routes,
+ * Back support, hidden until A projects state.fame. */
+let fameOverlay = null;
+let fameMountEl = null;
+let fameModule = null;
+let fameHandle = null;
+
+function ensureFameOverlay() {
+  if (fameOverlay) return fameOverlay;
+  fameOverlay = document.createElement("div");
+  fameOverlay.id = "v2FameOverlay";
+  fameOverlay.className = "v2fm-overlay";
+  fameOverlay.hidden = true;
+  fameMountEl = document.createElement("div");
+  fameMountEl.id = "v2FameScreen";
+  fameOverlay.appendChild(fameMountEl);
+  gameView.appendChild(fameOverlay);
+  return fameOverlay;
+}
+
+async function openFamePanel(anchor, fromHistory) {
+  // Hidden until live (ruling 6): pre-M11 saves never reach here.
+  if (!state || !state.fame) {
+    if (fameOverlay) fameOverlay.hidden = true;
+    return;
+  }
+  if (!fromHistory) v2Push({ panel: "fame", ...(anchor ? { anchor } : {}) });
+  closeV2Panels("fame");
+  ensureFameOverlay();
+  fameOverlay.hidden = false;
+  if (!fameModule) {
+    fameModule = await import("/static/features/fame/fame.js");
+  }
+  if (!fameHandle) {
+    fameHandle = fameModule.mountFame(fameMountEl, shellHooks);
+  } else {
+    fameHandle.update();
+  }
+  if (anchor) {
+    const target = fameMountEl.querySelector("#v2fm-" + anchor);
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  } else if (typeof fameOverlay.scrollTo === "function") {
+    fameOverlay.scrollTo({ top: 0, behavior: "instant" });
   }
   applyPendingPause();
 }

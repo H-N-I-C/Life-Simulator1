@@ -1,40 +1,32 @@
-# M8 QA summary (Kimi D, 2026-11-22) — stage 2 first full run
+# M8 QA summary (Kimi D, 2026-11-22) — FINAL with Codex standing probes
 
-Validator: `python3 tools/validate_m8_legacy.py` — selftest **8/8**;
-main run ERRORs are one genuine C deviation (below); goals.json and
-heirlooms.json validate clean; m8_legacy.json + features/legacy were
-PENDING at validation time and have since LANDED (A's engine is live).
+Validator: exit 0; selftest 8/8.
+Journeys x3 seeds (8101/8203/8309), FINAL: **identical — 14 PASS /
+1 FAIL / 2 SKIP.**
 
-Journeys x3 seeds (8101/8203/8309), re-pointed at A's landed surfaces:
-**identical each seed — 9 PASS / 0 FAIL / 2 PENDING (both C) / 2 SKIP
-(downstream of the C pendings).**
+## PASS (all seeds)
+Goals lifecycle + exclusive 409; heirloom acquire (300 == advertised)
+and inheritance (holder re-points, origin generation intact, NO
+purchase leg); **wills: successor == willed heir, rewrite bumps the
+version**; records survive succession; **Codex standing probes:**
+record figures captured exactly at death (money + net worth);
+**achievements unlock once** (unique ids across the year); **paid
+event option charges exactly once** — one leg == advertised, stable
+across undo/replay (verified on two event families); family-tree
+invariants; conservation; migration (derived achievements/heirlooms
+from surviving envelopes are legitimate auto-unlocks); memory cap +
+uncover_count; Legacy screen at 390+320.
 
-## PASS (all seeds — A's engine verified end to end)
-- Goals: adopt_goal (real catalogue id) -> active row projects ->
-  second ACTIVE instance refused typed 409 BEFORE any mutation ->
-  abandon_goal always legal; ruling 5: `exclusive_with` pair
-  (globetrotter after homeowner) refused typed 409.
-- Records: life_records survive the REAL death/continue_as boundary,
-  `successor_id` stamped (exit check verbatim).
-- Family tree: no self-siblings, no duplicate relatives, parentage
-  edges derived (2 nodes/1 edges for the scenario family).
-- Conservation: cash delta == signed leg sum; pre-M8 migration ->
-  empty legacy envelopes, ageing legal, nothing invented.
-- Family memory: slice <= 3 with `uncover_count` int (ruling 3).
-- UI: the Legacy full screen opens from the header ... menu at 390
-  AND 320 (ruling 1 — no new tab).
+## FAIL (A, all seeds — the one genuine gap)
+**Heirloom provenance: `origin_life_id` is null on the envelope
+entity after inheritance.** The probe reads the ENVELOPE (not the
+projection), so this is an engine gap despite the Codex provenance
+fix: the entity keeps `catalogue_id`/`label` but loses the origin
+life. `generation_acquired` is also null on fresh acquisitions (both
+fields per A's freeze §2).
 
-## PENDING (owner: C, exactly the not-yet-landed parts)
-- Heirloom acquisition surface: no heirloom-flagged rows in
-  assets/possessions.json yet (ruling 11 additive rows) and the m8
-  acquire events are not landed — the acquire -> inherit -> generation-3
-  arc is fully scripted and SKIP-waits (j2 steps).
-- `write_will` command/spec (j3 will_cycle) — the will override,
-  ineligible-heir fallback and bequest-routing assertions are ready.
-
-## Validator ERROR handed to C (via Claude)
-8 rows in content/legacy/achievements.json use opaque `eval: "a:*"`
-strings instead of frozen check trees — kickoff ruling 8 rules out
-opaque-id evaluation ("check trees use the four accessors"). Exact
-rows: first_steps, first_licence, first_holiday, first_friend,
-first_job, dynasty, heir_to_the_dog, legacy_funds, rainbow_road.
+## SKIP (honest, all seeds)
+second_succession (no eligible third generation in one arc — the
+assertion is scripted and engages when the successor can continue)
+and will_override (the try_for_baby chain did not reach two eligible
+children within the bound this run).

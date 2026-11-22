@@ -1,0 +1,64 @@
+{
+ "schema_version": 1,
+ "sectors": {
+  "food": {
+   "drift_per_year": [
+    -0.05,
+    0.08
+   ]
+  },
+  "services": {
+   "drift_per_year": [
+    -0.03,
+    0.1
+   ]
+  },
+  "retail": {
+   "drift_per_year": [
+    -0.08,
+    0.12
+   ]
+  },
+  "works": {
+   "drift_per_year": [
+    -0.1,
+    0.15
+   ]
+  }
+ },
+ "instruments": [
+  {
+   "instrument_id": "broad_index_fund",
+   "label": "A broad index fund",
+   "kind": "fund",
+   "sectors": [
+    "food",
+    "services",
+    "retail",
+    "works"
+   ],
+   "fee_per_trade": 10,
+   "min_age": 18
+  },
+  {
+   "instrument_id": "food_sector_fund",
+   "label": "A food-sector fund",
+   "kind": "fund",
+   "sectors": [
+    "food"
+   ],
+   "fee_per_trade": 10,
+   "min_age": 18
+  },
+  {
+   "instrument_id": "works_shares",
+   "label": "Works-sector shares",
+   "kind": "shares",
+   "sectors": [
+    "works"
+   ],
+   "fee_per_trade": 20,
+   "min_age": 18
+  }
+ ]
+}

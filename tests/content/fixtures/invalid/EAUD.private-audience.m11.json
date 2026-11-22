@@ -1,0 +1,14 @@
+{"events": [
+  {"id": "m11_mem_test_private", "schema_version": 3,
+   "title": "A Quiet Word From a Critic",
+   "text": "A famous critic wrote to me and only me.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "private"},
+   "choices": [
+     {"id": "read", "label": "Read it",
+      "effects": {}, "outcome_text": "I read the critique twice."},
+     {"id": "shelve", "label": "Shelve it",
+      "effects": {}, "outcome_text": "I shelved it for later."}],
+   "weight": 1}]}

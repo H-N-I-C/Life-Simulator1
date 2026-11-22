@@ -304,3 +304,8 @@ property rentals) — out of M7 scope, noted so the envelope shape
 > residence country (origin preserved, never consulted) composed with
 > the city multiplier; the finance phase's recurring costs price
 > through it too.
+> AMENDMENT 6 (Claude, M9 kickoff ruling 3, 2026-11-22): the
+> move_eligibility probe gains a JUSTICE check — no moving while
+> facing charges (an open case in reported/charged/court) or serving
+> a sentence (including parole): typed 409 "you cannot move while
+> facing charges or serving a sentence".

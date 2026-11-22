@@ -1,0 +1,145 @@
+{
+ "schema_version": 3,
+ "_comment": "M9 rehabilitation events (Kimi C). Gate on has_record; consequence-led, honest about how long a record shadows a life.",
+ "events": [
+  {
+   "id": "m9_rehab_employer_asks",
+   "title": "The Box on the Form",
+   "text": "A job application asks the question directly: do I have a record. The honest box is a small act of courage.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_record"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "honest",
+     "label": "Tick the honest box",
+     "effects": {
+      "stats": {
+       "happiness": -1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I ticked the honest box and wrote one line about who I am now. Some employers read the line. One of them will."
+    },
+    {
+     "id": "lie",
+     "label": "Tick the other box",
+     "effects": {
+      "stats": {
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I ticked the other box and spent the interview waiting to be caught. The waiting was the worst wage I have earned."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_rehab_comp_step",
+   "title": "The Compensation Ledger",
+   "text": "Another compensation payment brings the ledger of my debt to society down by one line.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_record"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "pay",
+     "label": "Pay the step",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I paid another compensation step. The ledger gets shorter line by line, and so does the shadow.",
+     "cost": {
+      "money": 200
+     }
+    },
+    {
+     "id": "delay",
+     "label": "Ask for one more week",
+     "effects": {
+      "stats": {
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I asked for a week and got it, and spent the week owing. Some steps wait; none are skipped."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m9_rehab_fading",
+   "title": "The Record Fades Slowly",
+   "text": "Years on, the record is technically over but practically present, like weather in a country I left.",
+   "conditions": {
+    "min_age": 18,
+    "all": [
+     {
+      "kind": "has_record"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "keep_going",
+     "label": "Keep living lawfully",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I kept living lawfully and let the years do their slow work. The record fades like a scar: never gone, less loud each year."
+    },
+    {
+     "id": "note",
+     "label": "Write the year down anyway",
+     "effects": {
+      "stats": {
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I wrote the year down in the plain notebook I keep for exactly this: evidence, in my own hand, that the days add up."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

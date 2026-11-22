@@ -1,0 +1,14 @@
+{"events": [
+  {"id": "m10_mem_test_private", "schema_version": 3,
+   "title": "A Quiet Audit",
+   "text": "The tax office wrote to me and only me.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 18},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "private"},
+   "choices": [
+     {"id": "open", "label": "Open the letter",
+      "effects": {}, "outcome_text": "I opened the letter and read it twice."},
+     {"id": "shelve", "label": "Shelve it",
+      "effects": {}, "outcome_text": "I shelved the letter for a calmer day."}],
+   "weight": 1}]}

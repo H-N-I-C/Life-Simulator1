@@ -458,6 +458,36 @@ main:has(> #gameView:not([hidden])) {
   overflow-y: auto;
 }
 
+/* ---- M9 Justice screen host (Kimi B) — same surface as Legacy -------- */
+.v2ju-overlay[hidden] { display: none; }
+.v2ju-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: var(--v2-page);
+  overflow-y: auto;
+}
+
+/* ---- M10 Business screen host (Kimi B) — same surface as Justice ------ */
+.v2bz-overlay[hidden] { display: none; }
+.v2bz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: var(--v2-page);
+  overflow-y: auto;
+}
+
+/* ---- M11 Fame screen host (Kimi B) — same surface as Business --------- */
+.v2fm-overlay[hidden] { display: none; }
+.v2fm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: var(--v2-page);
+  overflow-y: auto;
+}
+
 /* ---- misc states ----------------------------------------------------- */
 .v2-loading, .v2-error {
   padding: 24px 16px;

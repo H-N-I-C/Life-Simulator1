@@ -1,0 +1,75 @@
+{
+ "schema_version": 1,
+ "activities": [
+  {
+   "activity_id": "prison_library",
+   "label": "The prison library",
+   "effects": {
+    "stats": {
+     "smarts": 2,
+     "happiness": 1
+    }
+   },
+   "rehab_progress": 1
+  },
+  {
+   "activity_id": "prison_gym",
+   "label": "The exercise yard",
+   "effects": {
+    "stats": {
+     "health": 2,
+     "happiness": 1
+    }
+   },
+   "rehab_progress": 0
+  },
+  {
+   "activity_id": "prison_workshop",
+   "label": "The workshop",
+   "effects": {
+    "stats": {
+     "smarts": 1,
+     "happiness": 1
+    }
+   },
+   "rehab_progress": 1
+  },
+  {
+   "activity_id": "prison_course",
+   "label": "The education course",
+   "effects": {
+    "stats": {
+     "smarts": 3
+    }
+   },
+   "rehab_progress": 1
+  },
+  {
+   "activity_id": "prison_visits",
+   "label": "Visitors' day",
+   "effects": {
+    "stats": {
+     "happiness": 3
+    }
+   },
+   "rehab_progress": 0
+  }
+ ],
+ "rehab_kinds": {
+  "compensation": {
+   "label": "Pay compensation",
+   "amount_per_step": 200,
+   "steps_to_note": 3
+  },
+  "community": {
+   "label": "Complete the community order",
+   "amount_per_step": 0,
+   "steps_to_note": 4
+  },
+  "apology_programme": {
+   "label": "Finish the reparation programme",
+   "amount_per_step": 100,
+   "steps_to_note": 3
+  }
+ }
+}

@@ -1,0 +1,14 @@
+{"events": [
+  {"id": "m9_prison_test_minor", "schema_version": 3,
+   "title": "Banged Up Young",
+   "text": "A judge sent a teenager straight to the adult wing.",
+   "interaction": {"kind": "social", "romantic": false},
+   "conditions": {"min_age": 14},
+   "roles": {"actor": {"kind": "person", "select": "player"}},
+   "audience": {"scope": "public"},
+   "choices": [
+     {"id": "serve", "label": "Serve the sentence",
+      "effects": {}, "outcome_text": "The gates closed behind me."},
+     {"id": "appeal", "label": "Appeal the ruling",
+      "effects": {}, "outcome_text": "My lawyer filed the papers."}],
+   "weight": 1}]}

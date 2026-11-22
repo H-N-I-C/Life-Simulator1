@@ -130,6 +130,16 @@ def move_eligibility(env, person, city_id):
     if person.age < 18:
         return False, ("you must be 18 or older to move on your own "
                        "(minors move when the family does)")
+    # M7 Amendment 2 (M9 ruling 3): no moving while charged, serving,
+    # or on parole — justice first
+    try:
+        from src.game.features.justice import (
+            justice_state as _pending, is_incarcerated as _inside)
+        if _pending(env, person) or _inside(env, person):
+            return False, ("you cannot move while facing charges or "
+                           "serving a sentence")
+    except Exception:
+        pass
     requirements = city.get("move_requirements") or {}
     min_cash = int(requirements.get("min_cash") or 0)
     if person.money < min_cash:
@@ -194,6 +204,6 @@ def move_residence(env, person, *, city_id):
     if res is not None:
         pl["move_history"].append({
             "city_id": res["city_id"], "from_turn": res["since_turn"],
-            "to_turn": _turn(env)})
+            "to_turn": _turn(env), "owner_id": person.person_id})
     pl["residence"] = {"city_id": city_id, "since_turn": _turn(env)}
     return pl["residence"]

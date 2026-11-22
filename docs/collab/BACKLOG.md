@@ -54,3 +54,28 @@
 - (A, round 2) #3 a moving-aware local-cost multiplier (current residence country, kept separate from the origin country) used by recurring costs; C then reuses it in quotes. #5 enforce the none->learner->full licence stage transitions in A before attempts/fees.
 - (C, round 2) #3 quotes/dispatch use A's residence multiplier; #5 reuse A's stage gate; #7 holiday bookings/cooldowns scoped per life + cleared on succession.
 - (C, NEXT after the goal-spec wiring) D's M8 QA: (1) heirloom-flagged rows in possessions.json + m8 heirloom acquire events (ruling 11); (2) write_will command/spec; (3) 8 achievements use opaque eval 'a:*', so replace them with check trees on A's accessors (ruling 8): first_steps, first_licence, first_holiday, first_friend, first_job, dynasty, heir_to_the_dog, legacy_funds, rainbow_road.
+
+## Codex M8 review (docs/collab/M8/codex-m8-review.md), one task at a time
+- (A, task 2) #4 A side (the evaluator consumes the frozen achievement_id at the real yearly hook, one-shot across reload/succession); #6 per-life travel goals use only the actor's own residence history.
+- (A, task 3) #5 A side (stamp the heirloom provenance in the acquisition applier, preserved across holders); #7 the family tree keeps archived ancestors and derives generations from parentage.
+- (C, after M9) my probe: cash went 120 -> -130 at age 34 while resolving first-enabled event options (bot life, seed 11), so some paid/negative-effect option is enabled without enough cash. Find it (likely a money effect not gated like cost.money) and gate it; add to the $0 sweep.
+
+## Codex M9 review (docs/collab/M9/codex-m9-review.md), one task at a time
+- (A, task 2) #4 A side: a case applier persisting representation/mitigation (paid appointment used at the hearing, not charged twice).
+- (C, task 2) #3 custody: every advertised enabled action is legal under serving/parole (incl. feature action lists); #8 juvenile outcomes go through A's case/outcome appliers (or the text honestly says warning-only); #5 C side: gate prison/release events on the reconciled accessors.
+- (C, after #3/#8) #4 C side: hire_lawyer calls A's new representation applier (M9 A Amendment 4), and the hearing uses the stored appointment without charging twice; #5 C side: gate prison/release events on A's reconciled accessors.
+- (C, after A's R2 accessor) M9 re-review R2: gate 'Release Morning' and other prison-release events on A's completed_custodial_term accessor (fine-only/community never qualify; a newer active sentence blocks).
+- (B, after C's business-spec wiring fix) M10 real-engine verification: start a business, invest, and rent out through the real service in the browser at 390/320.
+- (A, NEXT after the wages fix) D's M10 run: found_pair FAIL, so the business-account m10:capital leg isn't posted on founding (only the household transfer), breaking 'accounts never mixed'; plus project tax_deferred (zero_tax PENDING).
+
+## Codex M10 review (docs/collab/M10/codex-m10-review.md), one task at a time
+- (A, task 2) #6 current-year rent services the mortgage; #7 tax affordability counts income queued in the same phase.
+- (A, task 3) #5 the market respects sector bands + diversification; #9 A side: tenancy transitions (vacancy -> unlet, no rent).
+- (C, task 2) #3 business repair events debit the BUSINESS account via A's applier; #9 C side: vacancy events use A's tenancy transition.
+- (A, after the music track/appliers) B M11 findings: project the player's posts history and a music-track summary in state.fame (B's feed falls back to cadence lines until then); confirm the baseline fame band name.
+- (B, after A lands the above) M11 real-engine verification: open an account, post, grow, scandal + recovery, the music track via Occupation, at 390/320.
+
+## Codex M11 review (docs/collab/M11/codex-m11-review.md), one task at a time
+- (A, task 2) #5/#6 A side: eligibility queries C can reuse (posting quota left, gig eligibility).
+- (C, task 2) #5 exhausted posting specs disabled with a reason; #6 music event options only advertise gigs the player can play (A's queries).
+- (Claude, user 2026-11-22) When M11 is Codex-APPROVED: commit + push everything to dev, then STOP for the day (no new milestone dispatch).

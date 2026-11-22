@@ -129,13 +129,19 @@ class GateSweepTests(unittest.TestCase):
         self.assertFalse(any(i.startswith("m7_hol_") for i in served))
         fixtures = _fixtures()
         fixtures["m7_trip"] = {"package_id": "beach_week",
-                               "booked_age": 10, "events_served": []}
-        served = self._servable(fixtures, age=10)
+                               "booked_age": 12, "events_served": []}
+        served = self._servable(fixtures, age=12)
         self.assertIn("m7_hol_food_poisoning", served)
-        # leftover trip events stay servable in a LATER year while
-        # the booking is open (D finding: stranded trip events)
-        fixtures["m7_trip"]["booked_age"] = 9
+        # a younger child on a family trip serves no holiday events
+        # (the events are solo-traveller framed, now age-fitted)
+        fixtures["m7_trip"]["booked_age"] = 10
         served = self._servable(fixtures, age=10)
+        self.assertFalse(any(i.startswith("m7_hol_") for i in served))
+        # leftover trip events stay servable in a LATER year while
+        # the booking is open (D finding: stranded trip events) — at
+        # the events' age-fitted band
+        fixtures["m7_trip"]["booked_age"] = 12
+        served = self._servable(fixtures, age=13)
         self.assertIn("m7_hol_food_poisoning", served)
         # no booking -> no holiday events at all
         fixtures.pop("m7_trip")
@@ -511,3 +517,68 @@ class SuccessionScopeTests(unittest.TestCase):
                     break
                 env["pending"] = None
                 self.svc._save(env)
+
+
+class LowCashBotSweepTests(unittest.TestCase):
+    """BACKLOG (Claude's probe, seed 11): a bot choosing the first
+    enabled option drove cash 120 -> -130 — a stale enabled flag
+    survived a cash drop between chained serves. The resolve is now
+    authoritative: no resolve may drive cash below 0."""
+
+    def _sweep_life(self, seed, tag, cash):
+        import tempfile as _tf
+        from src.game.service import GameError
+        svc = GameService(_tf.mkdtemp(
+            prefix="lifesim-m9-lowcash-", dir=os.environ["TMPDIR"]))
+        st = svc.new_game(dict(PROFILE), tag)
+        gid = st["game_id"]
+        env = svc._load(gid)
+        env["player"].money = cash
+        svc._save(env)
+        for year in range(31):
+            env = svc._load(gid)
+            env["player"].age = year
+            svc._save(env)
+            from src.game.context import RuleContext
+            env = svc._load(gid)
+            ctx = RuleContext(env, svc)
+            result = ra.m7_events_phase(ctx, random.Random(seed + year))
+            svc._save(env)
+            pending = result.get("pending_decision")
+            if pending is None:
+                continue
+            # the bot: first ENABLED option, falling back down the
+            # list when the resolve refuses (stale affordability)
+            resolved = False
+            for option in pending["options"]:
+                if not option.get("enabled", True):
+                    continue
+                env = svc._load(gid)
+                ctx = RuleContext(env, svc)
+                try:
+                    ra.resolve_choice(ctx, pending, option["id"], {},
+                                      random.Random(seed))
+                    svc._save(env)
+                    resolved = True
+                    break
+                except Exception as exc:
+                    if "afford" in str(exc).lower() or \
+                            "costs" in str(exc).lower():
+                        continue
+                    raise
+            if not resolved:
+                # every enabled option refused: at least one free
+                # option exists (the standing invariant)
+                free = [o for o in pending["options"]
+                        if o.get("enabled", True)]
+                self.assertTrue(free, pending["event_id"])
+            env = svc._load(gid)
+            self.assertGreaterEqual(
+                env["player"].money, 0,
+                "cash went negative at age %d via %s"
+                % (year, pending["event_id"]))
+
+    def test_low_cash_bot_never_overdraws(self):
+        for seed in (11, 0, 1, 42):
+            for life in range(4):
+                self._sweep_life(seed, "lc-%d-%d" % (seed, life), 120)

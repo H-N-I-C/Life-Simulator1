@@ -34,7 +34,21 @@ def ensure_places(env):
         pl = new_places_state()
         env["places"] = pl
     _validate_places(pl)
+    _normalize_history_owners(env, pl)
     return pl
+
+
+def _normalize_history_owners(env, pl):
+    """Codex re-review R2: owner-less legacy move_history rows are
+    NORMALIZED at load (ensure) — assigned to the CURRENT player, so
+    after a succession they belong to the predecessor and never act
+    as a wildcard for the heir (the M7 licences pattern)."""
+    player = env.get("player")
+    if player is None:
+        return
+    for row in pl.get("move_history") or []:
+        if isinstance(row, dict) and not row.get("owner_id"):
+            row["owner_id"] = player.person_id
 
 
 def ensure_pets(env):

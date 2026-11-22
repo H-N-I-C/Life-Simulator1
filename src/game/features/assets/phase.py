@@ -38,16 +38,32 @@ def run_finance_phase(env, ctx, service, rng):
     # 1. liabilities first: interest accrual, scheduled payment, arrears
     # (Codex P1 #3: one running available-cash budget per year — each
     # payment/fee is reserved before the next liability is checked)
-    available = [player.money]
-    for loan in list(a["loans"].values()):
-        if loan["status"] != "active" \
-                or loan.get("owner_id") != player.person_id:
-            continue
-        loan_mod.accrue_year_interest(loan)
-        l_entries, l_events = loan_mod.service_loan(
-            env, player, loan, year, available)
-        entries.extend(l_entries)
-        events.extend(l_events)
+    # M9: loans WAIT untouched while incarcerated (no income, no
+    # bills trap — no interest accrual, no missed-payment ladder)
+    from src.game.features.justice import is_incarcerated
+    incarcerated = is_incarcerated(env, player)
+    # M10 Codex #6: rent DUE this year is available for that year's
+    # mortgage — the rent leg posts in the m10_pl phase (frozen
+    # order), but the finance phase's running budget counts it, so a
+    # landlord's payment cannot go missed while rent is owed to them
+    rent_due = 0
+    if not incarcerated:
+        for home in a["homes"].values():
+            rental = home.get("rental")
+            if rental and rental.get("status") == "let" \
+                    and home.get("owner_id") == player.person_id:
+                rent_due += rental["rent_per_year"]
+    available = [player.money + rent_due]
+    if not incarcerated:
+        for loan in list(a["loans"].values()):
+            if loan["status"] != "active" \
+                    or loan.get("owner_id") != player.person_id:
+                continue
+            loan_mod.accrue_year_interest(loan)
+            l_entries, l_events = loan_mod.service_loan(
+                env, player, loan, year, available)
+            entries.extend(l_entries)
+            events.extend(l_events)
 
     # 2. ownership costs
     # M7: one care leg per alive pet + ageing + quiet rainbow-day
@@ -57,9 +73,12 @@ def run_finance_phase(env, ctx, service, rng):
     # Codex M7 #3 + kickoff Amendment 1: recurring costs price through
     # the ONE authority (M5 tier quote on the residence country x the
     # city multiplier); C's catalogue quotes call the same accessor
-    places_pets.age_pets(env, player, entries, events)
+    # M9: a prisoner is billed nothing (the household dissolved at
+    # sentence start, ruling 2) — skip ownership costs entirely
+    if not incarcerated:
+        places_pets.age_pets(env, player, entries, events)
     for home in a["homes"].values():
-        if home.get("owner_id") != player.person_id:
+        if incarcerated or home.get("owner_id") != player.person_id:
             continue
         if home["status"] == "owned":
             upkeep = HOME_TIER_UPKEEP_PER_YEAR.get(home["tier"], 3600)
@@ -80,7 +99,7 @@ def run_finance_phase(env, ctx, service, rng):
                 "amount": -local_price(env, player, rent),
                 "description": f"Rent: {home['label']}"})
     for car in a["cars"].values():
-        if car.get("owner_id") != player.person_id \
+        if incarcerated or car.get("owner_id") != player.person_id \
                 or car["status"] != "owned":
             continue
         factor = _table_fraction(CAR_UPKEEP_FACTOR_BY_CONDITION,
@@ -100,7 +119,7 @@ def run_finance_phase(env, ctx, service, rng):
     # line: a policy whose asset is no longer owned by the household
     # never charges (sale/repossession already drop the record).
     for policy in a["policies"].values():
-        if policy.get("owner_id") != player.person_id:
+        if incarcerated or policy.get("owner_id") != player.person_id:
             continue
         asset = None
         for pool_name in ("homes", "cars", "possessions"):
