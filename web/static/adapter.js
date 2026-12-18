@@ -183,6 +183,7 @@ function assetPayloadOf(a) {
   }
   if (a.post_type_id) return { post_type_id: a.post_type_id };
   if (a.deal_id) return { deal_id: a.deal_id };
+  if (a.role_id) return { role_id: a.role_id };
   if (a.gig_id) return { gig_id: a.gig_id };
   if (a.post_id) return { post_id: a.post_id };
   return null;

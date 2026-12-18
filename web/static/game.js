@@ -102,6 +102,7 @@ async function v2Apply(s) {
     closeV2Panels();
     selectScreen("activities");
     await openV2PanelDispatch(s.panel, s.personId, s.anchor);
+    if (state && state.pending) closeV2Panels();
     if (Number.isFinite(s.scroll)) v2SetScroll(s.scroll);
   } else if (s.lives) {
     setCurrentGameId(null);
@@ -1173,6 +1174,7 @@ function loadEventModule() {
 async function openDecisionModal() {
   const d = state && state.pending;
   if (!d || v2EventOutcomeOpen) return;
+  closeV2Panels();
   const mountVersion = ++decisionMountVersion;
   v2EventOutcomeOpen = false;
   const pill = $("decisionPill");

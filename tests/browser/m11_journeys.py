@@ -7,6 +7,15 @@ mutation; previews assert advertised == enforced == dispatched ==
 posted; pendings inspected BEFORE resolving; 390 AND 320. No env
 fixtures except documented bounded ones (cash via env['balances']).
 
+Codex M11 repros (m11_j5-m11_j11): standing journeys mirroring
+docs/collab/M11/codex-m11-review.md findings 1-7 verbatim. Each
+asserts the CORRECT behavior, so it FAILs while the finding is open
+and becomes a regression guard once A/B/C fix it. Bounded fixtures
+only where Codex's repro itself identifies one: follower/reputation/
+skill/gig prerequisites (set via the documented qa_env hook, the
+exact values from Codex's probe and C's own advance test), and
+scandals started through A's real start_scandal seam.
+
 Kickoff rulings: MUSIC only (1); organic growth (2); one deal per
 sponsor (3); under-18s busk/post with parental framing, NO adult
 contracts (4); fame does NOT pass on inheritance (5); famous-only
@@ -566,6 +575,556 @@ def m11_j6_ui_surface(ctx):
                    "only rule"
 
 
+# ---------------------------------------------------------------------
+# Codex M11 review repros (standing journeys m11_j5-m11_j11).
+# Each mirrors codex-m11-review.md finding N and asserts the fixed
+# behavior; FAIL while open, regression guard once fixed.
+
+
+_TRAIN_IDS = ("train_instrument", "start_project", "practice_instrument")
+
+
+def _join_track(ctx, bound=12):
+    """Age/train until an enabled join_music spec appears, then join
+    through the advertised spec. Returns (status, detail) with status
+    in {ok, PENDING, FAIL}."""
+    for _ in range(bound):
+        bad = _drain(ctx)
+        if bad:
+            return bad[0], bad[1]
+        st = ctx.state()
+        if "fame" not in st:
+            return "PENDING", "A: state.fame not exposed yet"
+        acts = st.get("available_actions") or []
+        js = next((a for a in acts if a.get("id") == "join_music"
+                   and a.get("enabled", True)), None)
+        if js is not None:
+            r = ctx.api("join_music", {"role_id": js.get("role_id")})
+            if _unknown_action(r):
+                return "PENDING", "C: join_music not landed"
+            if r.get("_status"):
+                return "FAIL", "advertised join_music refused: %s %s" % (
+                    _error_code(r), _typed_reason(r)[:120])
+            return "ok", "joined via advertised spec %s" % js.get(
+                "role_id")
+        ti = next((a for a in acts if a.get("id") in _TRAIN_IDS
+                   and a.get("enabled", True)), None)
+        if ti is not None:
+            payload = {}
+            for key in ("catalogue_id", "instrument_id"):
+                if ti.get(key):
+                    payload[key] = ti[key]
+            if not payload:
+                t = _spec_target(ti, "catalogue_id")
+                if t:
+                    payload["catalogue_id"] = t
+            if ti.get("id") == "start_project":
+                payload["hours_per_week"] = 10
+            ctx.api(str(ti.get("id")), payload)
+        ok, det = _age_one(ctx)
+        if ok is None:
+            return "PENDING", det
+        if not ok:
+            return "FAIL", det
+    return "PENDING", "C: no enabled join_music spec after %d years" % (
+        bound)
+
+
+def _open_account(ctx):
+    """Open the first enabled account; returns (platform, detail,
+    status-kind) — (None, detail, 'PENDING'/'FAIL') when impossible."""
+    bad = _drain(ctx)
+    if bad:
+        return None, bad[1], bad[0]
+    st = ctx.state()
+    spec = next((a for a in (st.get("available_actions") or [])
+                 if a.get("id") == "open_account"
+                 and a.get("enabled", True)), None)
+    if spec is None:
+        r = ctx.api("open_account", {"platform_id": "__probe__"})
+        if _unknown_action(r):
+            return None, "C: open_account not landed", "PENDING"
+        return None, "C: no enabled open_account spec", "PENDING"
+    platform = _spec_target(spec, "platform_id")
+    r = ctx.api("open_account", {"platform_id": platform,
+                                 "handle": "@qa.codex"})
+    if _unknown_action(r):
+        return None, "C: open_account not landed", "PENDING"
+    if r.get("_status"):
+        return None, "open_account refused: %s %s" % (
+            _error_code(r), _typed_reason(r)[:120]), "FAIL"
+    return platform, "opened %s" % platform, "ok"
+
+
+def m11_j5_careers_resign(ctx):
+    """Codex M11 #1: the music assignment is a first-class careers
+    record — labelled in the work projection and resignable through
+    the advertised careers_resign (no KeyError, state stays clean)."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A: state.fame not exposed yet"
+    ok, det = _age_until(ctx, 24, bound=30)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    status, det = _join_track(ctx)
+    if status != "ok":
+        return status, det
+    st = ctx.state()
+    asn = ((st.get("careers") or {}).get("assignment") or {})
+    if not asn:
+        return "FAIL", "A: joined the track but the careers view " \
+                       "shows no active assignment"
+    if not asn.get("role_label") or not asn.get("employer_name"):
+        return "FAIL", "A: the music assignment is unlabelled in the " \
+                       "work projection (role_label=%s employer_name=" \
+                       "%s); raw ids would leak to the UI" % (
+                           asn.get("role_label"), asn.get("employer_name"))
+    rev = st.get("revision")
+    r = ctx.api("careers_resign", {})
+    if _unknown_action(r):
+        return "PENDING", "A/C: careers_resign not landed"
+    if r.get("_status"):
+        return "FAIL", "the advertised careers_resign crashed: %s %s" % (
+            _error_code(r), _typed_reason(r)[:160])
+    if ctx.state().get("revision") == rev:
+        return "FAIL", "careers_resign returned ok but mutated nothing"
+    return "PASS", "the music assignment is labelled (%s @ %s) and " \
+                   "careers_resign exits cleanly" % (
+                       asn.get("role_label"), asn.get("employer_name"))
+
+
+def m11_j6_the_break(ctx):
+    """Codex M11 #2: the ready next step has a reachable promotion —
+    advance_track is advertised when next_step.ready and dispatching
+    it advances the assignment (not quit-and-rejoin)."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A: state.fame not exposed yet"
+    ok, det = _age_until(ctx, 20, bound=30)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    status, det = _join_track(ctx)
+    if status != "ok":
+        return status, det
+    platform, det, kind = _open_account(ctx)
+    if kind != "ok":
+        return kind, det
+    # Bounded fixture: the exact published prerequisites of the next
+    # rung (Codex's repro + C's own advance test): 50 gigs, skill 70,
+    # 1,000 followers, reputation 60.
+    def _fixture(env):
+        fm = env["fame"]
+        if platform in (fm.get("accounts") or {}):
+            fm["accounts"][platform]["followers"] = 1000
+        fm["reputation"] = 60
+        fm["music"]["gigs_played"] = 50
+        from src.game.features.skills import state as skills_state
+        skills_state.add_gain(env, env["player"].person_id,
+                              "instrument", 70, "qa_fixture",
+                              env["player"].age)
+    ctx.qa_env(_fixture)
+    st = ctx.state()
+    music = _fame(st).get("music") or {}
+    nxt = music.get("next_step") or {}
+    if not nxt:
+        return "PENDING", "A: state.fame.music.next_step not projected"
+    if not nxt.get("ready"):
+        return "FAIL", "the fixture meets the published prerequisites " \
+                       "but next_step stays unready: %s" % (
+                           nxt.get("missing"))
+    acts = st.get("available_actions") or []
+    spec = next((a for a in acts if a.get("id") == "advance_track"),
+                None)
+    if spec is None:
+        return "FAIL", "next_step is ready but no advance_track spec " \
+                       "is advertised (the promotion is unreachable)"
+    if not spec.get("enabled", True):
+        return "FAIL", "advance_track advertised disabled despite a " \
+                       "ready next_step: %s" % spec.get("reason")
+    r = ctx.api("advance_track", {})
+    if _unknown_action(r):
+        return "FAIL", "advance_track advertised but not dispatched " \
+                       "(unknown action)"
+    if r.get("_status"):
+        return "FAIL", "advance_track refused: %s %s" % (
+            _error_code(r), _typed_reason(r)[:140])
+    role = (_fame(ctx.state()).get("music") or {}).get("role_id")
+    if role != nxt.get("role_id"):
+        return "FAIL", "advance_track ran but the role is %s, want %s" % (
+            role, nxt.get("role_id"))
+    return "PASS", "next_step %s was ready; advance_track advertised " \
+                   "and promoted to it" % nxt.get("role_id")
+
+
+def m11_j7_minor_busk_cap(ctx):
+    """Codex M11 #3: the public minor-busking route honours the annual
+    small-sums cap — 50 busk commands in ONE year pay at most
+    BUSK_PER_YEAR_CAP (further gigs may practise but pay $0)."""
+    from src.game.features.fame import deals as fame_deals
+    cap = int(fame_deals.BUSK_PER_YEAR_CAP)
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A: state.fame not exposed yet"
+    ok, det = _age_until(ctx, 13, bound=20)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    status, det = _join_track(ctx)
+    if status != "ok":
+        return status, det
+    st = ctx.state()
+    if ctx.player_age(st) >= 18:
+        return "FAIL", "fixture age is not a minor"
+    busk = next((a for a in (st.get("available_actions") or [])
+                 if a.get("id") == "play_gig"
+                 and a.get("gig_id") == "busk_corner"), None)
+    if busk is None:
+        return "PENDING", "C: busking gig not advertised"
+    if not busk.get("enabled", True):
+        return "FAIL", "C: busking disabled at 13 (ruling 4 allows " \
+                       "it): %s" % busk.get("reason")
+    before = _leg_ids(st)
+    cash0 = st.get("money") or 0
+    refused = 0
+    for _ in range(50):
+        r = ctx.api("play_gig", {"gig_id": "busk_corner"})
+        if r.get("_status"):
+            if _error_code(r) == "not_allowed":
+                refused += 1
+                continue
+            return "FAIL", "play_gig busk_corner failed: %s %s" % (
+                _error_code(r), _typed_reason(r)[:120])
+    legs = [l for l in _new_legs(ctx, before)
+            if "m11:minor_gig" in str(l.get("source_key", ""))]
+    total = sum(l.get("amount", 0) for l in legs)
+    delta = (ctx.state().get("money") or 0) - cash0
+    if total > cap or delta > cap:
+        return "FAIL", "50 busking commands in ONE minor year paid " \
+                       "%s (cash +%s) — the annual small-sums cap is " \
+                       "$%s and the route bypasses it" % (
+                           total, delta, cap)
+    return "PASS", "50 busking commands in one year paid %s total " \
+                   "(cap $%s, %d refused)" % (total, cap, refused)
+
+
+def m11_j8_scandal_years(ctx):
+    """Codex M11 #4: SCANDAL_FADE_YEARS is measured in elapsed YEARS,
+    not command revisions — with several posts every year the scandal
+    is still active after 2 yearly advances and fades on the 3rd.
+    Organic scandal-RECOVERY options are avoided (they legitimately
+    end a scandal); a recovery-only pending makes the life
+    unobservable and reports PENDING, never a fabricated result."""
+    from src.game.features.fame.reputation import start_scandal
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A: state.fame not exposed yet"
+    ok, det = _age_until(ctx, 25, bound=40)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    platform, det, kind = _open_account(ctx)
+    if kind != "ok":
+        return kind, det
+    holder = {}
+
+    def _fixture(env):
+        holder["id"] = start_scandal(
+            env, env["player"], kind="rumour",
+            label="QA probe rumour", severity=1)
+    ctx.qa_env(_fixture)
+    if not holder.get("id"):
+        return "PENDING", "A: start_scandal seam not landed"
+    # words that mark the option which ENDS a scandal (resolving one
+    # would make the fade clock unobservable)
+    _RECOVERY = ("apolog", "make_it_right", "make amends", "own up",
+                 "honest", "fix", "make right", "redempt", "tour")
+
+    def _drain_no_recovery():
+        for _ in range(14):
+            st = ctx.state()
+            d = st.get("pending_decision") or {}
+            if not d.get("id"):
+                return None
+            kind_lbl = str(d.get("kind") or d.get("event_id") or "")
+            opts = [o for o in d.get("options") or []
+                    if isinstance(o, dict) and o.get("enabled", True)
+                    and not o.get("disabled")]
+            if not opts:
+                return ("FAIL", "pending %s has no enabled options"
+                        % kind_lbl)
+            if "sca" in kind_lbl or "scandal" in kind_lbl:
+                recovery = [o for o in opts if any(
+                    w in (str(o.get("id", "")) + " " + str(
+                        o.get("label", ""))).lower() for w in _RECOVERY)]
+                free_out = [o for o in opts
+                            if not o.get("known_costs")
+                            and o not in recovery]
+                if not free_out:
+                    return ("PENDING", "an organic scandal-recovery "
+                            "pending (%s) offered only recovery "
+                            "options — the fade clock is unobservable "
+                            "in this life" % kind_lbl)
+                pick = free_out[-1]
+            else:
+                free = [o for o in opts if not o.get("known_costs")]
+                pick = free[-1] if free else opts[0]
+            r = ctx.api("resolve_decision",
+                        {"decision_id": d["id"], "option_id": pick["id"],
+                         "inputs": {}})
+            if not r.get("game_id"):
+                return ("FAIL", "drain resolve of %s failed: %s" % (
+                    kind_lbl, r.get("_body")))
+        return ("FAIL", "pending chain exceeded bound 14")
+
+    seen = []
+    for _ in range(5):
+        st = ctx.state()
+        for _ in range(4):
+            ps = next((a for a in (st.get("available_actions") or [])
+                       if a.get("id") == "post"
+                       and a.get("enabled", True)), None)
+            if ps is None:
+                break
+            ctx.api("post", {
+                "platform_id": platform,
+                "post_type_id": _spec_target(ps, "post_type_id")})
+            st = ctx.state()
+        bad = _drain_no_recovery()
+        if bad:
+            return bad
+        ok, det = _age_one(ctx)
+        if ok is None:
+            return "PENDING", det
+        if not ok:
+            return "FAIL", det
+        sc = [s for s in (_fame(ctx.state()).get("scandals") or [])
+              if s.get("scandal_id") == holder["id"]]
+        if not sc:
+            return "FAIL", "the started scandal vanished from the " \
+                           "projection"
+        seen.append("active" if sc[0].get("active") else "faded")
+        if seen[-1] == "faded":
+            break
+    if seen[:2] != ["active", "active"]:
+        return "FAIL", "scandal measured %s after 1/2 yearly " \
+                       "advances (4 posts each year) — the duration " \
+                       "tracks revisions/recovery, not years" % seen
+    if len(seen) < 3 or seen[2] != "faded":
+        return "FAIL", "scandal still active after 3+ yearly advances " \
+                       "(%s) — either the duration is not measured in " \
+                       "years or the m7_events fame seam was skipped " \
+                       "on a phase interruption and never resumed" % seen
+    return "PASS", "active through 2 yearly advances with command " \
+                   "volume, faded on the 3rd: %s" % seen
+
+
+def m11_j9_post_parity(ctx):
+    """Codex M11 #5: once the year's cadence is spent, every post
+    spec for the platform is advertised DISABLED with an honest
+    reason — advertised == enforced (the 5th dispatch refuses typed
+    409, so the UI must not keep offering it enabled)."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A: state.fame not exposed yet"
+    ok, det = _age_until(ctx, 20, bound=30)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    platform, det, kind = _open_account(ctx)
+    if kind != "ok":
+        return kind, det
+    refused = None
+    posted = 0
+    for _ in range(6):
+        st = ctx.state()
+        ps = next((a for a in (st.get("available_actions") or []
+                               ) if a.get("id") == "post"
+                   and a.get("enabled", True)), None)
+        if ps is None:
+            break
+        r = ctx.api("post", {"platform_id": platform,
+                             "post_type_id": _spec_target(
+                                 ps, "post_type_id")})
+        if r.get("_status"):
+            refused = r
+            break
+        posted += 1
+    if refused is None and posted == 0:
+        return "PENDING", "A/C: no post accepted and no typed refusal"
+    if refused is not None and _error_code(refused) != "not_allowed":
+        return "FAIL", "the over-cap post refused %s, want not_allowed" \
+                       % _error_code(refused)
+    st = ctx.state()
+    posts = [a for a in (st.get("available_actions") or [])
+             if a.get("id") == "post"
+             and a.get("platform_id") == platform]
+    if not posts:
+        return "PENDING", "C: no post specs advertised"
+    bad_specs = [p for p in posts if p.get("enabled", True)
+                 or not p.get("reason")]
+    if bad_specs:
+        return "FAIL", "%d/%d post specs still enabled with no reason " \
+                       "after %d post(s) — the UI offers a choice the " \
+                       "server refuses (advertised != enforced)" % (
+                           len(bad_specs), len(posts), posted)
+    return "PASS", "all %d post specs disabled with a reason after " \
+                   "%d post(s); the %s refused typed 409" % (
+                       len(posts), posted,
+                       "cap" if refused is not None else "year")
+
+
+def m11_j10_gig_option_gate(ctx):
+    """Codex M11 #6: a music-event gig option is gated on the gig's
+    own prerequisites AT SERVE time — with musicianship at the
+    baseline the showcase's paid option must be disabled with an
+    honest reason, not a false promise that fails after selection."""
+
+    def _probe(env, svc):
+        from src.game import events as event_mod
+        ev = next((e for e in event_mod.EventEngine(
+                event_mod.load_event_files()).events
+                if e.get("id") == "m11_mus_showcase"), None)
+        if ev is None:
+            return None
+        import random
+        pending = event_mod.EventEngine.instantiate3(
+            ev, env.get("next_decision_num", 0), random.Random(1),
+            event_mod.GameContext(env, svc))
+        return {o.get("id"): {"enabled": o.get("enabled", True),
+                              "reason": o.get("reason")}
+                for o in pending.get("options") or []}
+
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A: state.fame not exposed yet"
+    ok, det = _age_until(ctx, 20, bound=30)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    platform, det, kind = _open_account(ctx)
+    if kind != "ok":
+        return kind, det
+    # Bounded fixture: Codex's exact repro — followers 1,000 and
+    # reputation 60 meet the event's conditions, musicianship stays
+    # at its low baseline (never touched).
+    def _fixture(env):
+        fm = env["fame"]
+        if platform in (fm.get("accounts") or {}):
+            fm["accounts"][platform]["followers"] = 1000
+        fm["reputation"] = 60
+    ctx.qa_env(_fixture)
+    try:
+        opts = ctx.qa_env_call(_probe)
+    except Exception as exc:
+        return "FAIL", "serving m11_mus_showcase crashed: %r" % exc
+    if opts is None:
+        return "PENDING", "C: m11_mus_showcase not in content"
+    straight = next((v for k, v in opts.items()
+                     if k.endswith("_play_straight")), None)
+    if straight is None:
+        return "FAIL", "m11_mus_showcase has no play_straight option"
+    if straight["enabled"]:
+        return "FAIL", "play_straight advertised ENABLED (reason %s) " \
+                       "with musicianship at the baseline — the choice " \
+                       "fails only after selection" % straight["reason"]
+    if not straight["reason"]:
+        return "FAIL", "play_straight is gated but the reason is empty"
+    return "PASS", "play_straight gated at serve time: %s" % (
+        straight["reason"][:100])
+
+
+def m11_j11_occupation_controls(ctx):
+    """Codex M11 #7 (ruling 8): the music-track CONTROLS live on the
+    Occupation tab; the Fame screen keeps the summary + shortcut."""
+    bad = _drain(ctx)
+    if bad:
+        return bad
+    st = ctx.state()
+    if "fame" not in st:
+        return "PENDING", "A/B: fame surfaces stay hidden until the " \
+                         "projection lands"
+    ok, det = _age_until(ctx, 22, bound=30)
+    if ok is None:
+        return "PENDING", det
+    if not ok:
+        return "FAIL", det
+    status, det = _join_track(ctx)
+    if status != "ok":
+        return status, det
+    for width, wtag in ((390, "390"), (320, "320")):
+        s = ctx.open_page(width)
+        clicked = s.js(
+            "(() => { const t = [...document.querySelectorAll("
+            "'.v2-tabbar button, .v2-tabbar a, [role=tab]')].find("
+            "x => /occupation|work/i.test(x.textContent)); "
+            "if (!t) return false; t.click(); return true; })()")
+        if not clicked:
+            return "PENDING", "B: no Occupation tab at %s" % wtag
+        ctx.settle(s, 800)
+        controls = s.js(
+            "(() => { const root = document.getElementById("
+            "'v2MusicMount') || document.getElementById("
+            "'v2CareersMount') || document; return [...root."
+            "querySelectorAll('button')].filter(b => /busk|gig|"
+            "quit|break through|hire.*manager|fire.*manager|"
+            "join.*music|step away/i.test(b.textContent)).length; })()")
+        if not controls:
+            return "FAIL", "B: no music-track controls on the " \
+                           "Occupation tab at %s (ruling 8)" % wtag
+        if width == 390:
+            opened = s.js(
+                "(() => { const hb = document.querySelector("
+                "'.v2-header-btn'); if (hb) hb.click(); const b = "
+                "[...document.querySelectorAll('.v2-more button, "
+                ".v2-more a, button, a')].find(x => /\\bfame\\b/i"
+                ".test(x.textContent)); if (!b) return false; "
+                "b.click(); return true; })()")
+            if not opened:
+                return "PENDING", "B: no Fame entry in the header " \
+                                 "menu at %s" % wtag
+            ctx.settle(s, 800)
+            tiles = s.js(
+                "(() => { const ov = document.getElementById("
+                "'v2FameOverlay') || document; return [...ov."
+                "querySelectorAll('button')].filter(b => /busk|"
+                "play.*gig|break through|hire.*manager|fire.*"
+                "manager|quit.*music|become a /i.test("
+                "b.textContent)).length; })()")
+            if tiles:
+                return "FAIL", "B: %d music control tile(s) still " \
+                               "rendered on the Fame screen (ruling " \
+                               "8: summary + shortcut only)" % tiles
+        ctx.shot(s, "m11-%s-occupation-%s" % (ctx.journey_id, wtag))
+    return "PASS", "track controls live on Occupation at 390 and " \
+                   "320; the Fame screen keeps the summary + shortcut"
+
+
 JOURNEYS = [
     {
         "id": "m11_j1",
@@ -609,6 +1168,74 @@ JOURNEYS = [
             ("conservation", "delta == leg sum", m11_j4_conservation),
             ("ui_surface", "B: Fame screen + famous-only chip 390/320",
              m11_j6_ui_surface),
+        ],
+    },
+    {
+        "id": "m11_j5",
+        "title": "Codex #1: music assignment in common careers",
+        "scenario": "employed_30",
+        "steps": [
+            ("careers_resign", "labelled assignment; the advertised "
+             "careers_resign exits cleanly (no KeyError)",
+             m11_j5_careers_resign),
+        ],
+    },
+    {
+        "id": "m11_j6",
+        "title": "Codex #2: the ready next step promotes via "
+                  "advance_track",
+        "scenario": "employed_30",
+        "steps": [
+            ("the_break", "ready next_step -> advance_track advertised "
+             "and dispatchable", m11_j6_the_break),
+        ],
+    },
+    {
+        "id": "m11_j7",
+        "title": "Codex #3: minor busking honours the annual "
+                  "small-sums cap",
+        "scenario": None,
+        "steps": [
+            ("busk_cap", "50 minor busk commands in one year pay at "
+             "most BUSK_PER_YEAR_CAP", m11_j7_minor_busk_cap),
+        ],
+    },
+    {
+        "id": "m11_j8",
+        "title": "Codex #4: scandal duration is measured in years",
+        "scenario": "employed_30",
+        "steps": [
+            ("scandal_years", "active through 2 yearly advances with "
+             "command volume; fades after 3", m11_j8_scandal_years),
+        ],
+    },
+    {
+        "id": "m11_j9",
+        "title": "Codex #5: exhausted posting advertises disabled",
+        "scenario": "employed_30",
+        "steps": [
+            ("post_parity", "after the cadence every post spec is "
+             "disabled with a reason", m11_j9_post_parity),
+        ],
+    },
+    {
+        "id": "m11_j10",
+        "title": "Codex #6: event gig options gate at serve time",
+        "scenario": "employed_30",
+        "steps": [
+            ("gig_option_gate", "the showcase's paid option is gated "
+             "on the gig's prerequisites at serve time",
+             m11_j10_gig_option_gate),
+        ],
+    },
+    {
+        "id": "m11_j11",
+        "title": "Codex #7: track controls live on Occupation",
+        "scenario": "employed_30",
+        "steps": [
+            ("occupation_controls", "ruling 8: controls on Occupation; "
+             "Fame keeps summary + shortcut 390/320",
+             m11_j11_occupation_controls),
         ],
     },
 ]

@@ -79,3 +79,9 @@
 - (A, task 2) #5/#6 A side: eligibility queries C can reuse (posting quota left, gig eligibility).
 - (C, task 2) #5 exhausted posting specs disabled with a reason; #6 music event options only advertise gigs the player can play (A's queries).
 - (Claude, user 2026-11-22) When M11 is Codex-APPROVED: commit + push everything to dev, then STOP for the day (no new milestone dispatch).
+
+## M11 polish from B's browser verification (kimi-b-verify-r2.md), after M11 approval
+- (A) fame_view feed items: project a display `text` line (C content) + labelled engagement (likes/comments) per 02-contracts-B §1; feed currently shows raw `quiet_update — Chatterbox · 774`.
+- (C) label template 'Become a %s' -> 'an' before vowels ('Become a Open Mic Regular').
+- (B) header crowding at 320/390 when the fame chip shows (name truncates to 'M...').
+- (B, Claude check 2026-12-19) Occupation music card: while on the track, hide the 5 disabled 'Become a ...' join tiles (show only advance / gigs / step away / manager). Screenshot kimi-b-verify-r2-music-advanced-390x844.png.

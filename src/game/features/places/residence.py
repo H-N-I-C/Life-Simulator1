@@ -154,7 +154,8 @@ def move_eligibility(env, person, city_id):
         ok = False
         if assignment is not None and tags:
             roles, _ = careers_core.data()
-            role = roles.get(assignment.get("role_id")) or {}
+            role = careers_core._row_or_none(
+                roles, assignment.get("role_id")) or {}
             # careers roles carry `path` (office/trades/...): a city's
             # job_tags match a role's path
             ok = role.get("path") in tags
@@ -187,6 +188,7 @@ def move_residence(env, person, *, city_id):
             careers_state, person.person_id, assignment, "moved",
             careers_core._attempt_bucket(env))
         careers_state["assignments"].pop(person.person_id, None)
+        careers_core._sync_music_exit(env, assignment)
     # ruling 8 closes THE JOB, not just the M3 record: legacy or
     # scenario employment (has_job/salary with no assignment) must not
     # survive the move either. apply_adapter with no active assignment

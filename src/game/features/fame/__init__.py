@@ -46,6 +46,7 @@ from src.game.features.fame.deals import (  # noqa: F401
     gig_payout,
     busk,
     deals_signed,
+    small_sums_remaining,
 )
 from src.game.features.fame.accessors import (  # noqa: F401
     fame_level_at_least,
@@ -63,6 +64,7 @@ from src.game.features.fame.music import (  # noqa: F401
     fire_manager,
     track_state,
     next_step_ready,
+    gig_eligibility,
 )
 
 # C's dispatcher allowlist (M3-M10 pattern; C's commands call these

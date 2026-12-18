@@ -1170,6 +1170,21 @@ class EventEngine:
             # negative money effect posts once through its own path
             # (Codex M8 #1: storing the gate as the charge double-
             # debits effect-only choices)
+            fame_op = _v3_fame_op(c, rng)
+            if fame_op and fame_op.get("op") == "gig" \
+                    and context is not None:
+                try:
+                    from src.game.features import fame as _fame_mod
+                    _env = _v3_env(context)
+                    _person = _env.get("player")
+                    if _person is not None and hasattr(
+                            _fame_mod, "gig_eligibility"):
+                        _g_ok, _g_reason = _fame_mod.gig_eligibility(
+                            _env, _person, fame_op["gig_id"])
+                        if not _g_ok:
+                            enabled, reason = False, _g_reason
+                except EventValidationError:
+                    pass
             options.append({
                 "id": f"d_{seq}_{c['id']}",
                 "label": c["label"],
@@ -1187,7 +1202,7 @@ class EventEngine:
                 "_cost": charge or None,
                 "_biz_cost": biz_cost or None,
                 "_rental_transition": c.get("rental_transition"),
-                "_fame_op": _v3_fame_op(c, rng),
+                "_fame_op": fame_op,
             })
         return {
             "id": f"d_{seq}",

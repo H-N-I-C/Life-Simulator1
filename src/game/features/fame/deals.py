@@ -8,6 +8,13 @@ small sums, capped per year, parental framing rides C's content.
 from src.game.features.fame.state import (
     BUSK_PER_YEAR_CAP, _turn, ensure_fame)
 
+# Claude R2 ruling: once the year's small-sums cap is spent, under-18
+# busking is unavailable (no unpaid practice). Dispatch and the
+# read-only eligibility query share this exact reason text.
+SMALL_SUMS_EXHAUSTED_REASON = (
+    "you've busked enough small change this year — next year brings a "
+    "fresh cap")
+
 
 def _post_leg(env, person, occurrence, category, amount,
               description):
@@ -55,34 +62,44 @@ def gig_payout(env, person, *, amount, gig_label):
     return amount
 
 
+def small_sums_remaining(env):
+    """Read-only remaining small-change budget for this year (Codex
+    M11 #3): C's busking specs read this to show cap exhaustion
+    honestly; the free walk-away stays legal."""
+    fm = ensure_fame(env)
+    used = fm.setdefault("busked_this_year", {}).get(_turn(env), 0)
+    return max(0, BUSK_PER_YEAR_CAP - used)
+
+
 def cap_small_sums(env, amount):
     """The SINGLE small-sums authority (Codex M11 #3): clamps any
     under-18 street money to what remains of the year's
-    BUSK_PER_YEAR_CAP. Returns the ALLOWED amount (0 when the year
-    is exhausted) — the walk-away stays free, the counting does
-    not."""
-    fm = ensure_fame(env)
+    BUSK_PER_YEAR_CAP. Returns the ALLOWED amount. Once the cap is
+    spent, the gig/busk appliers refuse before calling here (Claude
+    R2 ruling: no unpaid practice); the walk-away stays free."""
+    remaining = small_sums_remaining(env)
+    allowed = max(0, min(amount, remaining))
     year = _turn(env)
-    busked = fm.setdefault("busked_this_year", {})
-    used = busked.get(year, 0)
-    allowed = max(0, min(amount, BUSK_PER_YEAR_CAP - used))
-    busked[year] = used + allowed
+    busked = ensure_fame(env).setdefault("busked_this_year", {})
+    busked[year] = busked.get(year, 0) + allowed
     return allowed
 
 
 def busk(env, person, *, amount):
     """Busking (ruling 4): small sums, capped per year, no contract
     — the under-18 path with parental framing in C's content."""
-    if not isinstance(amount, int) or amount <= 0:
+    if not isinstance(amount, int) or isinstance(amount, bool) \
+            or amount <= 0:
         raise ValueError("amount must be a positive int")
-    year = _turn(env)
-    fm = ensure_fame(env)
-    busked = fm.setdefault("busked_this_year", {})
-    used = busked.get(year, 0)
-    if used + amount > BUSK_PER_YEAR_CAP:
+    remaining = small_sums_remaining(env)
+    if remaining <= 0:
+        raise PermissionError(SMALL_SUMS_EXHAUSTED_REASON)
+    if amount > remaining:
         raise PermissionError(
             "that's more than small-change busking this year")
-    busked[year] = used + amount
+    year = _turn(env)
+    fm = ensure_fame(env)
+    cap_small_sums(env, amount)
     fm["busk_count"] = fm.get("busk_count", 0) + 1
     _post_leg(env, person, f"m11:busk:{year}:{fm['busk_count']}",
               "income", amount, "Busking")

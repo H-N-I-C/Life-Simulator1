@@ -1,8 +1,9 @@
 {
- "seed_base": 11101,
+ "seed_base": 8309,
  "counts": {
-  "PASS": 7,
-  "PENDING": 2
+  "PASS": 13,
+  "PENDING": 2,
+  "FAIL": 1
  },
  "rows": [
   {
@@ -24,7 +25,7 @@
    "step": "growth_decay",
    "title": "organic growth; inactive-year decay",
    "status": "PASS",
-   "detail": "followers 0 -> peak 56 -> 39 after a quiet year (decayed=True)"
+   "detail": "followers 0 -> peak 108 -> 77 after a quiet year (decayed=True)"
   },
   {
    "journey": "m11_j2",
@@ -52,14 +53,14 @@
    "step": "no_inherit",
    "title": "ruling 5: the heir starts unfamous",
    "status": "PASS",
-   "detail": "fame died with the life (parent reached 20 followers; the heir starts unfamous)"
+   "detail": "fame died with the life (parent reached 27 followers; the heir starts unfamous)"
   },
   {
    "journey": "m11_j4",
    "step": "conservation",
    "title": "delta == leg sum",
    "status": "PASS",
-   "detail": "delta 22852 == sum of 3 leg(s)"
+   "detail": "delta 13593 == sum of 3 leg(s)"
   },
   {
    "journey": "m11_j4",
@@ -67,6 +68,55 @@
    "title": "B: Fame screen + famous-only chip 390/320",
    "status": "PASS",
    "detail": "Fame screen opens; the chip follows the famous-only rule"
+  },
+  {
+   "journey": "m11_j5",
+   "step": "careers_resign",
+   "title": "labelled assignment; the advertised careers_resign exits cleanly (no KeyError)",
+   "status": "PASS",
+   "detail": "the music assignment is labelled (Bedroom Musician @ The music circuit) and careers_resign exits cleanly"
+  },
+  {
+   "journey": "m11_j6",
+   "step": "the_break",
+   "title": "ready next_step -> advance_track advertised and dispatchable",
+   "status": "PASS",
+   "detail": "next_step open_mic_regular was ready; advance_track advertised and promoted to it"
+  },
+  {
+   "journey": "m11_j7",
+   "step": "busk_cap",
+   "title": "50 minor busk commands in one year pay at most BUSK_PER_YEAR_CAP",
+   "status": "PASS",
+   "detail": "50 busking commands in one year paid 500 total (cap $500, 41 refused)"
+  },
+  {
+   "journey": "m11_j8",
+   "step": "scandal_years",
+   "title": "active through 2 yearly advances with command volume; fades after 3",
+   "status": "FAIL",
+   "detail": "scandal still active after 3 yearly advances \u2014 SCANDAL_FADE_YEARS never fires"
+  },
+  {
+   "journey": "m11_j9",
+   "step": "post_parity",
+   "title": "after the cadence every post spec is disabled with a reason",
+   "status": "PASS",
+   "detail": "all 5 post specs disabled with a reason after 4 post(s); the year refused typed 409"
+  },
+  {
+   "journey": "m11_j10",
+   "step": "gig_option_gate",
+   "title": "the showcase's paid option is gated on the gig's prerequisites at serve time",
+   "status": "PASS",
+   "detail": "play_straight gated at serve time: your playing isn't ready for that gig yet"
+  },
+  {
+   "journey": "m11_j11",
+   "step": "occupation_controls",
+   "title": "ruling 8: controls on Occupation; Fame keeps summary + shortcut 390/320",
+   "status": "PASS",
+   "detail": "track controls live on Occupation at 390 and 320; the Fame screen keeps the summary + shortcut"
   }
  ]
 }

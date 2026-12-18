@@ -221,6 +221,214 @@ class FameActionTests(unittest.TestCase):
         self.assertEqual(len(legs), 1)
         self.assertEqual(legs[0]["amount"], 1200)
 
+    def test_advance_track_ready_after_13_busk_gigs(self):
+        env = self.env()
+        self.svc.command(self.gid, env["revision"], "join-bm",
+                         "join_music", {"role_id": "bedroom_musician"})
+        spec = next(a for a in self.svc.get_state(self.gid)
+                    ["available_actions"]
+                    if a["id"] == "advance_track")
+        self.assertFalse(spec["enabled"])
+        self.assertIsNotNone(spec["reason"])
+        e = self.cmd_error("advance_track", {})
+        self.assertEqual(e.code, "not_allowed")
+
+        for i in range(13):
+            st = self.svc.get_state(self.gid)
+            self.svc.command(self.gid, st["revision"], "busk-%d" % i,
+                             "play_gig", {"gig_id": "busk_corner"})
+        st = self.svc.get_state(self.gid)
+        self.assertEqual(st["fame"]["music"]["next_step"]["role_id"],
+                         "open_mic_regular")
+        self.assertTrue(st["fame"]["music"]["next_step"]["ready"])
+        spec = next(a for a in st["available_actions"]
+                    if a["id"] == "advance_track")
+        self.assertTrue(spec["enabled"])
+        self.assertIsNone(spec["reason"])
+
+        self.svc.command(self.gid, st["revision"], "adv-1",
+                         "advance_track", {})
+        st = self.svc.get_state(self.gid)
+        self.assertEqual(st["fame"]["music"]["role_id"],
+                         "open_mic_regular")
+        from src.game.features.careers import core as careers_core
+        env = self.env()
+        asn = careers_core.active_assignment(
+            env, env["player"].person_id)
+        self.assertEqual(asn["role_id"], "open_mic_regular")
+        spec = next(a for a in st["available_actions"]
+                    if a["id"] == "advance_track")
+        self.assertFalse(spec["enabled"])
+
+    def test_advance_track_requires_track(self):
+        e = self.cmd_error("advance_track", {})
+        self.assertEqual(e.code, "not_allowed")
+        self.assertFalse(any(a["id"] == "advance_track"
+                            for a in self.svc.get_state(self.gid)
+                            ["available_actions"]))
+
+    def test_showcase_break_advances_assignment(self):
+        from src.game.features.skills import state as skills_state
+        self._give_followers(1000)
+        env = self.env()
+        self.svc.command(self.gid, env["revision"], "join-bm",
+                         "join_music", {"role_id": "bedroom_musician"})
+        env = self.env()
+        env["fame"]["reputation"] = 60
+        env["fame"]["music"]["gigs_played"] = 50
+        skills_state.add_gain(env, env["player"].person_id,
+                              "instrument", 70, "gig_played",
+                              env["player"].age)
+        self.svc._save(env)
+        from src.game.features import fame as fame_mod
+        env = self.env()
+        self.assertTrue(fame_mod.next_step_ready(
+            env, env["player"]))
+        before_gigs = env["fame"]["music"]["gigs_played"]
+
+        pending = self._serve("m11_mus_showcase")
+        option = next(o for o in pending["options"]
+                      if o["id"].endswith("_play_straight"))
+        self.assertTrue(option["enabled"])
+        _, env = self._resolve(pending, "play_straight")
+        self.assertEqual(env["fame"]["music"]["gigs_played"],
+                         before_gigs + 1)
+        self.assertEqual(env["fame"]["music"]["role_id"],
+                         "open_mic_regular")
+
+    def test_busk_cap_exhaustion_disables_spec_event_and_command(self):
+        from src.game.features import fame as fame_mod
+        from src.game.features.fame.deals import SMALL_SUMS_EXHAUSTED_REASON
+        env = self.env()
+        env["player"].age = 15
+        env["player"].money = 1000
+        year = env["turn"]["turn_id"]
+        env["fame"]["busked_this_year"] = {year: fame_mod.BUSK_PER_YEAR_CAP}
+        self.svc._save(env)
+        env = self.env()
+        self.assertEqual(fame_mod.small_sums_remaining(env), 0)
+
+        st = self.svc.get_state(self.gid)
+        busk = next(a for a in st["available_actions"]
+                    if a["id"] == "play_gig"
+                    and a.get("gig_id") == "busk_corner")
+        self.assertFalse(busk["enabled"])
+        self.assertEqual(busk["reason"], SMALL_SUMS_EXHAUSTED_REASON)
+
+        pending = self._serve("m11_mus_busking_day")
+        play = next(o for o in pending["options"]
+                    if o["id"].endswith("_play"))
+        walk = next(o for o in pending["options"]
+                    if o["id"].endswith("_walk_past"))
+        self.assertFalse(play["enabled"])
+        self.assertEqual(play["reason"], SMALL_SUMS_EXHAUSTED_REASON)
+        self.assertTrue(walk["enabled"])
+
+        e = self.cmd_error("play_gig", {"gig_id": "busk_corner"})
+        self.assertEqual(e.code, "not_allowed")
+        self.assertEqual(str(e), SMALL_SUMS_EXHAUSTED_REASON)
+        ctx = RuleContext(self.env(), self.svc)
+        with self.assertRaises(ra.RuleError) as cm:
+            ra.resolve_choice(ctx, pending, play["id"], {},
+                              _ForcedRng(0.0))
+        self.assertEqual(cm.exception.code, "not_allowed")
+
+    def test_post_specs_track_yearly_cadence_cap(self):
+        env = self.env()
+        self.svc.command(self.gid, env["revision"], "open-cb",
+                         "open_account", {"platform_id": "chatterbox"})
+        for i in range(4):
+            env = self.env()
+            self.svc.command(self.gid, env["revision"], "p-%d" % i,
+                             "post", {"platform_id": "chatterbox",
+                                      "post_type_id": "quiet_update"})
+        st = self.svc.get_state(self.gid)
+        posts = [a for a in st["available_actions"] if a["id"] == "post"]
+        self.assertTrue(posts)
+        self.assertTrue(all(not p["enabled"] for p in posts))
+        self.assertTrue(all(p["reason"] ==
+                            "you've posted enough this year — audiences need space"
+                            for p in posts))
+        e = self.cmd_error("post", {"platform_id": "chatterbox",
+                                    "post_type_id": "quiet_update"})
+        self.assertEqual(e.code, "not_allowed")
+        self.assertIn("posted enough this year", str(e))
+
+        old_turn = self.env()["turn"]["turn_id"]
+        env = self.env()
+        st = self.svc.command(self.gid, env["revision"], "age-1",
+                              "age_up", {})
+        for _ in range(30):
+            if self.env()["turn"]["turn_id"] != old_turn:
+                break
+            d = st.get("pending_decision") or {}
+            opts = [o for o in d.get("options", [])
+                    if o.get("enabled", True)]
+            if not opts:
+                break
+            st = self.svc.command(self.gid, st["revision"],
+                                  "drain-%s" % _, "resolve_decision",
+                                  {"decision_id": d["id"],
+                                   "option_id": opts[0]["id"]})
+        self.assertNotEqual(self.env()["turn"]["turn_id"], old_turn)
+        st = self.svc.get_state(self.gid)
+        posts = [a for a in st["available_actions"] if a["id"] == "post"]
+        self.assertTrue(posts)
+        self.assertTrue(all(p["enabled"] and p["reason"] is None
+                            for p in posts))
+
+    def test_music_event_options_gate_and_recheck_gig_eligibility(self):
+        # Codex #6 repro: followers/reputation met, instrument baseline low
+        self._give_followers(1000)
+        env = self.env()
+        env["fame"]["reputation"] = 60
+        self.svc._save(env)
+        pending = self._serve("m11_mus_showcase")
+        play = next(o for o in pending["options"]
+                    if o["id"].endswith("_play_straight"))
+        alt = next(o for o in pending["options"]
+                   if o["id"].endswith("_overdo"))
+        self.assertFalse(play["enabled"])
+        self.assertIsNotNone(play["reason"])
+        self.assertTrue(alt["enabled"])
+
+        # open-mic event: skill gate 15 vs baseline
+        env = self.env()
+        env["player"].age = 16
+        self.svc._save(env)
+        pending_om = self._serve("m11_mus_open_mic")
+        om_play = next(o for o in pending_om["options"]
+                       if o["id"].endswith("_play"))
+        om_watch = next(o for o in pending_om["options"]
+                        if o["id"].endswith("_watch"))
+        from src.game.features import fame as fame_mod
+        env_now = self.env()
+        ok, reason = fame_mod.gig_eligibility(
+            env_now, env_now["player"], "open_mic_night")
+        if not ok:
+            self.assertFalse(om_play["enabled"])
+            self.assertEqual(om_play["reason"], reason)
+        self.assertTrue(om_watch["enabled"])
+
+        # resolve-time recheck: option served enabled, skill drops before resolve
+        from src.game.features.skills import state as skills_state
+        env = self.env()
+        skills_state.add_gain(env, env["player"].person_id,
+                              "instrument", 80, "gig_played",
+                              env["player"].age)
+        self.svc._save(env)
+        pending_hi = self._serve("m11_mus_open_mic")
+        hi_play = next(o for o in pending_hi["options"]
+                       if o["id"].endswith("_play"))
+        self.assertTrue(hi_play["enabled"])
+        env = self.env()
+        env["skills"]["people"][env["player"].person_id]["values"]["instrument"] = 0
+        ctx = RuleContext(env, self.svc)
+        with self.assertRaises(ra.RuleError) as cm:
+            ra.resolve_choice(ctx, pending_hi, hi_play["id"], {},
+                              _ForcedRng(0.0))
+        self.assertEqual(cm.exception.code, "not_allowed")
+
 
 if __name__ == "__main__":
     unittest.main()

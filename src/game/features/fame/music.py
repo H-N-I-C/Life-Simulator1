@@ -152,13 +152,15 @@ def advance_track(env, person):
 
 
 def quit_track(env, person):
-    """ALWAYS legal (free exit): leave the track; the assignment
-    closes and the met level can be rejoined later."""
+    """ALWAYS legal (free exit): leave the track; the music
+    assignment closes and the met level can be rejoined later."""
     music = _music_state(env)
     from src.game.features.careers import core as careers_core
     st = careers_core.ensure(env)
     current = careers_core.active_assignment(env, person.person_id)
-    if current is not None:
+    if current is not None and (
+            current.get("specialist") == "music"
+            or current.get("employer_id") == "music_track"):
         careers_core._close_assignment(
             st, person.person_id, current, "left",
             careers_core._attempt_bucket(env))
@@ -168,12 +170,28 @@ def quit_track(env, person):
     return music
 
 
+def clear_track_role(env, role_id):
+    """Codex M11 #1: called by the common careers authority when a
+    music assignment exits (public resign, dismissal/retirement,
+    replacement, or moving away) so the Fame/Occupation summaries
+    never disagree with the actual assignment."""
+    music = _music_state(env)
+    if music["role_id"] is not None and (
+            role_id is None or music["role_id"] == role_id):
+        music["role_id"] = None
+    return music
+
+
 def play_gig(env, person, *, gig_id):
     """Play a catalogued gig: C's gates re-checked inside (min_age,
     instrument skill, followers for the big stages). The pay is a
     hash draw inside C's pay_band; under-18 gigs are small sums with
     parental framing (ruling 4) — no contract gates the small ones.
-    Returns (amount, gigs_played)."""
+    Claude R2 ruling (Codex M11 #3): once the year's BUSK_PER_YEAR_CAP
+    is spent, under-18 busking refuses typed not_allowed with the
+    exact gig_eligibility reason (no unpaid practice); a partial
+    remainder still clamps the final payout. Returns (amount,
+    gigs_played)."""
     gig = next((g for g in _track()["gigs"]
                 if g["gig_id"] == gig_id), None)
     if gig is None:
@@ -183,6 +201,11 @@ def play_gig(env, person, *, gig_id):
             f"you must be at least {gig['min_age']} for that gig")
     _check_requirements(env, person, gig.get("requires"),
                         "that gig")
+    if person.age < 18:
+        from src.game.features.fame.deals import (
+            SMALL_SUMS_EXHAUSTED_REASON, small_sums_remaining)
+        if small_sums_remaining(env) <= 0:
+            raise PermissionError(SMALL_SUMS_EXHAUSTED_REASON)
     music = _music_state(env)
     amount = _band_draw(env, person, gig["pay_band"], gig_id)
     if music.get("manager"):
@@ -204,13 +227,15 @@ def play_gig(env, person, *, gig_id):
 def _minor_gig_leg(env, person, *, amount, gig_label):
     """Under-18 gig money: small sums, parental framing, no
     contract — its own leg family, dedicated counter, and THE SAME
-    small-sums cap as busking (Codex M11 #3): once the year's
-    BUSK_PER_YEAR_CAP is spent, further gigs pay $0 (the gig still
-    practises the craft — only the money stops)."""
+    small-sums cap as busking (Codex M11 #3). play_gig refuses once
+    the cap is exhausted; a final gig inside the cap clamps its payout
+    to the remaining budget."""
     from src.game.features.fame.deals import cap_small_sums
     from src.game.finance import Ledger
     from src.game.features.fame.state import _turn
     allowed = cap_small_sums(env, amount)
+    if allowed <= 0:
+        return 0
     fm = ensure_fame(env)
     fm["minor_gig_count"] = fm.get("minor_gig_count", 0) + 1
     Ledger(env).post_many(_turn(env), person.age, [{
@@ -274,3 +299,28 @@ def track_state(env, person):
     return {"role_id": music["role_id"],
             "gigs_played": music["gigs_played"],
             "manager": bool(music.get("manager"))}
+
+
+def gig_eligibility(env, person, gig_id):
+    """Read-only gig gate for advertised specs (Codex M11 #3): the
+    exact min_age/skill/gigs/followers and under-18 small-sums checks
+    play_gig re-checks at dispatch. Returns (ok, reason). Once a
+    minor's BUSK_PER_YEAR_CAP is spent, the tile and dispatch both
+    refuse with SMALL_SUMS_EXHAUSTED_REASON (Claude R2 ruling: no
+    unpaid practice); the free walk-away stays legal."""
+    from src.game.features.fame.deals import (
+        SMALL_SUMS_EXHAUSTED_REASON, small_sums_remaining)
+    gig = next((g for g in _track()["gigs"]
+                if g["gig_id"] == gig_id), None)
+    if gig is None:
+        return False, "that gig isn't available"
+    if person.age < int(gig.get("min_age") or 0):
+        return False, f"you must be at least {gig['min_age']} for that gig"
+    try:
+        _check_requirements(env, person, gig.get("requires"),
+                            "that gig")
+    except PermissionError as e:
+        return False, str(e)
+    if person.age < 18 and small_sums_remaining(env) <= 0:
+        return False, SMALL_SUMS_EXHAUSTED_REASON
+    return True, None

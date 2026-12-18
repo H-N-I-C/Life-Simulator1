@@ -1037,7 +1037,7 @@ ACTION_IDS = (
     "invest", "divest", "rent_out_home", "end_rental",
     # M11 fame actions (C-owned; A's fame appliers mutate state)
     "open_account", "post", "join_music", "quit_music",
-    "hire_manager", "fire_manager", "play_gig",
+    "hire_manager", "fire_manager", "play_gig", "advance_track",
 )
 
 _ACTIONS = {
@@ -3215,9 +3215,16 @@ def _resolve_event_v3(context, player, pending, option_id, rng):
                 _check(getattr(player, "age", 0) >= _min,
                        "not_allowed",
                        "you are too young for that gig")
+                if hasattr(engine, "gig_eligibility"):
+                    _g_ok, _g_reason = engine.gig_eligibility(
+                        env, player, _fame_op["gig_id"])
+                    _check(_g_ok, "not_allowed",
+                           _g_reason or "you can't play that gig now")
                 engine.play_gig(env, player,
                                 gig_id=_fame_op["gig_id"])
                 _music_practice_gain(env, player)
+                if engine.next_step_ready(env, player):
+                    engine.advance_track(env, player)
         except PermissionError as _e:
             raise RuleError("not_allowed", str(_e))
         except ValueError as _e:
@@ -7390,6 +7397,27 @@ def cmd_quit_music(context, p, payload, rng):
         or "I left the music track.", p)])
 
 
+def cmd_advance_track(context, p, payload, rng):
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "music actions need the game service context")
+    engine = _require_fame_engine()
+    track = _track_state(env, engine, p)
+    _check(bool(track) and track.get("role_id"), "not_allowed",
+           "you're not on the music track")
+    _check(engine.next_step_ready(env, p), "not_allowed",
+           "the next music step isn't ready yet")
+    try:
+        result = engine.advance_track(env, p)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    from src.game.content import fame as content
+    role = content.music_role(result["role_id"])
+    label = (role or {}).get("label", result["role_id"])
+    line = "My big break landed: I'm now %s, playing for real money and real crowds." % label
+    return _result(events=[_event("fame", line, p)])
+
+
 def cmd_hire_manager(context, p, payload, rng):
     env = getattr(context, "_env", None)
     _check(isinstance(env, dict), "invalid_input",
@@ -7491,6 +7519,7 @@ _FAME_SELF_ACTIONS = {
     "hire_manager": cmd_hire_manager,
     "fire_manager": cmd_fire_manager,
     "play_gig": cmd_play_gig,
+    "advance_track": cmd_advance_track,
 }
 
 
@@ -7526,17 +7555,25 @@ def fame_specs(context):
                           "id": "handle", "type": "text",
                           "label": "Handle (optional)",
                           "required": False}]})
+    year = (env.get("turn") or {}).get("turn_id")
+    used_posts = ((env.get("fame") or {}).get("year_posts") or {})
+    cap = getattr(engine, "POSTS_PER_PLATFORM_PER_YEAR", 4)
     for platform in content.platforms():
-        if platform["platform_id"] not in accounts:
+        pid = platform["platform_id"]
+        if pid not in accounts:
             continue
+        n_used = int((used_posts.get(year) or {}).get(pid, 0))
+        ok_post = n_used < cap
+        post_reason = None if ok_post else (
+            "you've posted enough this year — audiences need space")
         for kind in platform["post_types"]:
             post_type = content.post_type(kind)
             specs.append({**base, "id": "post",
                           "label": post_type["label"]
                           + " (%s)" % platform["label"],
-                          "platform_id": platform["platform_id"],
-                          "post_type_id": kind, "enabled": True,
-                          "reason": None, "known_costs": []})
+                          "platform_id": pid,
+                          "post_type_id": kind, "enabled": ok_post,
+                          "reason": post_reason, "known_costs": []})
     # the ONE music track (ruling 1) — A's careers wiring makes each
     # join a REAL assignment; specs mirror A's gates with C's data
     track = _track_state(env, engine, p)
@@ -7554,6 +7591,20 @@ def fame_specs(context):
                       "known_costs": []})
     if on_track:
         role = content.music_role(track["role_id"])
+        roles = content.music_roles()
+        rids = [r["role_id"] for r in roles]
+        idx = rids.index(track["role_id"]) \
+            if track["role_id"] in rids else -1
+        if 0 <= idx < len(roles) - 1:
+            nxt = roles[idx + 1]
+            ok = engine.next_step_ready(env, p)
+            specs.append({**base, "id": "advance_track",
+                          "label": "Break through as %s" % nxt["label"],
+                          "role_id": nxt["role_id"],
+                          "enabled": ok,
+                          "reason": None if ok else
+                          "not ready yet — build your instrument skill and gig experience",
+                          "known_costs": []})
         specs.append({**base, "id": "quit_music",
                       "label": "Step away from %s"
                       % (role or {}).get("label", "the music"),
@@ -7579,7 +7630,11 @@ def fame_specs(context):
                           "known_costs": [{"label": "Signing fee",
                                            "amount": _FAME_MANAGER_FEE}]})
     for gig_row in content.gigs():
-        ok, reason = _music_gate(env, p, gig_row, track)
+        if hasattr(engine, "gig_eligibility"):
+            ok, reason = engine.gig_eligibility(
+                env, p, gig_row["gig_id"])
+        else:
+            ok, reason = _music_gate(env, p, gig_row, track)
         specs.append({**base, "id": "play_gig",
                       "label": "Play: %s" % gig_row["label"],
                       "gig_id": gig_row["gig_id"],

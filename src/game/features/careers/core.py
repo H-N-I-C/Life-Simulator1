@@ -16,6 +16,8 @@ ACTION_IDS = ("careers_apply", "careers_resign", "careers_promote")
 # frozen attempt caps (§Careers): per person per aged year
 MAX_APPLY_ATTEMPTS = 2
 MAX_PROMOTE_ATTEMPTS = 2
+MUSIC_PROMOTE_REASON = ("not ready yet — build your instrument skill "
+                        "and gig experience on the music track")
 
 _STATE_VERSION = 1
 ROLES = {}
@@ -43,10 +45,18 @@ def load_data():
             for rid in alt.get("roles", []):
                 if rid not in roles:
                     raise ValueError(f"role {r['id']} alternative references {rid}")
-    ROLES, EMPLOYERS = roles, employers
+    ROLES, EMPLOYERS = _RolesLookup(roles), _EmployersLookup(employers)
     _BY_EMPLOYER = {eid: [ROLES[r] for r in e["role_ids"]]
                     for eid, e in employers.items()}
     return data
+
+
+def _music_track_roles():
+    try:
+        from src.game.content import fame as content
+        return (content.load_music_track() or {}).get("roles") or []
+    except Exception:
+        return []
 
 
 def _music_role_row(role_id):
@@ -54,11 +64,7 @@ def _music_role_row(role_id):
     careers authority WITHOUT polluting the raw catalogue (len and
     iteration stay the 12 authored roles — a len() pin in the M3
     tests). Lookups for a music role build the row on demand."""
-    try:
-        from src.game.content import fame as content
-        roles = (content.load_music_track() or {}).get("roles") or []
-    except Exception:
-        return None
+    roles = _music_track_roles()
     for i, role in enumerate(roles):
         if role["role_id"] != role_id:
             continue
@@ -67,6 +73,7 @@ def _music_role_row(role_id):
             "id": role["role_id"], "label": role["label"],
             "path": "music", "level": i + 1,
             "base_hours": 25, "pay_min": int(lo), "pay_max": int(hi),
+            "practices_skill": "instrument",
             "prerequisites": {},
             "promotions_to": [roles[i + 1]["role_id"]]
             if i + 1 < len(roles) else [],
@@ -76,6 +83,14 @@ def _music_role_row(role_id):
     return None
 
 
+def _music_employer_row(employer_id):
+    if employer_id != "music_track":
+        return None
+    return {"id": "music_track", "name": "The music circuit",
+            "sector": "music",
+            "role_ids": [r["role_id"] for r in _music_track_roles()]}
+
+
 class _RolesLookup(dict):
     """dict with a music-track fallback: indexing a music role_id
     resolves it; len()/iteration stay the authored catalogue."""
@@ -83,43 +98,45 @@ class _RolesLookup(dict):
     def __missing__(self, key):
         row = _music_role_row(key)
         if row is not None:
-            self[key] = row
             return row
         raise KeyError(key)
 
 
 class _EmployersLookup(dict):
-    """dict with the music circuit employer on demand."""
+    """dict with the music circuit employer on demand. Never caches
+    into the mapping: caching made music_track visible to .items()
+    and leaked the specialist roles into the ordinary apply choices."""
 
     def __missing__(self, key):
-        if key == "music_track":
-            try:
-                from src.game.content import fame as content
-                roles = (content.load_music_track() or {}).get(
-                    "roles") or []
-            except Exception:
-                roles = []
-            row = {"id": "music_track",
-                   "name": "The music circuit", "sector": "music",
-                   "role_ids": [r["role_id"] for r in roles]}
-            self[key] = row
+        row = _music_employer_row(key)
+        if row is not None:
             return row
         raise KeyError(key)
+
+
+def _row_or_none(mapping, key):
+    """dict.get() bypasses __missing__; go through [] for the
+    specialist fallback."""
+    try:
+        return mapping[key]
+    except (KeyError, TypeError):
+        return None
+
+
+def _sync_music_exit(env, assignment):
+    """Codex M11 #1: a music assignment closed by the common careers
+    paths (resign, dismissal, retirement, job replacement, moving)
+    also leaves the fame track."""
+    if assignment and (assignment.get("specialist") == "music"
+                       or assignment.get("employer_id")
+                       == "music_track"):
+        from src.game.features.fame import music as music_mod
+        music_mod.clear_track_role(env, assignment["role_id"])
 
 
 def data():
     if not ROLES:
         load_data()
-    if not isinstance(ROLES, _RolesLookup):
-        # Codex M11 #1: swap in the fallback lookups (idempotent;
-        # len/iteration stay the authored catalogue)
-        merged_roles = _RolesLookup(ROLES)
-        merged_employers = _EmployersLookup(EMPLOYERS)
-        globals()["ROLES"] = merged_roles
-        globals()["EMPLOYERS"] = merged_employers
-        globals()["_BY_EMPLOYER"] = {
-            eid: [merged_roles[r] for r in e["role_ids"]]
-            for eid, e in merged_employers.items()}
     return ROLES, EMPLOYERS
 
 
@@ -180,7 +197,7 @@ def practiced_skill(role_id):
     """trains_skill declaration (frozen §Skills): the skill an active
     role practices yearly, from role data; None if undeclared."""
     roles, _ = data()
-    return roles.get(role_id, {}).get("practices_skill")
+    return (_row_or_none(roles, role_id) or {}).get("practices_skill")
 
 
 def prior_roles(st, person_id):
@@ -425,7 +442,7 @@ def openings_view(env, person):
     roles, employers = data()
     out = []
     for eid, employer in employers.items():
-        for role in _BY_EMPLOYER[eid]:
+        for role in _BY_EMPLOYER.get(eid, []):
             # specialist tracks (M11 music) join via their own
             # audition/gig specs, never the ordinary apply flow
             if role.get("specialist"):
@@ -634,17 +651,17 @@ def cmd_promote(env, person, payload, rng, service):
     roles, employers = data()
     # R5: validate ID type before any lookup or mutation
     role_id = _typed_id(payload, "role_id")
-    target = roles.get(role_id)
+    target = _row_or_none(roles, role_id)
     current = active_assignment(env, person.person_id)
     if current is None:
         raise PermissionError("you need an active job to seek a promotion")
-    if role_id not in roles.get(current["role_id"], {}).get("promotions_to", []):
+    role_def = _row_or_none(roles, current["role_id"]) or {}
+    if role_id not in role_def.get("promotions_to", []):
         raise PermissionError("that role is not the next step from your role")
     attempts = _attempts(env, person.person_id)
     if attempts["promote"] >= MAX_PROMOTE_ATTEMPTS:
         raise PermissionError("you can only seek promotion twice per year")
     # tenure + performance gates (frozen in data)
-    role_def = roles[current["role_id"]]
     needed_tenure = role_def.get("promote_after_years")
     if needed_tenure is not None and current.get("role_tenure", 0) < needed_tenure:
         raise PermissionError(
@@ -657,12 +674,16 @@ def cmd_promote(env, person, payload, rng, service):
     # internal promotion exists only where the current employer
     # actually offers the target role; otherwise the real reason names
     # the approved employer-change path (resign -> apply -> accept)
-    employer = employers.get(current["employer_id"])
+    employer = _row_or_none(employers, current["employer_id"])
     if target["id"] not in (employer or {}).get("role_ids", []):
         raise PermissionError(
             f"{(employer or {}).get('name', current['employer_id'])} has "
             f"no internal promotion to {target['label']} — resign and "
             f"apply there to change employer")
+    if role_def.get("specialist") == "music":
+        from src.game.features.fame import music as music_mod
+        if not music_mod.next_step_ready(env, person):
+            raise PermissionError(MUSIC_PROMOTE_REASON)
     _, eligible, reason = check_requirements(env, person, target)
     if not eligible:
         raise PermissionError(reason)
@@ -705,14 +726,21 @@ def resolve_offer(env, person, pending, option_id):
         _close_assignment(st, person.person_id, current,
                           "promoted" if pending["title"].startswith(
                               "Promotion") else "left", bucket)
-    st["assignments"][person.person_id] = {
+        _sync_music_exit(env, current)
+    new_assignment = {
         "assignment_id": f"ca_{st['next_num']}",
         "role_id": offer["role_id"], "employer_id": offer["employer_id"],
         "salary": offer["salary"], "hours": offer["hours"],
         "accepted_turn": bucket, "accepted_age": person.age,
         "role_tenure": 0, "status": "active"}
+    if offer.get("promotion_from") and offer["employer_id"] == "music_track":
+        new_assignment["specialist"] = "music"
+    st["assignments"][person.person_id] = new_assignment
     st["next_num"] += 1
     apply_adapter(env, person)
+    if new_assignment.get("specialist") == "music":
+        from src.game.features.fame import music as music_mod
+        music_mod._music_state(env)["role_id"] = offer["role_id"]
     return {"events": [{
         "kind": "work",
         "text": f"I started as {roles[offer['role_id']]['label']} at "
@@ -730,6 +758,7 @@ def cmd_resign(env, person, payload, rng, service):
                       _attempt_bucket(env))
     del st["assignments"][person.person_id]
     apply_adapter(env, person)
+    _sync_music_exit(env, a)
     return {"events": [{
         "kind": "work",
         "text": f"I left my job as {roles[a['role_id']]['label']}.",
@@ -749,6 +778,7 @@ def dismiss(env, person, reason="dismissed"):
                       _attempt_bucket(env))
     del st["assignments"][person.person_id]
     apply_adapter(env, person)
+    _sync_music_exit(env, a)
     return a
 
 
@@ -810,7 +840,7 @@ def action_specs(env, person):
         f"{rid}@{eid}"
         for eid, employer in employers.items()
         for rid in employer["role_ids"]
-        if not ROLES.get(rid, {}).get("specialist"))
+        if not (_row_or_none(ROLES, rid) or {}).get("specialist"))
     specs.append({"id": "careers_apply",
                   "label": "Apply for a job",
                   "category": "work",
@@ -821,13 +851,17 @@ def action_specs(env, person):
                   # commitment decision is the single enabled/reason source
                   "enabled": _apply_block is None,
                   "reason": _apply_block})
+    music_ready = True
     if has_job:
-        offered = employers.get(a["employer_id"], {}).get("role_ids", [])
-        promo_choices = [r for r in roles.get(
-            a["role_id"], {}).get("promotions_to", [])
-            if r in offered]
-        all_steps = list(roles.get(a["role_id"], {}).get("promotions_to",
-                                                         []))
+        offered = (_row_or_none(employers, a["employer_id"]) or {}).get(
+            "role_ids", [])
+        current_role = _row_or_none(roles, a["role_id"]) or {}
+        promo_choices = [r for r in current_role.get("promotions_to", [])
+                         if r in offered]
+        all_steps = list(current_role.get("promotions_to", []))
+        if current_role.get("specialist") == "music" and promo_choices:
+            from src.game.features.fame import music as music_mod
+            music_ready = music_mod.next_step_ready(env, person)
     else:
         promo_choices = []
         all_steps = []
@@ -838,6 +872,8 @@ def action_specs(env, person):
         promo_reason = "you need an active job"
     elif not all_steps:
         promo_reason = "no promotion path from your current role"
+    elif not music_ready:
+        promo_reason = MUSIC_PROMOTE_REASON
     else:
         promo_reason = None
     specs.append({"id": "careers_promote",
@@ -846,7 +882,8 @@ def action_specs(env, person):
                   "inputs": [{"id": "role_id", "type": "choice",
                               "required": True, "choices": promo_choices}],
                   "known_costs": [], "limits": ["2 attempts per year"],
-                  "enabled": has_job and bool(promo_choices),
+                  "enabled": has_job and bool(promo_choices)
+                  and music_ready,
                   "reason": promo_reason})
     specs.append({"id": "careers_resign",
                   "label": "Resign",
@@ -885,8 +922,8 @@ def careers_view(env, person):
     a = active_assignment(env, person.person_id)
     assignment = None
     if a is not None:
-        role = roles.get(a["role_id"], {})
-        employer = employers.get(a["employer_id"], {})
+        role = _row_or_none(roles, a["role_id"]) or {}
+        employer = _row_or_none(employers, a["employer_id"]) or {}
         promotion = next(spec for spec in action_specs(env, person)
                          if spec["id"] == "careers_promote")
         assignment = {
@@ -903,11 +940,13 @@ def careers_view(env, person):
             "promotion_reason": promotion["reason"]}
     history = []
     for past in st["past_assignments"].get(person.person_id, []):
+        past_role = _row_or_none(roles, past["role_id"]) or {}
+        past_employer = _row_or_none(employers, past["employer_id"]) or {}
         history.append({
             "role_id": past["role_id"],
-            "role_label": roles.get(past["role_id"], {}).get("label"),
+            "role_label": past_role.get("label"),
             "employer_id": past["employer_id"],
-            "employer_name": employers.get(past["employer_id"], {}).get("name"),
+            "employer_name": past_employer.get("name"),
             "salary": past["salary"],
             "role_tenure": past.get("role_tenure", 0),
             "from_turn": past.get("accepted_turn"),

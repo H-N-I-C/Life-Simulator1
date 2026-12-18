@@ -346,6 +346,9 @@ class MusicTrackCase(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 music_mod.advance_track(env, player)
             self._grant_skill(env, player, 50)
+            # next year's small-sums budget (Claude R2 ruling: once
+            # $500 is busked in a year, further under-18 gigs refuse)
+            env["turn"]["turn_id"] = f"t_adv_{seed}"
             for _ in range(7):
                 music_mod.play_gig(env, player, gig_id="busk_corner")
             # session_musician requires age 18: still gated at 16
@@ -542,122 +545,329 @@ class CodexM11Case(unittest.TestCase):
         return values
 
     def test_music_roles_in_the_common_careers_authority(self):
+        """Codex #1 repro: join_music -> real careers_view labels and
+        promotion path (no specialist leakage into careers_apply), and
+        the PUBLIC careers_resign command neither crashes nor leaves a
+        stale track role behind."""
         from src.game.features.careers import core as careers_core
         from src.game.service import GameError
+        from src.game.features import fame as fame_mod
         for seed in SEEDS:
             svc = make_service()
             st, env = setup(svc, seed, age=18, money=5000)
             player = env["player"]
             self._grant_skill(env, player, 10)
-            from src.game.features.fame import music as music_mod
-            music_mod.join_track(env, player,
-                                 role_id="bedroom_musician")
-            # the work view carries REAL labels now
             svc._save(env)
-            work = svc.get_state(st["game_id"])["work"]
-            self.assertEqual(work["job_label"],
+            st = svc.command(st["game_id"], st["revision"],
+                             f"join-{seed}", "join_music",
+                             {"role_id": "bedroom_musician"})
+            # the work + careers projections carry REAL labels and the
+            # next step instead of None / 'no promotion path'
+            self.assertEqual(st["work"]["job_label"],
                              "Bedroom Musician · The music circuit",
                              seed)
-            # the careers view can address the role
+            assignment = st["careers"]["assignment"]
+            self.assertEqual(assignment["role_label"],
+                             "Bedroom Musician", seed)
+            self.assertEqual(assignment["employer_name"],
+                             "The music circuit", seed)
+            self.assertEqual(assignment["promotions_to"],
+                             ["open_mic_regular"], seed)
+            self.assertEqual(assignment["promotion_reason"],
+                             careers_core.MUSIC_PROMOTE_REASON, seed)
+            # len()/iteration stay the 12 authored roles / 6 employers;
+            # indexing resolves the music rows on demand
             roles, employers = careers_core.data()
-            self.assertIn("bedroom_musician", roles, seed)
-            self.assertIn("music_track", employers, seed)
+            self.assertEqual((len(roles), len(employers)), (12, 6),
+                             seed)
+            self.assertEqual(roles["bedroom_musician"]["label"],
+                             "Bedroom Musician", seed)
+            self.assertEqual(employers["music_track"]["name"],
+                             "The music circuit", seed)
             self.assertEqual(
                 roles["open_mic_regular"]["promotions_to"],
-                ["session_musician"] if False else
-                roles["open_mic_regular"]["promotions_to"], seed)
-            self.assertIn("open_mic_regular",
-                          roles["bedroom_musician"]["promotions_to"],
-                          seed)
-            svc._save(env)
-            # the PUBLIC resign path no longer crashes, and the
-            # track state agrees with the exit
+                ["session_musician"], seed)
+            # specialist roles never enter the ordinary apply flow,
+            # even after the music employer row has been projected
+            apply_spec = next(a for a in st["available_actions"]
+                              if a["id"] == "careers_apply")
+            choices = apply_spec["inputs"][0]["choices"]
+            self.assertEqual(len(choices), 18, seed)
+            self.assertFalse(any("@music_track" in c for c in choices),
+                             seed)
+            # the ordinary promote command cannot bypass skill/gig gates
+            with self.assertRaises(GameError) as ctx:
+                svc.command(st["game_id"], st["revision"],
+                            f"promo-{seed}", "careers_promote",
+                            {"role_id": "open_mic_regular"})
+            self.assertEqual(ctx.exception.code, "not_allowed", seed)
+            self.assertIsNone(load_env(svc, st)["pending"], seed)
+            # the PUBLIC resign path no longer crashes, journals the
+            # real label, and syncs the track state
             st = svc.command(st["game_id"], st["revision"],
                              f"cr-{seed}", "careers_resign", {})
             self.assertFalse(st["work"]["employed"], seed)
+            self.assertIsNone(st["careers"]["assignment"], seed)
+            self.assertEqual(st["careers"]["history"][-1]["role_label"],
+                             "Bedroom Musician", seed)
+            self.assertFalse(st["fame"]["music"]["on_track"], seed)
+            self.assertTrue(any(
+                "I left my job as Bedroom Musician." in e.get("text", "")
+                for e in st["journal"]), seed)
+            # rejoining is legal after the public resign
+            st = svc.command(st["game_id"], st["revision"],
+                             f"rejoin-{seed}", "join_music",
+                             {"role_id": "bedroom_musician"})
+            self.assertTrue(st["fame"]["music"]["on_track"], seed)
+            self.assertEqual(fame_mod.small_sums_remaining(
+                load_env(svc, st)), 500, seed)
+
+    def test_music_assignment_dismissed_by_quit_job_syncs_track(self):
+        """Codex #1 parity: the legacy quit_job path (reconciled to a
+        dismissed music assignment) also clears fame.music.role_id."""
+        from src.game.features.careers import core as careers_core
+        from src.game.features import fame as fame_mod
+        for seed in SEEDS:
+            svc = make_service()
+            st, env = setup(svc, seed, age=18, money=5000)
+            self._grant_skill(env, env["player"], 30)
+            for _ in range(3):
+                fame_mod.play_gig(env, env["player"], gig_id="busk_corner")
+            svc._save(env)
+            st = svc.command(st["game_id"], st["revision"],
+                             f"j-{seed}", "join_music",
+                             {"role_id": "open_mic_regular"})
+            st = svc.command(st["game_id"], st["revision"],
+                             f"quit-{seed}", "quit_job", {})
+            self.assertFalse(st["work"]["employed"], seed)
+            self.assertIsNone(st["careers"]["assignment"], seed)
+            self.assertFalse(st["fame"]["music"]["on_track"], seed)
             env = load_env(svc, st)
-            self.assertIsNone(music_mod.track_state(
-                env, player if False else env["player"])["role_id"],
-                seed)
+            self.assertEqual(env["careers"]["past_assignments"]
+                             [env["player"].person_id][-1]["status"],
+                             "dismissed", seed)
+            # rejoining the track works after the reconciled exit
+            st = svc.command(st["game_id"], st["revision"],
+                             f"rejoin-{seed}", "join_music",
+                             {"role_id": "open_mic_regular"})
+            self.assertTrue(st["fame"]["music"]["on_track"], seed)
 
     def test_minor_gig_money_shares_the_busking_cap(self):
-        """Codex #3: 50 busk_corner commands in one minor year cap
-        at $500 — the gigs still play (craft), the money stops."""
-        from src.game.features.fame import music as music_mod
+        """Codex #3 R2: 50 REAL play_gig busk_corner commands at age 13.
+        Earnings stop at exactly $500; once the budget is exhausted,
+        every further command refuses typed not_allowed with the exact
+        gig_eligibility reason (Claude ruling: no unpaid practice)."""
+        from src.game.service import GameError
+        from src.game.features import fame as fame_mod
+        from src.game.features.fame.deals import (
+            SMALL_SUMS_EXHAUSTED_REASON)
         for seed in SEEDS:
             svc = make_service()
             st, env = setup(svc, seed, age=13, money=1000)
             kid = env["player"]
             self._grant_skill(env, kid, 10)
-            total = 0
-            for _ in range(50):
-                amount, _ = music_mod.play_gig(
-                    env, kid, gig_id="busk_corner")
-                total += amount
-            self.assertLessEqual(total, 500, (seed, total))
-            # the craft still accrues even when the money is done
-            self.assertEqual(music_mod.track_state(
-                env, kid)["gigs_played"], 50, seed)
-            # the dedicated busk applier shares the same budget
-            with self.assertRaises(PermissionError):
+            svc._save(env)
+            ok, reason = fame_mod.gig_eligibility(
+                load_env(svc, st), kid, "busk_corner")
+            self.assertTrue(ok, (seed, reason))
+            self.assertIsNone(reason, seed)
+            exhausted_at = None
+            for i in range(50):
+                if exhausted_at is None:
+                    before = load_env(svc, st)["player"].money
+                    st = svc.command(st["game_id"], st["revision"],
+                                     f"gig-{seed}-{i}", "play_gig",
+                                     {"gig_id": "busk_corner"})
+                    gained = load_env(svc, st)["player"].money - before
+                    self.assertGreater(gained, 0, seed)
+                    self.assertLessEqual(gained, 60, seed)
+                    if fame_mod.small_sums_remaining(
+                            load_env(svc, st)) == 0:
+                        exhausted_at = i + 1
+                else:
+                    rev = st["revision"]
+                    with self.assertRaises(GameError) as ctx:
+                        svc.command(st["game_id"], rev,
+                                    f"gig-{seed}-{i}", "play_gig",
+                                    {"gig_id": "busk_corner"})
+                    self.assertEqual(ctx.exception.code, "not_allowed",
+                                     seed)
+                    self.assertEqual(ctx.exception.status, 409, seed)
+                    self.assertEqual(ctx.exception.message,
+                                     SMALL_SUMS_EXHAUSTED_REASON, seed)
+                    self.assertEqual(load_env(svc, st)["revision"], rev,
+                                     seed)
+            self.assertIsNotNone(exhausted_at, seed)
+            self.assertLess(exhausted_at, 50, seed)
+            env = load_env(svc, st)
+            self.assertEqual(env["player"].money, 1500, seed)
+            self.assertEqual(env["player"].age, 13, seed)
+            self.assertEqual(st["fame"]["music"]["gigs_played"],
+                             exhausted_at, seed)
+            legs = [r for r in env["ledger"]
+                    if "m11:minor_gig:" in r["source_key"]]
+            self.assertEqual(len(legs), exhausted_at, seed)
+            self.assertEqual(sum(r["amount"] for r in legs), 500, seed)
+            self.assertEqual(len({r["source_key"] for r in legs}),
+                             len(legs), seed)
+            self.assertTrue(all(r["amount"] > 0 for r in legs), seed)
+            # query and dispatch agree verbatim once the cap is spent
+            self.assertEqual(fame_mod.small_sums_remaining(env), 0, seed)
+            ok, reason = fame_mod.gig_eligibility(env, kid, "busk_corner")
+            self.assertFalse(ok, seed)
+            self.assertEqual(reason, SMALL_SUMS_EXHAUSTED_REASON, seed)
+            with self.assertRaises(PermissionError) as bctx:
                 busk(env, kid, amount=50)
+            self.assertEqual(str(bctx.exception),
+                             SMALL_SUMS_EXHAUSTED_REASON, seed)
+            # next year's turn resets the budget and re-opens the gate
+            env["turn"]["turn_id"] = f"t_next_{seed}"
+            self.assertEqual(fame_mod.small_sums_remaining(env), 500,
+                             seed)
+            self.assertTrue(fame_mod.gig_eligibility(
+                env, kid, "busk_corner")[0], seed)
+
+    def test_event_busking_clamps_to_remaining_cap_and_keeps_walk_away(self):
+        """Codex #3 R2 event route: m11_mus_busking_day pays only the
+        $10 remainder; once exhausted, the event busk op refuses with
+        the same not_allowed reason while walk_past stays free."""
+        import random as _random
+        from src.game import events as event_mod, rule_adapter
+        from src.game.context import RuleContext
+        from src.game.features import fame as fame_mod
+        from src.game.features.fame.deals import (
+            SMALL_SUMS_EXHAUSTED_REASON)
+        from src.menus import rule_actions
+        for seed in SEEDS:
+            svc = make_service()
+            st, env = setup(svc, seed, age=13, money=1000)
+            kid = env["player"]
+            self._grant_skill(env, kid, 10)
+            svc._save(env)
+            st = svc.command(st["game_id"], st["revision"],
+                             f"first-{seed}", "play_gig",
+                             {"gig_id": "busk_corner"})
+            env = load_env(svc, st)
+            # leave exactly $10 (below the $15 min draw) of the budget
+            busk(env, kid, amount=fame_mod.small_sums_remaining(env) - 10)
+            self.assertEqual(fame_mod.small_sums_remaining(env), 10, seed)
+            ev = next(e for e in event_mod.EventEngine(
+                event_mod.load_event_files()).events
+                if e["id"] == "m11_mus_busking_day")
+            pending = event_mod.EventEngine.instantiate3(
+                ev, env["next_decision_num"], _random.Random(1),
+                event_mod.GameContext(env, svc))
+            play_opt = next(o for o in pending["options"]
+                            if o["id"].endswith("_play"))
+            walk_opt = next(o for o in pending["options"]
+                            if o["id"].endswith("_walk_past"))
+            self.assertTrue(play_opt["enabled"], seed)
+            self.assertTrue(walk_opt["enabled"], seed)
+            self.assertFalse(walk_opt.get("_cost"), seed)
+            before = env["player"].money
+            result = rule_actions.resolve_choice(
+                RuleContext(env, svc), pending, play_opt["id"], {},
+                _random.Random(1))
+            rule_adapter.post_money_entries(
+                env, svc, env["turn"]["turn_id"], kid.age,
+                result.get("money_entries"))
+            # the min $15 draw is clamped to the $10 remainder
+            self.assertEqual(env["player"].money - before, 10, seed)
+            self.assertEqual(fame_mod.small_sums_remaining(env), 0,
+                             seed)
+            self.assertEqual(env["fame"]["music"]["gigs_played"], 2,
+                             seed)
+            # a fresh busking event once the cap is spent: play refuses
+            # with the exact query reason; walk_past stays free
+            exhausted_ev = event_mod.EventEngine.instantiate3(
+                ev, env["next_decision_num"] + 1, _random.Random(1),
+                event_mod.GameContext(env, svc))
+            play_again = next(o for o in exhausted_ev["options"]
+                              if o["id"].endswith("_play"))
+            walk_again = next(o for o in exhausted_ev["options"]
+                              if o["id"].endswith("_walk_past"))
+            self.assertTrue(walk_again["enabled"], seed)
+            with self.assertRaises(rule_actions.RuleError) as ectx:
+                rule_actions.resolve_choice(
+                    RuleContext(env, svc), exhausted_ev, play_again["id"],
+                    {}, _random.Random(1))
+            self.assertEqual(ectx.exception.code, "not_allowed", seed)
+            self.assertEqual(ectx.exception.message,
+                             SMALL_SUMS_EXHAUSTED_REASON, seed)
+            self.assertEqual(env["fame"]["music"]["gigs_played"], 2,
+                             seed)
+            cash_before_walk = env["player"].money
+            walk_result = rule_actions.resolve_choice(
+                RuleContext(env, svc), exhausted_ev, walk_again["id"],
+                {}, _random.Random(1))
+            rule_adapter.post_money_entries(
+                env, svc, env["turn"]["turn_id"], kid.age,
+                walk_result.get("money_entries"))
+            self.assertEqual(env["player"].money, cash_before_walk, seed)
 
     def test_scandal_duration_is_years_not_commands(self):
-        """Codex #4: posting and resolving between birthdays must
-        not age the scandal — only birthdays do."""
+        """Codex #4 repro: numeric service-minted turn ids, 4 posts +
+        pending resolves each year; the scandal stays active at age
+        26 and 27 (2 yearly advances) and only fades at 28."""
         for seed in SEEDS:
             svc = make_service()
             st, env = setup(svc, seed, age=25, money=5000)
             player = env["player"]
             open_account(env, player, platform_id="chatterbox",
                          handle="@ada.lee")
+            svc._save(env)
+            st = svc.command(st["game_id"], st["revision"],
+                             f"acct-{seed}", "open_account",
+                             {"platform_id": "lenswall", "handle": "@ada.lens"})
+            env = load_env(svc, st)
+            start_turn = env["turn"]["turn_id"]
+            self.assertTrue(start_turn.replace("t_", "").isdigit(),
+                            start_turn)
             sid = start_scandal(env, player, kind="rumour",
                                 label="The rumour", severity=1)
+            self.assertEqual(ensure_fame(env)["scandals"][-1][
+                "age_at_start"], 25, seed)
             svc._save(env)
             # four posts + a pending resolve per year across three
-            # years of REAL age_ups
+            # years of REAL age_ups; turn ids stay service-minted
             for year in range(3):
                 env = load_env(svc, st)
-                env["turn"]["turn_id"] = f"t_s{year}"
-                for _ in range(4):
-                    post(env, player, platform_id="chatterbox",
-                         post_kind="quiet_update")
-                svc._save(env)
+                for p in range(4):
+                    st = svc.command(
+                        st["game_id"], st["revision"],
+                        f"post-{seed}-{year}-{p}", "post",
+                        {"platform_id": "chatterbox",
+                         "post_type_id": "quiet_update"})
                 st = svc.command(st["game_id"], st["revision"],
                                  f"sc-{seed}-{year}", "age_up", {})
                 guard = 0
                 while st.get("pending_decision") and guard < 20:
                     d = st["pending_decision"]
-                    opt = next(o for o in d["options"]
-                               if o.get("enabled", True))
+                    # the last option is C's free alternative (avoids
+                    # the skill-gated gig option tracked in Codex #6)
+                    opt = [o for o in d["options"]
+                           if o.get("enabled", True)][-1]
                     st = svc.command(st["game_id"], st["revision"],
                                      f"sc-{seed}-{year}-{guard}",
                                      "resolve_decision",
                                      {"decision_id": d["id"],
                                       "option_id": opt["id"]})
                     guard += 1
-            env = load_env(svc, st)
-            # three birthdays passed: the ratified 3-year scandal
-            # has JUST faded (not earlier, not by command count)
-            scandal = next(s for s in ensure_fame(env)["scandals"]
-                           if s["scandal_id"] == sid)
-            self.assertEqual(scandal["status"], "faded", seed)
-            # and at age 27 with 2 birthdays it would still be live
-            svc2 = make_service()
-            st2, env2 = setup(svc2, seed, age=25, money=5000)
-            p2 = env2["player"]
-            open_account(env2, p2, platform_id="chatterbox",
-                         handle="@ada.lee")
-            sid2 = start_scandal(env2, p2, kind="rumour",
-                                 label="The rumour", severity=1)
-            env2["turn"]["turn_id"] = "t_q0"
-            for _ in range(4):  # posts, no ageing (cadence cap)
-                post(env2, p2, platform_id="chatterbox",
-                     post_kind="quiet_update")
-            run_hook(svc2, env2, "q")
-            scandal2 = next(s for s in ensure_fame(env2)["scandals"]
-                            if s["scandal_id"] == sid2)
-            self.assertEqual(scandal2["status"], "active", seed)
+                env = load_env(svc, st)
+                scandal = next(s for s in ensure_fame(env)["scandals"]
+                               if s["scandal_id"] == sid)
+                # turn ids jumped by >3 per year from commands, yet
+                # the scandal only fades after the THIRD birthday
+                turn_num = int(env["turn"]["turn_id"].split("_")[-1])
+                start_num = int(start_turn.split("_")[-1])
+                if year < 2:
+                    self.assertEqual(scandal["status"], "active",
+                                     (seed, year, turn_num - start_num))
+                    self.assertTrue(has_active_scandal(env, player),
+                                    seed)
+                else:
+                    self.assertEqual(scandal["status"], "faded", seed)
+                    self.assertGreater(turn_num - start_num, 3, seed)
 
     def test_next_step_ready_seam(self):
         """Codex #2 (A side): the readiness probe C's showcase

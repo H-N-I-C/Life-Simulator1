@@ -465,6 +465,20 @@ async function controlsFlow() {
   ok(byClass(occ2, "v2fm-error")[0].textContent ===
      "you must be 18 or older for that gig",
      "a control's typed refusal renders verbatim");
+  const JOIN_SPEC = { id: "join_music", label: "Become a Bedroom Musician",
+    category: "fame", role_id: "bedroom_musician", enabled: true,
+    reason: null, limits: [], known_costs: [] };
+  const calls3 = [];
+  const occ3 = new El("div");
+  mountMusicTrack(occ3, hooks(calls3,
+                              normalizeState(rawState(FAMOUS, [JOIN_SPEC]))));
+  byClass(occ3, "v2fm-tile").find(
+    (t) => t.dataset.actionId === "join_music").click();
+  byClass(occ3, "v2fm-confirm-go")[0].click();
+  await Promise.resolve(); await Promise.resolve();
+  ok(calls3.length === 1 && calls3[0].id === "join_music" &&
+     calls3[0].payload.role_id === "bedroom_musician",
+     "a join control dispatches join_music {role_id}");
 }
 
 await postFlow();

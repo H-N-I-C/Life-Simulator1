@@ -3354,18 +3354,6 @@ class GameService:
             raise _conflict("not_allowed", str(e)) from e
         except ValueError as e:
             raise _invalid(str(e)) from e
-        # Codex M11 #1: when the PUBLIC careers path exits (resign),
-        # the music track state must agree — the Fame summary and
-        # Occupation never disagree
-        if action == "careers_resign" \
-                and not getattr(player, "has_job", False):
-            try:
-                from src.game.features.fame import music as \
-                    _music_mod
-                if _music_mod.track_state(env, player)["role_id"]:
-                    _music_mod.quit_track(env, player)
-            except Exception:
-                pass
         turn_id = env["turn"].get("turn_id", f"t_{env['revision'] + 1}")
         rule_adapter.post_money_entries(
             env, self, turn_id, player.age, result.get("money_entries"))

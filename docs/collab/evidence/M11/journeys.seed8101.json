@@ -1,0 +1,122 @@
+{
+ "seed_base": 8101,
+ "counts": {
+  "PASS": 13,
+  "PENDING": 2,
+  "FAIL": 1
+ },
+ "rows": [
+  {
+   "journey": "m11_j1",
+   "step": "surface",
+   "title": "A: state.fame projected",
+   "status": "PASS",
+   "detail": "state.fame projected"
+  },
+  {
+   "journey": "m11_j1",
+   "step": "open_cadence",
+   "title": "13+ parental_safety; cadence 409; zero posting legs",
+   "status": "PASS",
+   "detail": "opened chatterbox at 22 (parental_safety=False); 4 post(s), cap refused typed 409, zero money legs"
+  },
+  {
+   "journey": "m11_j1",
+   "step": "growth_decay",
+   "title": "organic growth; inactive-year decay",
+   "status": "PASS",
+   "detail": "followers 0 -> peak 168 -> 108 after a quiet year (decayed=True)"
+  },
+  {
+   "journey": "m11_j2",
+   "step": "join_busk",
+   "title": "join_music; busk at 13; 18+ gig 409 for a minor",
+   "status": "PASS",
+   "detail": "on the track: busking legal at 13 (small sums), the 18+ gig refuses typed 409 for a minor"
+  },
+  {
+   "journey": "m11_j2",
+   "step": "the_break",
+   "title": "the fame gate is real; growth clears it",
+   "status": "PENDING",
+   "detail": "C: no play_gig specs at 19"
+  },
+  {
+   "journey": "m11_j3",
+   "step": "scandal_recovery",
+   "title": "ruling 9: a free option always exists and resolves",
+   "status": "PENDING",
+   "detail": "C: no m11 scandal/sponsorship pending served in 14 years (content odds)"
+  },
+  {
+   "journey": "m11_j3",
+   "step": "no_inherit",
+   "title": "ruling 5: the heir starts unfamous",
+   "status": "PASS",
+   "detail": "fame died with the life (parent reached 17 followers; the heir starts unfamous)"
+  },
+  {
+   "journey": "m11_j4",
+   "step": "conservation",
+   "title": "delta == leg sum",
+   "status": "PASS",
+   "detail": "delta 14754 == sum of 3 leg(s)"
+  },
+  {
+   "journey": "m11_j4",
+   "step": "ui_surface",
+   "title": "B: Fame screen + famous-only chip 390/320",
+   "status": "PASS",
+   "detail": "Fame screen opens; the chip follows the famous-only rule"
+  },
+  {
+   "journey": "m11_j5",
+   "step": "careers_resign",
+   "title": "labelled assignment; the advertised careers_resign exits cleanly (no KeyError)",
+   "status": "PASS",
+   "detail": "the music assignment is labelled (Bedroom Musician @ The music circuit) and careers_resign exits cleanly"
+  },
+  {
+   "journey": "m11_j6",
+   "step": "the_break",
+   "title": "ready next_step -> advance_track advertised and dispatchable",
+   "status": "PASS",
+   "detail": "next_step open_mic_regular was ready; advance_track advertised and promoted to it"
+  },
+  {
+   "journey": "m11_j7",
+   "step": "busk_cap",
+   "title": "50 minor busk commands in one year pay at most BUSK_PER_YEAR_CAP",
+   "status": "PASS",
+   "detail": "50 busking commands in one year paid 500 total (cap $500, 39 refused)"
+  },
+  {
+   "journey": "m11_j8",
+   "step": "scandal_years",
+   "title": "active through 2 yearly advances with command volume; fades after 3",
+   "status": "FAIL",
+   "detail": "scandal still active after 3 yearly advances \u2014 SCANDAL_FADE_YEARS never fires"
+  },
+  {
+   "journey": "m11_j9",
+   "step": "post_parity",
+   "title": "after the cadence every post spec is disabled with a reason",
+   "status": "PASS",
+   "detail": "all 5 post specs disabled with a reason after 4 post(s); the year refused typed 409"
+  },
+  {
+   "journey": "m11_j10",
+   "step": "gig_option_gate",
+   "title": "the showcase's paid option is gated on the gig's prerequisites at serve time",
+   "status": "PASS",
+   "detail": "play_straight gated at serve time: your playing isn't ready for that gig yet"
+  },
+  {
+   "journey": "m11_j11",
+   "step": "occupation_controls",
+   "title": "ruling 8: controls on Occupation; Fame keeps summary + shortcut 390/320",
+   "status": "PASS",
+   "detail": "track controls live on Occupation at 390 and 320; the Fame screen keeps the summary + shortcut"
+  }
+ ]
+}

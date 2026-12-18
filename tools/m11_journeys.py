@@ -3,10 +3,10 @@
     python3 tools/m11_journeys.py [--seed N]
 
 Plays tests/browser/m11_journeys.py against the real service + headless
-Chromium at 390x844 and 320x844: the violin arc (start -> tradeoff ->
-overcommit -> complete), the remembered letter (record -> fires once ->
-undo replay), abandon semantics, budget/spec parity, conservation +
-migration, no-trap starts, and the Activities projects module.
+Chromium at 390x844 and 320x844: growing an audience (cadence, decay),
+the music track (busking, the fame gate, the break), scandals and free
+recovery, succession, conservation, the UI surface, and the seven
+standing Codex-M11-repro journeys (m11_j5-m11_j11).
 Honest PASS/FAIL/PENDING/SKIP per step (M3/M4/M5 rules); FAIL gates the
 exit code. PENDING dominates while A/B/C surfaces are still landing.
 
@@ -49,6 +49,14 @@ class M11JourneyCtx(JourneyCtx):
         asserts envelope-authoritative fields the projection may omit
         (e.g. the pet's drawn lifespan). Read-only."""
         return RUNNER["httpd"].service._load(self.game_id)
+
+    def qa_env_call(self, fn):
+        """QA read-only probe (journeys only): load the game's env,
+        return fn(env, service). NEVER saves — serve-time probes
+        (e.g. instantiating a v3 event to inspect its advertised
+        options) must not mutate the save."""
+        svc = RUNNER["httpd"].service
+        return fn(svc._load(self.game_id), svc)
 
     def strip_to_legacy_m11(self):
         """QA hook (journeys only): turn this game's save into a pre-M11

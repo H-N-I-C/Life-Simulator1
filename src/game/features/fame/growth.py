@@ -59,12 +59,3 @@ def annual_hook(env, service, rng=None):
     if not active_scandals and fm["reputation"] != 50:
         fm["reputation"] += 1 if fm["reputation"] < 50 else -1
     return events, []
-
-
-def _age(since_turn, year):
-    """Turn ids sort by year within a life; a year-based age proxy."""
-    try:
-        return int(str(year).split("_")[-1]) \
-            - int(str(since_turn).split("_")[-1])
-    except (ValueError, IndexError):
-        return 0
