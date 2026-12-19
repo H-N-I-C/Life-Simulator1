@@ -76,6 +76,11 @@ def post_type(post_type_id):
     return None
 
 
+def post_feed_text(post_type_id):
+    row = post_type(post_type_id)
+    return (row or {}).get("text")
+
+
 # ------------------------------------------------------------ music track
 
 def load_music_track(reload=False):
@@ -192,6 +197,7 @@ def _validate_post_types(d):
             raise FameDataError("%s: not in the frozen POST_KINDS"
                                 % where)
         _require_str(p, "label", where)
+        _require_str(p, "text", where)
         fits = p.get("platform_fit")
         if not isinstance(fits, list) or not fits:
             raise FameDataError("%s: platform_fit" % where)

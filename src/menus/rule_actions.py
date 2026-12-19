@@ -4833,7 +4833,7 @@ def asset_specs(context):
             continue
         ok, reason = _take_loan_gate(env, p, product)
         specs.append({**base, "id": "take_loan",
-                      "label": "Take a %s" % product["label"].lower(),
+                      "label": "Take %s" % _indefinite_name(product["label"].lower()),
                       "product_id": product["product_id"], "enabled": ok,
                       "reason": reason,
                       "known_costs": [{"label": "Borrow",
@@ -5867,7 +5867,7 @@ def place_specs(context):
         costs = ([{"label": "Adoption fee", "amount": fee}]
                  if fee else [])
         specs.append({**base, "id": "adopt_pet",
-                      "label": "Adopt a %s" % sp["label"].lower(),
+                      "label": "Adopt %s" % _indefinite_name(sp["label"].lower()),
                       "species_id": sp["species_id"],
                       "min_age": sp["min_age"], "enabled": ok,
                       "reason": reason, "known_costs": costs,
@@ -7523,6 +7523,11 @@ _FAME_SELF_ACTIONS = {
 }
 
 
+def _indefinite_name(label):
+    article = "an" if str(label)[:1].lower() in "aeiou" else "a"
+    return "%s %s" % (article, label)
+
+
 def fame_specs(context):
     """C-owned M11 specs (B's Fame screen renders these). Pure read;
     empty until A's fame engine lands (the M10 pattern)."""
@@ -7585,7 +7590,7 @@ def fame_specs(context):
         else:
             ok, reason = _music_gate(env, p, role, track)
         specs.append({**base, "id": "join_music",
-                      "label": "Become a %s" % role["label"],
+                      "label": "Become %s" % _indefinite_name(role["label"]),
                       "role_id": role["role_id"],
                       "enabled": ok, "reason": reason,
                       "known_costs": []})

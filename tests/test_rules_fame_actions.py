@@ -429,6 +429,40 @@ class FameActionTests(unittest.TestCase):
                               _ForcedRng(0.0))
         self.assertEqual(cm.exception.code, "not_allowed")
 
+    def test_labels_use_an_before_vowel_roles(self):
+        st = self.svc.get_state(self.gid)
+        joins = {a["role_id"]: a["label"]
+                 for a in st["available_actions"]
+                 if a["id"] == "join_music"}
+        self.assertEqual(joins["bedroom_musician"],
+                         "Become a Bedroom Musician")
+        self.assertEqual(joins["open_mic_regular"],
+                         "Become an Open Mic Regular")
+        self.assertTrue(joins["recording_artist"].startswith(
+            "Become a ") or joins["recording_artist"].startswith(
+                "Become an "))
+        import re as _re
+        for label in joins.values():
+            self.assertIsNone(_re.search(r"\ba [aeiouAEIOU]", label),
+                              label)
+        self.assertEqual(ra._indefinite_name("Open Mic Regular"),
+                         "an Open Mic Regular")
+        self.assertEqual(ra._indefinite_name("Arena act"), "an Arena act")
+        self.assertEqual(ra._indefinite_name("Bedroom Musician"),
+                         "a Bedroom Musician")
+
+    def test_post_types_provide_feed_text_for_A(self):
+        from src.game.content import fame as content
+        rows = content.load_post_types(reload=True)["post_types"]
+        self.assertEqual(len(rows), 8)
+        for row in rows:
+            self.assertIsInstance(row["text"], str)
+            self.assertTrue(row["text"].strip())
+            self.assertEqual(content.post_feed_text(row["post_type_id"]),
+                             row["text"])
+            self.assertNotIn("{", row["text"])
+        self.assertIsNone(content.post_feed_text("not_a_post_kind"))
+
 
 if __name__ == "__main__":
     unittest.main()

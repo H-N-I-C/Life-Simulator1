@@ -199,7 +199,13 @@ export function mountMusicTrack(root, hooks) {
 
   function render() {
     for (const n of [...root.children]) n.remove();
-    const specs = trackSpecs(hooks);
+    const music = (fameOf(hooks) || {}).music || null;
+    let specs = trackSpecs(hooks);
+    const onTrack = (music && music.on_track) ||
+                    specs.some((a) => a.id === "quit_music");
+    if (onTrack) {
+      specs = specs.filter((a) => a.id !== "join_music");
+    }
     if (!specs.length) {
       pendingConfirm = null;
       root.hidden = true;
@@ -351,9 +357,10 @@ export function mountFame(root, hooks) {
     feedCard.id = "v2fm-feed";
     feedCard.appendChild(el("h2", "v2fm-card-title", "Your feed"));
     // A's landed projection names the capped history "feed" (draft said
-    // "posts" — both accepted, feed first). Entries carry kind,
-    // platform_label and engagement, all verbatim; internal turn ids
-    // never render.
+    // "posts" — both accepted, feed first). Render A's composed `line`
+    // verbatim when present, else compose from text/platform_label/
+    // engagement_label (legacy kind/engagement fallback). Internal turn
+    // ids never render.
     const posts = Array.isArray(fame.feed) ? fame.feed
       : (Array.isArray(fame.posts) ? fame.posts : []);
     if (posts.length) {
@@ -361,10 +368,12 @@ export function mountFame(root, hooks) {
         if (!p) continue;
         const line = el("p", "v2fm-post-line");
         const label = p.text || p.kind || p.post_id || "";
-        line.textContent = label +
-          (p.platform_label || p.platform_id ? " — " +
+        const eng = p.engagement_label != null ? p.engagement_label
+          : (Number.isFinite(p.engagement) ? p.engagement : null);
+        line.textContent = p.line ||
+          (label + (p.platform_label || p.platform_id ? " — " +
             (p.platform_label || p.platform_id) : "") +
-          (Number.isFinite(p.engagement) ? " · " + p.engagement : "");
+           (eng !== null ? " · " + eng : ""));
         feedCard.appendChild(line);
       }
     } else {

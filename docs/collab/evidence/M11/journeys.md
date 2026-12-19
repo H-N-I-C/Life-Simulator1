@@ -26,10 +26,10 @@ Harness: tools/m11_journeys.py + tests/browser/m11_journeys.py — real service 
 - **PASS** `the_break` — next_step open_mic_regular was ready; advance_track advertised and promoted to it
 
 ## m11_j7
-- **PASS** `busk_cap` — 50 busking commands in one year paid 500 total (cap $500, 41 refused)
+- **PASS** `busk_cap` — 50 busking commands in one year paid 500 total (cap $500, 31 refused)
 
 ## m11_j8
-- **FAIL** `scandal_years` — scandal still active after 3 yearly advances — SCANDAL_FADE_YEARS never fires
+- **PASS** `scandal_years` — active through 2 yearly advances with command volume, faded on the 3rd: ['active', 'active', 'faded']
 
 ## m11_j9
 - **PASS** `post_parity` — all 5 post specs disabled with a reason after 4 post(s); the year refused typed 409
@@ -40,4 +40,4 @@ Harness: tools/m11_journeys.py + tests/browser/m11_journeys.py — real service 
 ## m11_j11
 - **PASS** `occupation_controls` — track controls live on Occupation at 390 and 320; the Fame screen keeps the summary + shortcut
 
-Counts: {"PASS": 13, "PENDING": 2, "FAIL": 1}
+Counts: {"PASS": 14, "PENDING": 2}

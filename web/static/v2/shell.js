@@ -105,7 +105,16 @@ export function mountShell(host, hooks, opts = {}) {
   ageEl.setAttribute("aria-label", "Current age");
   nameRow.append(nameEl, ageEl);
   const subEl = el("div", "v2-header-sub");
-  id.append(nameRow, subEl);
+  // M11 (ruling 6) fame chip lives on its own line under the subtitle
+  // inside the flexible id column — keeping cashEl narrow so the player
+  // name and Age chip do not collapse at 320/390 widths.
+  const fameChip = el("button", "v2-header-fame", "");
+  fameChip.type = "button";
+  fameChip.hidden = true;
+  fameChip.addEventListener("click", () => {
+    if (typeof opts.onFame === "function") opts.onFame();
+  });
+  id.append(nameRow, subEl, fameChip);
   const cashEl = el("div", "v2-header-cash");
   const moreBtn = el("button", "v2-header-btn", "⋯");
   moreBtn.type = "button";
@@ -608,19 +617,15 @@ export function mountShell(host, hooks, opts = {}) {
     }
     // M11 (ruling 6): ONE compact fame chip, ONLY when famous AND with
     // an audience — a never-famous life (and every pre-M11 save) shows
-    // nothing. The chip opens the Fame screen. cashEl is wiped and
-    // rebuilt every sync, so the chip is re-created every sync too.
+    // nothing. The chip opens the Fame screen; mounted once under the
+    // subtitle and only toggled here.
     const famous = fameIsRelevant(state.fame);
+    fameChip.hidden = !famous;
     if (famous) {
-      const chip = el("button", "v2-header-fame",
-                      "\u2605 " + fameChipText(state.fame));
-      chip.type = "button";
-      chip.title = fameChipText(state.fame);
-      chip.setAttribute("aria-label", "Fame: " + fameChipText(state.fame));
-      chip.addEventListener("click", () => {
-        if (typeof opts.onFame === "function") opts.onFame();
-      });
-      cashEl.appendChild(chip);
+      fameChip.textContent = "\u2605 " + fameChipText(state.fame);
+      fameChip.title = fameChipText(state.fame);
+      fameChip.setAttribute("aria-label",
+                            "Fame: " + fameChipText(state.fame));
     }
     // M8 (ruling 1): the Legacy screen hides until A projects
     // state.legacy — pre-M8 saves never see the entry.

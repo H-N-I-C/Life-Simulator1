@@ -1,9 +1,8 @@
 {
  "seed_base": 8309,
  "counts": {
-  "PASS": 13,
-  "PENDING": 2,
-  "FAIL": 1
+  "PASS": 14,
+  "PENDING": 2
  },
  "rows": [
   {
@@ -88,14 +87,14 @@
    "step": "busk_cap",
    "title": "50 minor busk commands in one year pay at most BUSK_PER_YEAR_CAP",
    "status": "PASS",
-   "detail": "50 busking commands in one year paid 500 total (cap $500, 41 refused)"
+   "detail": "50 busking commands in one year paid 500 total (cap $500, 31 refused)"
   },
   {
    "journey": "m11_j8",
    "step": "scandal_years",
    "title": "active through 2 yearly advances with command volume; fades after 3",
-   "status": "FAIL",
-   "detail": "scandal still active after 3 yearly advances \u2014 SCANDAL_FADE_YEARS never fires"
+   "status": "PASS",
+   "detail": "active through 2 yearly advances with command volume, faded on the 3rd: ['active', 'active', 'faded']"
   },
   {
    "journey": "m11_j9",

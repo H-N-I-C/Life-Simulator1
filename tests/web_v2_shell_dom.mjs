@@ -703,5 +703,25 @@ testAsync("§Undo: a changed revision or life requires a fresh confirmation", as
   await tick();await tick();shell.unmount();
 });
 
+test("M11 polish: fame chip sits on its own row inside the id column, not in cash", () => {
+  let opened = 0;
+  const { host, shell } = setup({ onFame: () => { opened += 1; } },
+    { fame: { accounts: [], total_followers: 1500, fame_level: "local" } });
+  shell.sync();
+  const chips = host.findAll((n) => n._classes && n._classes.has("v2-header-fame"));
+  assert.equal(chips.length, 1, "one fame chip mounted");
+  const chip = chips[0];
+  assert.equal(chip.hidden, false, "famous chip visible");
+  assert.ok(chip.parent && chip.parent._classes.has("v2-header-id"),
+            "chip parent is the header id column");
+  let inCash = false;
+  for (let n = chip; n; n = n.parent) {
+    if (n._classes && n._classes.has("v2-header-cash")) inCash = true;
+  }
+  assert.equal(inCash, false, "chip is not inside the cash column");
+  chip.click();
+  assert.equal(opened, 1, "chip still opens Fame");
+});
+
 console.log(passed + " v2-shell DOM tests passed" +
             (process.exitCode ? " (with failures)" : ""));

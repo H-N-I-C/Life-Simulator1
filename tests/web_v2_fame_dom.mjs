@@ -240,6 +240,24 @@ const byClass = (r, cls) => r.query((n) =>
      "projected post history (A's 'feed' field) renders kind/platform_label/engagement verbatim");
   ok(!feed.textContent.includes("t_000"),
      "internal turn ids never reach the feed lines");
+  const withText = { ...POSTS_HISTORY,
+    feed: [{ ...POSTS_HISTORY.feed[0],
+             text: "My honest caption from the server" }] };
+  const root2 = new El("div");
+  mountFame(root2, hooks([], normalizeState(rawState(withText, []))));
+  const feed2 = byClass(root2, "v2fm-card").find((c) => c.id === "v2fm-feed");
+  ok(feed2.textContent.includes("My honest caption from the server") &&
+     !feed2.textContent.includes("cover_song —"),
+     "when projection supplies feed text it renders instead of raw kind");
+  const withLine = { ...POSTS_HISTORY,
+    feed: [{ ...POSTS_HISTORY.feed[0],
+             line: "Server caption — Videogram · 412 likes · 34 comments" }] };
+  const root3 = new El("div");
+  mountFame(root3, hooks([], normalizeState(rawState(withLine, []))));
+  const feed3 = byClass(root3, "v2fm-card").find((c) => c.id === "v2fm-feed");
+  ok(feed3.textContent.includes("Server caption — Videogram · 412 likes · 34 comments") &&
+     !feed3.textContent.includes("cover_song"),
+     "projection feed line renders verbatim over kind/engagement");
 }
 {
   const st = normalizeState(rawState(FAMOUS, []));
@@ -479,6 +497,24 @@ async function controlsFlow() {
   ok(calls3.length === 1 && calls3[0].id === "join_music" &&
      calls3[0].payload.role_id === "bedroom_musician",
      "a join control dispatches join_music {role_id}");
+  const onTrackSpecs = [JOIN_SPEC, GIG_SPEC,
+    { id: "advance_track", label: "Break through as Open Mic Regular",
+      category: "fame", role_id: "open_mic_regular", enabled: true,
+      reason: null, limits: [], known_costs: [] },
+    { id: "quit_music", label: "Step away from Bedroom Musician",
+      category: "fame", enabled: true, reason: null,
+      limits: [], known_costs: [] },
+    { id: "hire_manager", label: "Hire a manager ($500 signing fee)",
+      category: "fame", enabled: true, reason: null,
+      limits: [], known_costs: [] }];
+  const stOn = normalizeState(rawState(MUSIC_SUMMARY, onTrackSpecs));
+  const occOn = new El("div");
+  mountMusicTrack(occOn, hooks([], stOn));
+  const onIds = byClass(occOn, "v2fm-tile").map((t) => t.dataset.actionId);
+  ok(!onIds.includes("join_music") && onIds.includes("advance_track") &&
+     onIds.includes("play_gig") && onIds.includes("quit_music") &&
+     onIds.includes("hire_manager"),
+     "on track: join tiles hidden; advance, gigs, quit and manager remain");
 }
 
 await postFlow();

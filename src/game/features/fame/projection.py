@@ -21,6 +21,50 @@ def _platform_label(env, platform_id):
     return platform_id
 
 
+def _post_text(kind):
+    """The display caption for a feed row (M11 polish): C's authored
+    post_feed_text verbatim, falling back to C's post-type label and
+    finally the stored kind for legacy/unknown kinds."""
+    try:
+        from src.game.content import fame as content
+        text = content.post_feed_text(kind)
+        if isinstance(text, str) and text.strip():
+            return text
+        row = content.post_type(kind)
+        if isinstance(row, dict) and row.get("label"):
+            return row["label"]
+    except Exception:
+        pass
+    return kind
+
+
+def _engagement_label(likes, comments):
+    like_word = "like" if likes == 1 else "likes"
+    comment_word = "comment" if comments == 1 else "comments"
+    return f"{likes:,} {like_word} · {comments:,} {comment_word}"
+
+
+def _feed_row(env, p):
+    """One read-only feed entry (02-contracts-B §1): C's post text,
+    platform tag and labelled engagement (likes + comments), derived
+    deterministically from the stored hash-drawn engagement int so
+    old saves project cleanly with no envelope migration."""
+    platform_label = _platform_label(env, p["platform_id"])
+    text = _post_text(p["kind"])
+    likes = max(0, int(p.get("engagement") or 0))
+    comments = likes // 12
+    engagement_label = _engagement_label(likes, comments)
+    return {
+        "post_id": p["post_id"], "platform_id": p["platform_id"],
+        "platform_label": platform_label,
+        "kind": p["kind"], "text": text, "turn": p["turn"],
+        "engagement": p["engagement"],
+        "likes": likes, "comments": comments,
+        "engagement_label": engagement_label,
+        "line": f"{text} — {platform_label} · {engagement_label}",
+    }
+
+
 def _music_summary(env, person):
     """The Fame-screen track summary (ruling 8: the detail lives in
     Occupation): role label, level n/N, and the NEXT step with its
@@ -77,12 +121,7 @@ def fame_view(env):
         "handle": a["handle"], "followers": a["followers"],
         "parental_safety": bool(a.get("parental_safety")),
     } for pid, a in sorted(fm["accounts"].items())]
-    posts_out = [{
-        "post_id": p["post_id"], "platform_id": p["platform_id"],
-        "platform_label": _platform_label(env, p["platform_id"]),
-        "kind": p["kind"], "turn": p["turn"],
-        "engagement": p["engagement"],
-    } for p in reversed(fm["posts"][-8:])]
+    posts_out = [_feed_row(env, p) for p in reversed(fm["posts"][-8:])]
     return {
         "accounts": accounts_out,
         "total_followers": total_followers(env),

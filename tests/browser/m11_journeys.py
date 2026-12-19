@@ -915,6 +915,13 @@ def m11_j8_scandal_years(ctx):
             return "PENDING", det
         if not ok:
             return "FAIL", det
+        # A's phase-hook resume: an interrupted turn finishes its
+        # remaining hooks (incl. the fame seam) at RESOLVE time, so
+        # the fade may land while draining the year — read the status
+        # only after the post-age drain, never straight after age_up.
+        bad = _drain_no_recovery()
+        if bad:
+            return bad
         sc = [s for s in (_fame(ctx.state()).get("scandals") or [])
               if s.get("scandal_id") == holder["id"]]
         if not sc:

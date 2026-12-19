@@ -468,6 +468,58 @@ def _year_close(env, ctx, service, rng):
             "continuation": None, "finished_turn": True}
 
 
+def _hook_legacy(env, service, rng):
+    from src.game.features.legacy import evaluate as legacy_evaluate
+    return legacy_evaluate.annual_hook(env, service, rng)
+
+
+def _hook_justice(env, service, rng):
+    from src.game.features.justice import sentence as justice_sentence
+    return justice_sentence.annual_hook(env, service, rng)
+
+
+def _hook_fame(env, service, rng):
+    from src.game.features.fame import growth as fame_growth
+    return fame_growth.annual_hook(env, service, rng)
+
+
+# Ordered post-phase hooks (M8 legacy -> M9 justice -> M11 fame in the
+# existing m7_events slot; NO phase reorder). Completion is persisted
+# in env["turn"]["phase_hooks"][phase_id] so a hook that interrupts the
+# year with a pending resumes the REMAINING hooks on the next pass
+# instead of marking the whole phase done and skipping them for the year.
+_PHASE_HOOKS = {
+    "m7_events": (
+        ("legacy", _hook_legacy),
+        ("justice", _hook_justice),
+        ("fame", _hook_fame),
+    ),
+}
+
+
+def _run_phase_hooks(env, service, rng, phase_id, state,
+                     stop_on_pending=True):
+    """Run the registered post-hooks for phase_id in frozen order,
+    skipping any already recorded in state['done']. Each hook's events
+    and money ride the one journal/ledger poster. When stop_on_pending
+    is set (the phase body itself did not open a choice), returns False
+    as soon as a hook opens a pending decision, leaving the remaining
+    hooks for the post-resolve resume pass; True when every hook has
+    completed."""
+    for name, fn in _PHASE_HOOKS.get(phase_id, ()):
+        if name in state["done"]:
+            continue
+        events, money = fn(env, service, rng)
+        rule_adapter.post_money_entries(
+            env, service, env["turn"]["turn_id"], env["player"].age,
+            money)
+        rule_adapter.journal_events(env, events)
+        state["done"].append(name)
+        if stop_on_pending and env.get("pending"):
+            return False
+    return True
+
+
 _DEFAULT_IMPLS = {
     "year_start": _year_start,
     "relations_age": _relations_age,
@@ -566,7 +618,20 @@ def run_turn(env, service, rng):
             if idx >= len(PHASE_ORDER):
                 break
             continue
-        if phase_id in RULE_PHASES:
+        phase_state = None
+        if phase_id in _PHASE_HOOKS:
+            phase_state = turn.setdefault("phase_hooks", {}).setdefault(
+                phase_id, {"body": False, "done": [], "continuation": None})
+        if phase_state is not None and phase_state["body"]:
+            # Resuming after a post-phase hook interrupted the year:
+            # the phase body already ran once — only its remaining
+            # hooks run now, never the body a second time.
+            result = {
+                "events": [], "money_entries": [], "pending_decision": None,
+                "continuation": phase_state["continuation"] or {
+                    "phase_id": PHASE_ORDER[idx + 1], "item_cursor": 0},
+                "finished_turn": False}
+        elif phase_id in RULE_PHASES:
             from src.menus import rule_actions
             born_before = None
             pregnant_before = False
@@ -605,6 +670,9 @@ def run_turn(env, service, rng):
             impl = _DEFAULT_IMPLS.get(phase_id) or _noop_phase(
                 _NOOP_NEXT.get(phase_id, "year_close"))
             result = impl(env, ctx, service, rng)
+        if phase_state is not None and not phase_state["body"]:
+            phase_state["body"] = True
+            phase_state["continuation"] = result.get("continuation")
         rule_adapter.post_money_entries(
             env, service, turn["turn_id"], env["player"].age,
             result.get("money_entries"))
@@ -638,38 +706,28 @@ def run_turn(env, service, rng):
                 env, service, turn["turn_id"], env["player"].age,
                 edu_result.get("money_entries"))
             rule_adapter.journal_events(env, edu_result.get("events"))
-        if phase_id == "m7_events":
-            # §M8 (A-owned, FROZEN §6 — NO new phase): the legacy
-            # evaluator (active goal + pollable achievements) runs at
-            # the year_close seam through the single v3 condition
-            # evaluator; its events journal like every other result
-            from src.game.features.legacy import evaluate as \
-                legacy_evaluate
-            l_events, l_money = legacy_evaluate.annual_hook(
-                env, service, rng)
-            rule_adapter.post_money_entries(
-                env, service, turn["turn_id"], env["player"].age,
-                l_money)
-            rule_adapter.journal_events(env, l_events)
-            # §M9 (ruling 6 — the Age button owns the clock): prison
-            # years accrue here; prison years post NO legs
-            from src.game.features.justice import sentence as \
-                justice_sentence
-            j_events, j_money = justice_sentence.annual_hook(
-                env, service, rng)
-            rule_adapter.post_money_entries(
-                env, service, turn["turn_id"], env["player"].age,
-                j_money)
-            rule_adapter.journal_events(env, j_events)
-            # §M11 (ruling 2 constants): audience growth, scandal
-            # fade, reputation drift — zero rng, no legs
-            from src.game.features.fame import growth as fame_growth
-            f_events, f_money = fame_growth.annual_hook(
-                env, service, rng)
-            rule_adapter.post_money_entries(
-                env, service, turn["turn_id"], env["player"].age,
-                f_money)
-            rule_adapter.journal_events(env, f_events)
+        if phase_state is not None:
+            if result.get("pending_decision"):
+                # The phase body itself served a choice: run the year's
+                # post-hooks now (historical order / RNG stability)
+                # before the stored pending pauses the turn.
+                _run_phase_hooks(env, service, rng, phase_id, phase_state,
+                                 stop_on_pending=False)
+            elif not _run_phase_hooks(env, service, rng, phase_id,
+                                      phase_state):
+                # A post-phase hook opened the pending. Keep the cursor
+                # on THIS phase with the body marked done so the resume
+                # runs only the remaining hooks (never skip them or
+                # re-run the body); apply_cursor_update is bypassed so
+                # the hook's pending is not cleared by result's None.
+                env["turn"]["cursor"] = {"phase_id": phase_id,
+                                         "item_cursor": 0}
+                env["turn"]["interrupted"] = True
+                pending_out = env["pending"]
+                if "id" not in pending_out:
+                    pending_out["id"] = f"d_{env['next_decision_num']}"
+                    env["next_decision_num"] += 1
+                return False
         finished = rule_adapter.apply_cursor_update(env, result)
         from src.game.features.knowledge.core import pending_visible
         if env.get("pending") and not pending_visible(env, env["pending"]):
@@ -687,6 +745,8 @@ def run_turn(env, service, rng):
                 # re-enters THIS phase, not the continuation
                 env["turn"]["cursor"] = {"phase_id": phase_id,
                                          "item_cursor": 0}
+                if phase_state is not None:
+                    turn["phase_hooks"].pop(phase_id, None)
             else:
                 env["turn"]["cursor"] = result.get("continuation") or {
                     "phase_id": PHASE_ORDER[idx + 1], "item_cursor": 0}
@@ -695,6 +755,8 @@ def run_turn(env, service, rng):
                 done[phase_id] = True
             return False
         done[phase_id] = True
+        if phase_state is not None:
+            turn["phase_hooks"].pop(phase_id, None)
         idx += 1
         if finished or idx >= len(PHASE_ORDER):
             break

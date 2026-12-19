@@ -483,6 +483,11 @@ class MusicTrackCase(unittest.TestCase):
                 self.assertIn("platform_label", row, seed)
                 self.assertIn("turn", row, seed)
                 self.assertIn("engagement", row, seed)
+                # unknown/legacy kinds fall back to the stored kind
+                self.assertEqual(row["text"], row["kind"], seed)
+                self.assertIn("engagement_label", row, seed)
+                self.assertTrue(row["line"].startswith(
+                    f"{row['kind']} — Chatterbox · "), seed)
             # more posts than the cap: the feed stays bounded at
             # the newest 8 of the 20-stored history (cadence resets
             # with a new turn)
@@ -529,6 +534,65 @@ class MusicTrackCase(unittest.TestCase):
             music = svc.get_state(st["game_id"])["fame"]["music"]
             self.assertTrue(music["next_step"]["ready"], seed)
             self.assertEqual(music["gigs_played"], 13, seed)
+
+    def test_feed_projects_authored_captions_and_labelled_engagement(self):
+        """M11 polish (02-contracts-B §1): feed rows carry C's verbatim
+        post_feed_text caption plus deterministic likes/comments and a
+        ready-to-render line — never the raw kind slug or an unlabelled
+        number. Reloading a fresh service projects the identical feed."""
+        from src.game.content import fame as content
+        for seed in SEEDS:
+            svc = make_service()
+            st, env = setup(svc, seed, age=20, money=5000)
+            svc._save(env)
+            gid = st["game_id"]
+            for i, (platform_id, post_type_id) in enumerate((
+                    ("chatterbox", "quiet_update"),
+                    ("chatterbox", "hot_take"),
+                    ("lenswall", "song_clip"))):
+                if i in (0, 2):
+                    st = svc.command(gid, st["revision"], f"open-{seed}-{i}",
+                                     "open_account",
+                                     {"platform_id": platform_id,
+                                      "handle": f"@{platform_id[:6]}"})
+                st = svc.command(gid, st["revision"], f"post-{seed}-{i}",
+                                 "post", {"platform_id": platform_id,
+                                          "post_type_id": post_type_id})
+            feed = st["fame"]["feed"]
+            self.assertEqual([r["kind"] for r in feed],
+                             ["song_clip", "hot_take", "quiet_update"],
+                             seed)
+            for row in feed:
+                expected_text = content.post_feed_text(row["kind"])
+                self.assertTrue(expected_text, seed)
+                self.assertEqual(row["text"], expected_text, seed)
+                self.assertNotIn("_", row["text"], seed)
+                likes, comments = row["likes"], row["comments"]
+                self.assertEqual(likes, row["engagement"], seed)
+                self.assertEqual(comments, likes // 12, seed)
+                expected_eng = (f"{likes:,} likes · {comments:,} comments")
+                self.assertEqual(row["engagement_label"], expected_eng,
+                                 seed)
+                self.assertEqual(
+                    row["line"],
+                    f"{expected_text} — {row['platform_label']} · "
+                    f"{expected_eng}", seed)
+                self.assertNotIn("t_000", row["line"], seed)
+            # a fresh GameService instance on the same save_dir sees the
+            # exact same deterministic feed projection
+            reloaded = GameService(svc.save_dir).get_state(gid)
+            self.assertEqual(reloaded["fame"]["feed"], feed, seed)
+            # singular/plural labels come from the stored engagement int
+            env = load_env(svc, st)
+            env["fame"]["posts"][0]["engagement"] = 1
+            env["fame"]["posts"][1]["engagement"] = 12
+            svc._save(env)
+            feed2 = svc.get_state(gid)["fame"]["feed"]
+            by_id = {r["post_id"]: r for r in feed2}
+            self.assertEqual(by_id["p_1"]["engagement_label"],
+                             "1 like · 0 comments", seed)
+            self.assertEqual(by_id["p_2"]["engagement_label"],
+                             "12 likes · 1 comment", seed)
 
 
 class CodexM11Case(unittest.TestCase):

@@ -85,3 +85,7 @@
 - (C) label template 'Become a %s' -> 'an' before vowels ('Become a Open Mic Regular').
 - (B) header crowding at 320/390 when the fame chip shows (name truncates to 'M...').
 - (B, Claude check 2026-12-19) Occupation music card: while on the track, hide the 5 disabled 'Become a ...' join tiles (show only advance / gigs / step away / manager). Screenshot kimi-b-verify-r2-music-advanced-390x844.png.
+
+## From Claude's M11 final look (2026-12-19)
+- (C) Fame post captions: several caption variants per post type (picked deterministically from post id) — feed currently repeats the same line for every post of a kind.
+- (B) Fame feed rows: style as cards/separated rows with engagement on its own muted line, instead of one run-on text line.
