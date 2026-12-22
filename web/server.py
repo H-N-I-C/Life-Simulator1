@@ -116,6 +116,15 @@ def _countries():
                 "India", "Indonesia", "Japan", "Nigeria", "Spain", "UK", "USA"]
 
 
+def _royalty_kingdoms():
+    try:
+        from src.game.content.royalty import creator_kingdom_options
+        rows = creator_kingdom_options()
+        return rows if isinstance(rows, list) else []
+    except Exception:
+        return []
+
+
 def render_svg(app_dict, age, size):
     return avatar_render.render_avatar_svg(app_dict, age, size)
 
@@ -439,6 +448,9 @@ class Handler(BaseHTTPRequestHandler):
                         "countries": _countries(),
                         "age_stages": AGE_LABELS})
             return
+        if path == "/api/royalty-kingdoms":
+            self._json(_royalty_kingdoms())
+            return
         if path == "/api/people":
             self._json(load_people())
             return
@@ -585,6 +597,8 @@ class Handler(BaseHTTPRequestHandler):
                 profile = {k: payload.get(k) for k in (
                     "first_name", "last_name", "gender", "country",
                     "appearance", "seed", "scenario")}
+                if payload.get("royal_origin") is not None:
+                    profile["royal_origin"] = payload["royal_origin"]
                 request_id = self._require_request_id(payload)
                 self._current_request_id = request_id
                 state = self.server.service.new_game(profile, request_id)

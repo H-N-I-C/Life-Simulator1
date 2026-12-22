@@ -6,6 +6,8 @@ money_entries post through the single Ledger authority, pending/continuation
 update the turn cursor. No rule formulas live here.
 """
 
+import textwrap
+
 from src.game.finance import Ledger
 
 
@@ -95,7 +97,11 @@ def apply_effects_bundle(env, service, player, effects, occurrence,
                 "account_owner_id": player.person_id,
                 "category": "other",
                 "amount": value,
-                "description": outcome_text[:80] or occurrence,
+                # Nobody chose to pay this, so it takes at most the cash
+                # on hand; paid choices are gated on affordability.
+                "cap_at_cash": True,
+                "description": textwrap.shorten(
+                    outcome_text, width=80, placeholder="…") or occurrence,
             })
         elif key == "relationship":
             rel = value if isinstance(value, (int, float)) else \

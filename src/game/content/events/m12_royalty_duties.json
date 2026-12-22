@@ -1,0 +1,600 @@
+{
+  "schema_version": 3,
+  "events": [
+    {
+      "id": "m12_roy_shelter_roof_pledge",
+      "family": "duties_service",
+      "arc": "community_commitment_followthrough",
+      "free_alternative": "decline_roof_pledge",
+      "title": "The Leaking Shelter Roof",
+      "text": "At an open meeting of the neighbourhood shelter committee, volunteers ask whether the royal household can lend real weight to their roof-repair appeal. You may commit to a later practical follow-through or simply wish them well without making a promise.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c3_committed_kitchen_shift",
+            "value": false
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c3_committed_public_appeal",
+            "value": false
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "commit_kitchen_opening",
+          "label": "Commit to opening a community kitchen day later this year",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_committed_kitchen_shift",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I promised the shelter volunteers that I would personally open a community kitchen day for them when the repairs finish. It is a real promise on my calendar now, though the date can still be talked over honestly with them."
+        },
+        {
+          "id": "commit_civic_appeal",
+          "label": "Commit to hosting a civic reception appeal for donors",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_committed_public_appeal",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I offered to host a civic reception for the shelter's donors to bring the appeal to a wider circle. The committee chair wrote my offer into their minutes with a hopeful grin."
+        },
+        {
+          "id": "decline_roof_pledge",
+          "label": "Decline to make a public pledge today",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I said warmly that I could not promise a royal event today and wished the roof fund well from the back row. Nobody pressed me, and no commitment was added to my year."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_kitchen_followthrough_conflict",
+      "family": "duties_service",
+      "arc": "community_commitment_followthrough",
+      "free_alternative": "reschedule_kitchen_without_pressure",
+      "title": "The Promised Kitchen Day",
+      "text": "The shelter roof repairs are finished and your promised community kitchen opening is due — on the same weekend your family had quietly set aside for a rare private reunion.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c3_committed_kitchen_shift",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "keep_kitchen_opening_promise",
+          "label": "Keep my promise and open the community kitchen",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "open_community_kitchen",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I kept my word and cut the ribbon at the community kitchen opening, meeting volunteers and families over soup and bread. It was tiring work, and my year of official duties has one fewer slot, but the shelter team felt genuinely supported."
+        },
+        {
+          "id": "take_once_year_rest_instead",
+          "label": "Step back for a quiet rest day instead (once this year)",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "rest",
+              "action_id": "royal_rest"
+            }
+          },
+          "outcome_text": "I was honest that I was stretched too thin for a public morning and took a quiet day of rest instead. My household already has a reply to the committee to rearrange the date calmly without drama."
+        },
+        {
+          "id": "reschedule_kitchen_without_pressure",
+          "label": "Decline this date and reschedule with the committee for free",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I phoned the shelter coordinator and explained that family came first this weekend. We agreed to find another date for the kitchen day, with zero cost, no lost duty slots and no hard feelings."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_appeal_followthrough_conflict",
+      "family": "duties_service",
+      "arc": "community_commitment_followthrough",
+      "free_alternative": "reschedule_appeal_free",
+      "title": "Donors in the Diary",
+      "text": "Your pledged civic reception for the shelter's donors falls in the middle of an already packed travel week. Donors are watching to see whether the promise holds, but you do not owe them exhaustion.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c3_committed_public_appeal",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "keep_civic_appeal_promise",
+          "label": "Host the promised civic reception for the donors",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "host_civic_reception",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I hosted the civic reception as promised, greeting donors and shelter volunteers by name and thanking them for the repaired roof. A full afternoon on my feet counted as one of my year's official duties, and the room felt buoyant."
+        },
+        {
+          "id": "send_personal_appeal_notes",
+          "label": "Write personal appeal letters instead of a formal duty event",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "Rather than squeezing in a formal reception, I wrote a stack of honest personal letters to the donors thanking them for backing the shelter. The appeal kept its warmth, my duty budget stayed untouched and public goodwill edged up gently."
+        },
+        {
+          "id": "reschedule_appeal_free",
+          "label": "Reschedule or decline the reception without any charge",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I told the appeal chair honestly that this week's travel made a reception impossible and asked them to plan without me this round. It cost nothing, used no duty budget and changed no public trust."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_harbour_storm_visit",
+      "family": "duties_service",
+      "title": "After the Harbour Storm",
+      "text": "A violent winter storm has battered the harbour district. Rescue crews ask royals to keep well clear of active cordons, but hospital staff and relief committees would value a careful official visit once the weather eases.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "visit_harbour_hospital_after_storm",
+          "label": "Visit the harbour hospital wards and thank staff",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "visit_harbour_hospital",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "Once the cordons were lifted I visited the harbour hospital wards, listening to patients and thanking tired nurses. It was an emotional, demanding official afternoon, and I did not ask to be treated as part of the rescue itself."
+        },
+        {
+          "id": "inspect_ferry_relief_fund_after_storm",
+          "label": "Inspect the coastal ferry relief fund with dock families",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "inspect_coastal_relief_fund",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I sat with dock families and the coastal ferry relief fund trustees to check how the storm payments were reaching households. Heavy listening and long questions made it a substantial official duty, and I came away with a clear list of their priorities."
+        },
+        {
+          "id": "stay_clear_for_rescue_crews",
+          "label": "Decline an official tour so rescue crews are not diverted",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I told the council I would stay clear so no police or rescue time went into guarding a visit. Offering help without demanding to be seen felt like the sensible choice, and nothing was spent or scheduled."
+        }
+      ],
+      "free_alternative": "stay_clear_for_rescue_crews"
+    },
+    {
+      "id": "m12_roy_harbour_speech_night",
+      "family": "duties_service",
+      "title": "A Speech Without the Brass Band",
+      "text": "An evening neighbourhood assembly invites you to speak about the coming year. Some advisers want polished lines read from cards; neighbours at the hall would rather hear plain, unscripted words.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "unscripted_plain_speech",
+          "label": "Speak plainly from your own notes without a formal duty slot",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 4
+            }
+          },
+          "outcome_text": "I spoke for ten plain minutes without reading from cards, admitting what the household can help with and what it cannot. The hall listened closely, and public trust in my straight speaking rose a little."
+        },
+        {
+          "id": "rehearsed_harbour_address",
+          "label": "Prepare a careful formal address on your own time",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_rehearsed_address",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I prepared a measured address and practised it quietly with my household reader before stepping up to the lectern. Every sentence sounded like me on a careful day, and I have kept that practiced rhythm for future speeches."
+        },
+        {
+          "id": "decline_speech_slot",
+          "label": "Decline the speaking slot and just attend as a listener",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I told the organisers I would come along to listen rather than give a speech. Sitting in the second row with tea in hand was restful, and the assembly carried on perfectly well without me."
+        }
+      ],
+      "free_alternative": "decline_speech_slot"
+    },
+    {
+      "id": "m12_roy_career_shift_clash",
+      "family": "duties_service",
+      "title": "When a Reception Meets a Work Shift",
+      "text": "A midday civic reception is planned on the same afternoon as your ordinary paid work shift. Your employer runs a tight rota, and your royal calendar looks to you to choose honestly.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "protect_ordinary_work_shift",
+          "label": "Keep your ordinary work shift and mark the career priority",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_kept_work_shift",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I chose my ordinary job shift and let the reception go ahead with other family members present. My work and salary are my own steady ground, and choosing them today did not touch my royal duty budget."
+        },
+        {
+          "id": "take_civic_reception_for_career_clash",
+          "label": "Attend the civic reception as this year's official duty",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "host_civic_reception",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I arranged to be away from the rota and gave the afternoon to hosting the civic reception. It was a real official duty with its usual approval and effort cost, and I made no change to my employment itself in the process."
+        },
+        {
+          "id": "decline_reception_for_work",
+          "label": "Decline the reception cleanly and keep my shift",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I declined the invitation politely with no replacement promise and turned up for my ordinary work on time. Nothing was charged and no royal duty slot was used."
+        }
+      ],
+      "free_alternative": "decline_reception_for_work"
+    },
+    {
+      "id": "m12_roy_family_care_clash",
+      "family": "duties_service",
+      "title": "Soup on the Stove and a Ceremony in the Book",
+      "text": "Someone in your close family needs quiet care this week just as the calendar lands an official public engagement. There is no prize for pretending you can be in two places at once.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "care_for_family_first",
+          "label": "Put family care first and step back from court this week",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_chose_family_care",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I stayed home with soup, clean sheets and long unhurried conversations while the official calendar moved around me. Choosing care over ceremony this week was a personal choice I can stand by without apology."
+        },
+        {
+          "id": "send_care_letters_and_flowers",
+          "label": "Send a warm personal letter and flowers instead of appearing",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I could not be there in person, so I wrote a long personal letter and sent flowers from the household garden with a simple honest note. People appreciated the thought without a crowd, and public goodwill warmed slightly."
+        },
+        {
+          "id": "decline_official_for_care",
+          "label": "Decline the official slot with no further obligation",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I sent one plain sentence saying family duties kept me away and left it at that. No rescheduling date was forced on me and my afternoon belonged to my family."
+        }
+      ],
+      "free_alternative": "decline_official_for_care"
+    },
+    {
+      "id": "m12_roy_river_lantern_ceremony",
+      "family": "duties_service",
+      "title": "Lanterns on the Winter River",
+      "text": "The town's winter lantern ceremony falls on a cold, clear night. Organisers would love an official presence by the river steps, while neighbours say a quiet walk along the bank would feel just as festive.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "keep_formal_lantern_ceremony",
+          "label": "Take part in the formal candle procession",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_lantern_ceremony_kept",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I carried a paper lantern in the formal candle procession and greeted the choir on the river steps. Cold fingers aside, it was a bright, unhurried ceremony that I will remember fondly."
+        },
+        {
+          "id": "community_lantern_walk",
+          "label": "Join the ordinary neighbours' lantern walk along the bank",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "I walked the quieter bank path with families carrying paper lanterns, chatting about the cold and eating roasted chestnuts. Neighbours liked seeing us on an ordinary footpath, and public warmth ticked up gently."
+        },
+        {
+          "id": "skip_lantern_ceremony_free",
+          "label": "Give the ceremony a miss and stay warm at home",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I decided a frosty evening outdoors was not for me tonight and stayed by the fire with a book. Nobody missed an official duty slot and nothing went on my royal tab."
+        }
+      ],
+      "free_alternative": "skip_lantern_ceremony_free"
+    },
+    {
+      "id": "m12_roy_veterans_day_commemoration",
+      "family": "duties_service",
+      "title": "Remembrance and Brass Band Music",
+      "text": "Veterans' groups are planning both a charity concert in the town hall and quieter card-and-tea afternoons in residential homes. Both honour people who served; they ask for very different kinds of day.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "attend_veterans_charity_concert",
+          "label": "Attend the veterans' charity concert as an official guest",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "attend_veterans_concert",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I attended the veterans' charity concert and sat with veterans and their families through the brass-band pieces. The applause and old stories made it a memorable official engagement, one counted against my yearly duty budget."
+        },
+        {
+          "id": "write_veteran_thank_you_cards",
+          "label": "Write personal thank-you cards for veterans' homes instead",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c3_veteran_cards_written",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "Rather than taking a formal seat, I spent a quiet evening writing hand-signed cards to veterans' residential homes with a small bundle from my household staff. Personal and unhurried felt right for this year."
+        },
+        {
+          "id": "decline_veterans_programme_free",
+          "label": "Decline an official place in this year's programme",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I let the organisers know I would not take a public slot this year so other guests could take the seats. It was free, easy and left my duty budget untouched."
+        }
+      ],
+      "free_alternative": "decline_veterans_programme_free"
+    },
+    {
+      "id": "m12_roy_supervised_school_service_day",
+      "family": "duties_service",
+      "title": "Supervised School Service Day",
+      "text": "Your teacher and household guardian have arranged an optional supervised outing day — either helping at the public library's story corner or cheering at the local school sports day. You do not have to do either.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 10,
+        "max_age": 17,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "supervised_library_reading_duty",
+          "label": "Read stories at the public children's library (supervised)",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "read_to_library_children",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "With my guardian and the librarian close by I read two picture books aloud to a giggling circle of younger children. It was a supervised youth duty — satisfying and a little tiring, and counted gently within my smaller youth duty budget."
+        },
+        {
+          "id": "supervised_sports_day_duty",
+          "label": "Cheer at the local school sports day (supervised, ages 12+)",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "cheer_school_sports_day",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "Alongside my guardian I cheered on the runners at a local school sports day and handed out orange segments at the finish line. It was a supervised youth outing that used one of this year's few duty slots."
+        },
+        {
+          "id": "opt_out_of_school_service",
+          "label": "Stay home and do homework in the kitchen instead",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I said I would rather have an ordinary quiet day at home, and my guardian backed me without a lecture. Declining a supervised optional outing cost nothing and used no duty slots."
+        }
+      ],
+      "free_alternative": "opt_out_of_school_service"
+    }
+  ]
+}

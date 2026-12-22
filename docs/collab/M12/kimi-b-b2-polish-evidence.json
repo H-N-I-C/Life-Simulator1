@@ -1,0 +1,98 @@
+{
+  "checks": [
+    {
+      "name": "royal header subtitle uses identity kingdom/title label, not mapped real country (390x844)",
+      "ok": true,
+      "detail": {
+        "sub": "Kingdom of Aldenreach",
+        "country": false,
+        "nameOk": true,
+        "name": "Elara Vaelen"
+      }
+    },
+    {
+      "name": "royal header subtitle uses identity kingdom/title label, not mapped real country (320x568)",
+      "ok": true,
+      "detail": {
+        "sub": "Kingdom of Aldenreach",
+        "country": false,
+        "nameOk": true,
+        "name": "Elara Vaelen"
+      }
+    },
+    {
+      "name": "sovereign header subtitle equals identity.title_label verbatim, no real country (390x844)",
+      "ok": true,
+      "detail": "Sovereign of Kingdom of Aldenreach"
+    },
+    {
+      "name": "duty tiles show title + compact chips and NO description prose on tile (390x844)",
+      "ok": true,
+      "detail": "count=9, chips0=['uses one yearly duty slot', 'no monetary cost'], chipsOk=True, descHidden=True"
+    },
+    {
+      "name": "full description still shown verbatim inside duty confirm panel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "finances: shared explanation ONCE at card level, each row ONLY name/use/value (390x844)",
+      "ok": true,
+      "detail": "rows=2, sharedOnce=True, rowsExact=True"
+    },
+    {
+      "name": "sovereign header subtitle equals identity.title_label verbatim, no real country (320x568)",
+      "ok": true,
+      "detail": "Sovereign of Kingdom of Aldenreach"
+    },
+    {
+      "name": "duty tiles show title + compact chips and NO description prose on tile (320x568)",
+      "ok": true,
+      "detail": "count=9, chips0=['uses one yearly duty slot', 'no monetary cost'], chipsOk=True, descHidden=True"
+    },
+    {
+      "name": "finances: shared explanation ONCE at card level, each row ONLY name/use/value (320x568)",
+      "ok": true,
+      "detail": "rows=2, sharedOnce=True, rowsExact=True"
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish-header-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish-header-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish-duties-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish-finances-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish-duties-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish-finances-320x568.png",
+      "overflow": 0
+    }
+  ],
+  "notes": {
+    "overlay_ov_390": {
+      "d": 0,
+      "o": 0
+    },
+    "overlay_ov_320": {
+      "d": 0,
+      "o": 0
+    },
+    "console_errors": [],
+    "exceptions": [],
+    "all_pass": true
+  }
+}

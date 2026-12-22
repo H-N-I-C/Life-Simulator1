@@ -341,6 +341,13 @@ export function mountJustice(root, hooks) {
         },
         confirmDispatch));
     }
+    if (frag.childNodes && frag.childNodes.length === 1) {
+      const card = el("section", "v2ju-card");
+      card.appendChild(el("h2", "v2ju-card-title", "Clean record"));
+      card.appendChild(el("p", "v2ju-note",
+                          "No cases, no convictions. Nothing to answer for."));
+      frag.appendChild(card);
+    }
     root.appendChild(frag);
   }
 

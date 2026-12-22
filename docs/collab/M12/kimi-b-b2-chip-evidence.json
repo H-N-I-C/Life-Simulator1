@@ -1,0 +1,82 @@
+{
+  "checks": [
+    {
+      "name": "real server C specs for ADULT royal offer ONLY adult duties (5 specs, all min_age>=18, effects arrays present)",
+      "ok": true,
+      "detail": {
+        "count": 5,
+        "allAdult": true,
+        "labels": [
+          [
+            "+5 approval",
+            "+4 stress"
+          ],
+          [
+            "+6 approval",
+            "+6 stress"
+          ],
+          [
+            "+7 approval",
+            "+7 stress"
+          ],
+          [
+            "+8 approval",
+            "+8 stress"
+          ],
+          [
+            "+4 approval",
+            "+5 stress"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "ADULT royal duty tiles show ONE joined '+X approval \u00b7 +Y stress' chip line, ZERO slot/cost noise or prose (390x844)",
+      "ok": true,
+      "detail": "sample=['+5 approval \u00b7 +4 stress'], n=5"
+    },
+    {
+      "name": "warm flavour description shown verbatim in confirm only (and title/chip above it clean)",
+      "ok": true,
+      "detail": "Meet the cooks and neighbours behind a new community kitchen and welcome everyone to its first shared meal."
+    },
+    {
+      "name": "reload re-renders identical effect chip lines from persisted real state",
+      "ok": true,
+      "detail": [
+        "+5 approval \u00b7 +4 stress",
+        "+6 approval \u00b7 +6 stress",
+        "+7 approval \u00b7 +7 stress",
+        "+8 approval \u00b7 +8 stress",
+        "+4 approval \u00b7 +5 stress"
+      ]
+    },
+    {
+      "name": "ADULT royal duty tiles show ONE joined '+X approval \u00b7 +Y stress' chip line, ZERO slot/cost noise or prose (320x568)",
+      "ok": true,
+      "detail": "sample=['+5 approval \u00b7 +4 stress'], n=5"
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish3-duties-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish3-confirm-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-polish3-duties-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    }
+  ],
+  "notes": {
+    "console_errors": [],
+    "exceptions": [],
+    "all_pass": true
+  }
+}

@@ -1,0 +1,654 @@
+{
+  "schema_version": 3,
+  "events": [
+    {
+      "id": "m12_roy_commoner_privacy_terms",
+      "family": "relationships",
+      "arc": "commoner_privacy_hospitality",
+      "title": "What We Keep Between Ourselves",
+      "text": "Over tea at the kitchen table, {person:partner}, who grew up outside any royal household, asks plainly what royal life would mean for their address, their work friends and ordinary family dinners. They want ground rules before meeting the wider household.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "not": {
+              "kind": "royal_birthright",
+              "role": "partner"
+            }
+          },
+          {
+            "any": [
+              {
+                "kind": "relationship_state",
+                "role_a": "actor",
+                "role_b": "partner"
+              },
+              {
+                "kind": "union_state",
+                "role_a": "actor",
+                "role_b": "partner",
+                "status": [
+                  "active"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c2_privacy_close",
+            "partner_role": "partner",
+            "value": false
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c2_privacy_open",
+            "partner_role": "partner",
+            "value": false
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "choose_quiet_boundaries",
+          "label": "Agree that privacy comes first until they ask otherwise",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_privacy_close",
+              "value": true,
+              "scope": "life",
+              "partner_role": "partner"
+            }
+          },
+          "outcome_text": "We wrote down our own simple rule: home addresses stay private, their messages are theirs, and no dinner invitation is ever answered for them. My partner exhaled with relief and held my hand across the table."
+        },
+        {
+          "id": "choose_warm_open_dinners",
+          "label": "Agree on small, relaxed household meals in comfortable company",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_privacy_open",
+              "value": true,
+              "scope": "life",
+              "partner_role": "partner"
+            }
+          },
+          "outcome_text": "We agreed that meeting the household in small garden meals could be lovely, as long as every invitation still comes one by one and a no is always easy. My partner suggested starting with people who cook their own lunch."
+        },
+        {
+          "id": "take_time_before_deciding",
+          "label": "Take more time before setting any shared ground rules",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "We put the notebook away and finished our tea without deciding a single rule tonight. My partner said that taking time together was exactly why they felt safe with me."
+        }
+      ],
+      "roles": {
+        "actor": {
+          "kind": "person",
+          "select": "player"
+        },
+        "partner": {
+          "kind": "person",
+          "select": "predicate",
+          "predicate": "adult_partner_or_lover_of_actor"
+        }
+      }
+    },
+    {
+      "id": "m12_roy_household_invitation_quiet",
+      "family": "relationships",
+      "arc": "commoner_privacy_hospitality",
+      "title": "An Envelope at the Side Door",
+      "text": "Following the privacy-first agreement you made together, the household sends a formal dinner invitation. {person:partner} reads it twice and tells you honestly how they feel about crowds right now.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "not": {
+              "kind": "royal_birthright",
+              "role": "partner"
+            }
+          },
+          {
+            "any": [
+              {
+                "kind": "relationship_state",
+                "role_a": "actor",
+                "role_b": "partner"
+              },
+              {
+                "kind": "union_state",
+                "role_a": "actor",
+                "role_b": "partner",
+                "status": [
+                  "active"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c2_privacy_close",
+            "partner_role": "partner",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "honour_partners_decline",
+          "label": "Honour their no and decline the formal dinner on our behalf",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_decline_respected",
+              "value": true,
+              "scope": "life",
+              "partner_role": "partner"
+            }
+          },
+          "outcome_text": "Because my partner did not want the formal dinner, I sent a warm, unapologetic note saying we could not make it and asked not to be sent another formal date. My partner's shoulders dropped, and we cooked pasta just for ourselves."
+        },
+        {
+          "id": "offer_tiny_tea_for_two",
+          "label": "Skip the formal table and offer a tiny garden tea only if they want it",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "We turned down the large dinner table but, with my partner's enthusiastic yes, invited just two aunts to a small garden tea. Relatives later said that unforced little hour showed real household grace."
+        },
+        {
+          "id": "postpone_no_guilt",
+          "label": "Postpone the reply with no guilt and no fixed new date",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "We put the envelope on the mantelpiece with a polite undecided note and went for a walk by the river instead. There was no pressure to answer, and nothing between us changed."
+        }
+      ],
+      "roles": {
+        "actor": {
+          "kind": "person",
+          "select": "player"
+        },
+        "partner": {
+          "kind": "person",
+          "select": "predicate",
+          "predicate": "adult_partner_or_lover_of_actor"
+        }
+      }
+    },
+    {
+      "id": "m12_roy_household_invitation_warm",
+      "family": "relationships",
+      "arc": "commoner_privacy_hospitality",
+      "title": "The Courtyard Lunch Invitation",
+      "text": "Knowing {person:partner} likes smaller gatherings, the household suggests a twelve-person courtyard lunch. Even comfortable guests can have tired weeks, and your partner gets the last word.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "not": {
+              "kind": "royal_birthright",
+              "role": "partner"
+            }
+          },
+          {
+            "any": [
+              {
+                "kind": "relationship_state",
+                "role_a": "actor",
+                "role_b": "partner"
+              },
+              {
+                "kind": "union_state",
+                "role_a": "actor",
+                "role_b": "partner",
+                "status": [
+                  "active"
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c2_privacy_open",
+            "partner_role": "partner",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "go_as_a_team_if_keen",
+          "label": "Accept the courtyard lunch as a team because you both feel keen",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_attended_together",
+              "value": true,
+              "scope": "life",
+              "partner_role": "partner"
+            }
+          },
+          "outcome_text": "We both wanted to go this week, so we accepted the twelve-seat lunch on condition that we could leave early if either of us felt tired. We ended up lingering over dessert, laughing together."
+        },
+        {
+          "id": "say_no_kindly_without_unease",
+          "label": "Decline kindly because your partner needs a quiet month",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_crowd_declined_kindly",
+              "value": true,
+              "scope": "life",
+              "partner_role": "partner"
+            }
+          },
+          "outcome_text": "My partner had a heavy month at work, so I declined the lunch warmly and sent flowers from our own garden instead. The household sent back a kind note asking for nothing at all."
+        },
+        {
+          "id": "leave_decision_with_my_partner",
+          "label": "Leave the answer entirely to my partner's comfort",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I handed my partner the invitation card and promised to send whatever reply made them most comfortable, including no reply today. The choice stayed theirs, exactly as it should."
+        }
+      ],
+      "roles": {
+        "actor": {
+          "kind": "person",
+          "select": "player"
+        },
+        "partner": {
+          "kind": "person",
+          "select": "predicate",
+          "predicate": "adult_partner_or_lover_of_actor"
+        }
+      }
+    },
+    {
+      "id": "m12_roy_courtship_with_a_royal",
+      "family": "relationships",
+      "title": "Notes in the Reading Room",
+      "text": "At a quiet library benefit, an adult from another royal house asks whether you would enjoy getting to know them, without either household turning it into an engagement announcement.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "court_slowly_by_letter",
+          "label": "Suggest slow, unhurried letters before any public courtship",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_court_slow",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I suggested trading a few letters before anyone poses for photographs, and they laughed with relief and agreed. We promised nothing beyond writing back when we had something worth saying."
+        },
+        {
+          "id": "ask_for_formal_introductions",
+          "label": "Ask for polite introductions to each other's families first",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "We asked our household elders for courteous introductions over coffee, with both of us clear that tea is not an engagement. People seemed to appreciate two adults handling courtship with courtesy and no rush."
+        },
+        {
+          "id": "keep_it_friendly_for_now",
+          "label": "Keep things friendly without any romantic commitment",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I said I liked them as a friend and preferred to keep it that way for now, and they said friendship was a fine place to start or stay. We finished looking at the book display together."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_commoner_career_choice",
+      "family": "relationships",
+      "title": "The Two-Year Research Post",
+      "text": "{person:partner}, your partner from outside court, is offered a two-year museum research post in a coastal city. An over-eager relative assumes they will decline it for palace schedules; your partner is waiting to hear what you think.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "not": {
+              "kind": "royal_birthright",
+              "role": "partner"
+            }
+          },
+          {
+            "any": [
+              {
+                "kind": "relationship_state",
+                "role_a": "actor",
+                "role_b": "partner"
+              },
+              {
+                "kind": "union_state",
+                "role_a": "actor",
+                "role_b": "partner",
+                "status": [
+                  "active"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "back_partners_post",
+          "label": "Back their career post and work out visits together",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_supported_career",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I told my partner their career belongs to them, not to palace timetables, and we sat down to plan train visits around their roster. They said the offer felt twice as exciting once the guilt was gone."
+        },
+        {
+          "id": "talk_travel_without_pressuring",
+          "label": "Help sketch travel dates around their work without setting rules for them",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "We drew a flexible calendar of trips that fits around their field research, leaving plenty of blank weekends. Friends in the museum circle commented warmly that our household values ordinary work."
+        },
+        {
+          "id": "let_my_partner_decide_alone",
+          "label": "Leave the job decision wholly to my partner without advice",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I told my partner I would back whichever answer they chose and stayed quiet so they could weigh it with their museum colleagues first. The decision stayed entirely in their hands."
+        }
+      ],
+      "roles": {
+        "actor": {
+          "kind": "person",
+          "select": "player"
+        },
+        "partner": {
+          "kind": "person",
+          "select": "predicate",
+          "predicate": "adult_partner_or_lover_of_actor"
+        }
+      }
+    },
+    {
+      "id": "m12_roy_family_duty_vs_love",
+      "family": "relationships",
+      "title": "When Duty Knocks at Dinner",
+      "text": "Over a family meal, older relatives suggest a marriage into a neighbouring house to smooth an old trade quarrel, knowing your heart is already with {person:partner}, who lives outside court.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_birthright"
+          },
+          {
+            "not": {
+              "kind": "royal_birthright",
+              "role": "partner"
+            }
+          },
+          {
+            "any": [
+              {
+                "kind": "relationship_state",
+                "role_a": "actor",
+                "role_b": "partner"
+              },
+              {
+                "kind": "union_state",
+                "role_a": "actor",
+                "role_b": "partner",
+                "status": [
+                  "active"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "stand_by_my_own_heart",
+          "label": "Say plainly that love and consent cannot be part of a trade deal",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_love_over_duty",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I told the table kindly but firmly that marriages in this family are chosen by the people in them, never signed like trade cargo. The room went quiet, then my eldest uncle slowly nodded."
+        },
+        {
+          "id": "ask_elders_for_patience",
+          "label": "Ask the elders to pause matchmaking while family duties continue",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "I asked the elders to give me room on my private life while promising to keep up my community visits this year. They dropped the matchmaking talk before dessert and praised my steadiness."
+        },
+        {
+          "id": "refuse_to_be_bargained",
+          "label": "Refuse the match outright and keep your private life off limits",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I said no thank you, plain and clear, and asked not to hear the proposal again. Nobody could make me say yes, and my own partner outside court remained nobody's bargaining chip."
+        }
+      ],
+      "roles": {
+        "actor": {
+          "kind": "person",
+          "select": "player"
+        },
+        "partner": {
+          "kind": "person",
+          "select": "predicate",
+          "predicate": "adult_partner_or_lover_of_actor"
+        }
+      }
+    },
+    {
+      "id": "m12_roy_divorce_pressure",
+      "family": "relationships",
+      "title": "Everybody's Advice at Once",
+      "text": "After a difficult season in your marriage to {person:partner}, two cousins push for an immediate public split to quiet gossip while an older aunt insists you must never separate. Both want an answer at Sunday lunch.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "union_state",
+            "role_a": "actor",
+            "role_b": "partner",
+            "status": [
+              "active"
+            ]
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "decide_privately_with_partner",
+          "label": "Say only the two of us will decide our marriage on our own timeline",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_decided_privately",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I told the table that our marriage belongs to my partner and me alone to judge, whether we mend it or end it, and never to lunch-room deadlines. Nobody at the table could make that choice for us."
+        },
+        {
+          "id": "seek_private_counselling_time",
+          "label": "Take private, unpressured breathing room before choosing anything",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_calm_space_chosen",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "We declined both camps' ultimatums and asked for a quiet month to talk with a private counsellor only if we both wanted to. Taking space was our choice together, with no promise forced in either direction."
+        },
+        {
+          "id": "refuse_everyone_elses_timetable",
+          "label": "Keep our current status unchanged and change the subject",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I changed the subject to the pear harvest and let every piece of unsolicited advice slide past. Our marriage status stayed exactly as it was, decided by nobody at lunch."
+        }
+      ],
+      "roles": {
+        "actor": {
+          "kind": "person",
+          "select": "player"
+        },
+        "partner": {
+          "kind": "person",
+          "select": "predicate",
+          "predicate": "adult_union_partner_of_actor"
+        }
+      }
+    },
+    {
+      "id": "m12_roy_sibling_rivalry_spotlight",
+      "family": "relationships",
+      "title": "The Magazine's 'Favourite Sibling' Poll",
+      "text": "A glossy weekly has invented a reader vote for the public's favourite royal sibling, and your adult sibling phones you laughing through their annoyance.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_birthright"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "refuse_the_contest_publicly",
+          "label": "Tell the magazine there is no contest and praise your sibling's real work",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I told the magazine's reporter there was no sibling contest to win and pointed them to my sibling's years of quiet harbour work instead. Readers seemed to like the answer, and my sibling sent a delighted message."
+        },
+        {
+          "id": "laugh_it_off_privately",
+          "label": "Phone your sibling and laugh the whole silly poll off",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c2_sibling_bond_kept",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "We rang each other and spent an hour making up absurd campaign slogans for each other until both of us were breathless with laughter. The magazine never got a quarrel out of us."
+        },
+        {
+          "id": "ignore_the_poll_entirely",
+          "label": "Bin the magazine and make soup instead",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I dropped the magazine into the recycling and chopped carrots for soup while my phone buzzed itself quiet. An hour later I had forgotten the poll existed and felt completely peaceful."
+        }
+      ]
+    }
+  ]
+}

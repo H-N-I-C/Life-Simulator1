@@ -338,6 +338,10 @@ class GameService:
         skills_state.backfill(env)
         if len(env["skills"].get("people", {})) != _before_people:
             dirty = True
+        # §Royalty (M12): empty envelope migration + once-only birth_order
+        from src.game.features.royalty import state as royalty_state
+        if royalty_state.backfill_royalty(env):
+            dirty = True
         # Backfill person identity/appearances before any projection;
         # persist once so repeated read-only loads are stable.
         from src.appearance.integration import ensure_appearance, ensure_person_id
@@ -661,6 +665,10 @@ class GameService:
             from src.game.features.fame import state as fame_state
             env.setdefault("fame", fame_state.new_fame_state())
             fame_state.ensure_fame(env)
+            # §Royalty (M12): empty envelope — no retroactive crowns/titles
+            from src.game.features.royalty import state as royalty_state
+            env.setdefault("royalty", royalty_state.new_royalty_state())
+            royalty_state.ensure_royalty(env)
             if not isinstance(env["ledger"], list) \
                     or not isinstance(env["balances"], dict):
                 raise TypeError("ledger fields")
@@ -941,6 +949,14 @@ class GameService:
         except Exception:
             return None
 
+    def _royalty_view(self, env):
+        try:
+            from src.game.features.royalty import projection as \
+                royalty_projection
+            return royalty_projection.royalty_view(env)
+        except Exception:
+            return None
+
     def _business_view(self, env):
         try:
             from src.game.features.business import projection as \
@@ -1218,6 +1234,8 @@ class GameService:
             "business": self._business_view(env),
             # §Fame (M11, A-owned projection per FROZEN §9; guarded)
             "fame": self._fame_view(env),
+            # §Royalty (M12, A-owned Batch-1 identity/succession view)
+            "royalty": self._royalty_view(env),
             "family_tree": self._family_tree_view(env),
             "life_records": self._life_records_view(env),
             "pending_decision": pending_out,
@@ -2122,6 +2140,12 @@ class GameService:
             from src.game.scenarios import SCENARIOS
             if not isinstance(scenario, str) or scenario not in SCENARIOS:
                 raise _invalid(f"unknown scenario: {scenario!r}")
+        if profile.get("royal_origin") is not None:
+            from src.game.features.royalty import validate_royal_origin
+            try:
+                validate_royal_origin(profile["royal_origin"])
+            except ValueError as exc:
+                raise _invalid(str(exc)) from exc
         return gender
 
     @staticmethod
@@ -2272,16 +2296,26 @@ class GameService:
                 player.appearance = Appearance.from_dict(appearance)
             env["player"] = player
             self._ensure_ids(env)
+            if profile.get("royal_origin") is not None:
+                # §Royalty (M12): bounded founding household on the saved
+                # gameplay stream, BEFORE profiles + creation response
+                from src.game.features.royalty import (
+                    assert_title_uniqueness, initialize_royal_origin)
+                with _GameRNG(self, env):
+                    initialize_royal_origin(
+                        env, player, profile["royal_origin"], service=self)
+                    assert_title_uniqueness(env)
             # M2.5: stamp the frozen attraction/policy profile for every
             # initial person. Profile draws use a DEDICATED deterministic
             # rng (seeded per game+person) so cosmetic policy generation
             # never perturbs the gameplay rng stream (M2 replay parity).
             self._stamp_all_profiles(env)
-            self._journal(
-                env, "birth",
-                f"{player.name} was born"
-                + (f" in {env['country']}." if env["country"] else "."),
-                [p.person_id for p in self._walk_people(player)])
+            if profile.get("royal_origin") is None:
+                self._journal(
+                    env, "birth",
+                    f"{player.name} was born"
+                    + (f" in {env['country']}." if env["country"] else "."),
+                    [p.person_id for p in self._walk_people(player)])
             env["revision"] = 1
             state = self._state(env)
             state["created"] = True
@@ -2947,6 +2981,12 @@ class GameService:
         only the successor link is added."""
         if env.get("status") != "dead":
             return None
+        # §M12 (Batch 3): if the deceased player reigned, advance the
+        # crown/designation/estates BEFORE private life-record capture
+        # and any later continue_as picker (never auto-switches player)
+        from src.game.features.royalty.transition import (
+            reconcile_crown_for_deceased)
+        reconcile_crown_for_deceased(env, env["player"].person_id)
         from src.game.features.legacy import records as legacy_records
         return legacy_records.finalize_life(env, env["player"])
 
@@ -3258,6 +3298,59 @@ class GameService:
             f"(generation {successor.generation}).",
             [successor.person_id])
 
+    @staticmethod
+    def _end_stale_partner_edges(env, prior_spouse_id, prior_partner_id=None):
+        """Legacy `divorce` clears `player.partner` without touching the
+        graph; once `migrate_v2` has recorded that marriage as a union,
+        the graph is canonical and would otherwise resurrect the ex on
+        the next `sync_legacy_partner`. End the stale union edge so both
+        the family tree and royalty membership see the divorce."""
+        from src.game.features.family_graph import transitions
+        player = env["player"]
+        pid = player.person_id
+        partner = player.partner
+        current_id = getattr(partner, "person_id", None)
+        if prior_spouse_id and not (
+                current_id == prior_spouse_id
+                and getattr(partner, "status", 0) == 2):
+            for union in env["graph"]["unions"]:
+                if union["status"] == "active" \
+                        and set(union["person_ids"]) == {pid, prior_spouse_id}:
+                    transitions.end_union_op(
+                        env, union["union_id"], "divorce",
+                        env.get("revision", 0))
+        # The dating/engagement edge ends with the partnership too, for an
+        # ordinary break-up as well as a divorce.
+        prior_id = prior_partner_id or prior_spouse_id
+        if not prior_id or current_id == prior_id:
+            return
+        pair = {pid, prior_id}
+        if any(u["status"] == "active" and set(u["person_ids"]) == pair
+               for u in env["graph"]["unions"]):
+            return
+        for rel in env["graph"]["relationships"]:
+            if rel["status"] == "active" and set(rel["person_ids"]) == pair:
+                transitions.update_relationship_op(
+                    env, rel["relationship_id"], {"end": True},
+                    env.get("revision", 0))
+
+    @staticmethod
+    def _reconcile_royalty_lifecycle(env):
+        """M12 post-command/post-resolve reconciliation: stamps parentage
+        ordinals on new/adopted children and aligns marital consort
+        status with canonical unions (incl. legacy wedding/divorce)."""
+        from src.game.features.family_graph.graph import ensure_child_parentage
+        from src.game.features.royalty import assert_title_uniqueness
+        from src.game.features.royalty.lifecycle import (
+            reconcile_household_memberships)
+        from src.game.features.royalty.state import ensure_royalty
+        if not ensure_royalty(env)["kingdoms"]:
+            return
+        for child in getattr(env["player"], "children", []) or []:
+            ensure_child_parentage(env, child)
+        reconcile_household_memberships(env)
+        assert_title_uniqueness(env)
+
     def _apply_event_death(self, env, death):
         """Single graph transition for event-driven deaths (#3):
         archive/remove/mark-dead exactly once, preserving journal refs.
@@ -3287,6 +3380,11 @@ class GameService:
         # offers; history edges stay for the tree
         from src.game.features.family_graph import apply_death
         apply_death(env["graph"], pid, env.get("revision", 0))
+        from src.game.features.royalty import reconcile_membership
+        from src.game.features.royalty.transition import (
+            reconcile_crown_for_deceased)
+        reconcile_membership(env, pid)
+        reconcile_crown_for_deceased(env, pid)
         self._journal(env, "death",
                       death.get("announcement")
                       or f"{person.name} {death.get('cause', 'passed away')}.",
@@ -3313,12 +3411,20 @@ class GameService:
         from src.game import rule_adapter
         from src.menus import rule_actions
         ctx = RuleContext(env, self)
+        prior_partner = env["player"].partner
+        prior_spouse_id = (prior_partner.person_id
+                           if prior_partner is not None
+                           and getattr(prior_partner, "status", 0) == 2
+                           else None)
         try:
             result = rule_actions.apply_action(ctx, action, payload, random)
         except (rule_actions.RuleError, GraphError) as e:
             status = 409 if e.code in ("not_allowed", "refused", "not_adult") \
                 else 404 if e.code == "not_found" else 400
             raise GameError(e.code, e.message, status)
+        self._end_stale_partner_edges(
+            env, prior_spouse_id,
+            getattr(prior_partner, "person_id", None))
         turn_id = env["turn"].get("turn_id", f"t_{env['revision'] + 1}")
         rule_adapter.post_money_entries(
             env, self, turn_id, env["player"].age,
@@ -3334,6 +3440,7 @@ class GameService:
             env, env["player"])
         if _reconciled is not None:
             rule_adapter.journal_events(env, [_reconciled])
+        self._reconcile_royalty_lifecycle(env)
         if "pending_decision" in result:
             env["pending"] = result["pending_decision"]
             if env["pending"] is not None:
@@ -3410,9 +3517,17 @@ class GameService:
         from src.game.context import RuleContext
         from src.menus import rule_actions
         ctx = RuleContext(env, self)
+        prior_partner = env["player"].partner
+        prior_spouse_id = (prior_partner.person_id
+                           if prior_partner is not None
+                           and getattr(prior_partner, "status", 0) == 2
+                           else None)
         try:
             result = rule_actions.resolve_choice(
                 ctx, pending, option_id, inputs, random)
+            self._end_stale_partner_edges(
+            env, prior_spouse_id,
+            getattr(prior_partner, "person_id", None))
             _pregnancy_continues = (
                 getattr(env["player"], "is_pregnant", False)
                 or getattr(getattr(env["player"], "partner", None),
@@ -3458,6 +3573,7 @@ class GameService:
             env, env["player"])
         if reconciled is not None:
             rule_adapter.journal_events(env, [reconciled])
+        self._reconcile_royalty_lifecycle(env)
         # §Decision outcome (contracts.md): the resolver's leading outcome
         # event carries the actual applied deltas for C's popup — captured
         # ONLY when that event passes the same server-side player_known

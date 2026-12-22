@@ -51,7 +51,7 @@ def assets_view(env):
     pid = player.person_id
     homes_out = []
     for h in a["homes"].values():
-        if h.get("owner_id") != pid:
+        if h.get("owner_id") != pid or h.get("office_held"):
             continue
         item = {
             "asset_id": h["asset_id"], "label": h["label"],

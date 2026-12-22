@@ -120,7 +120,8 @@ function isV2PanelOpen() {
                  (legacyOverlay && !legacyOverlay.hidden) ||
                  (justiceOverlay && !justiceOverlay.hidden) ||
                  (businessOverlay && !businessOverlay.hidden) ||
-                 (fameOverlay && !fameOverlay.hidden));
+                 (fameOverlay && !fameOverlay.hidden) ||
+                 (royaltyOverlay && !royaltyOverlay.hidden));
 }
 function closeV2Panels(except) {
   const ep = $("editorPanel");
@@ -131,6 +132,7 @@ function closeV2Panels(except) {
   if (justiceOverlay && except !== "justice") justiceOverlay.hidden = true;
   if (businessOverlay && except !== "business") businessOverlay.hidden = true;
   if (fameOverlay && except !== "fame") fameOverlay.hidden = true;
+  if (royaltyOverlay && except !== "royalty") royaltyOverlay.hidden = true;
 }
 function openV2Panel(which, anchor) {
   v2Push({ panel: which, ...(anchor ? { anchor } : {}) });
@@ -372,7 +374,43 @@ function syncFeatureModules(s) {
       host.hidden = true;
     }).finally(() => { def._loading = false; });
   }
+  syncRoyaltyEncounter(s);
   applyPendingPause();
+}
+
+/* M12 ordinary encounter specs: self-hiding Activities mount (never on
+ * generic #actionList which skips assetPayload/confirm). */
+let royaltyVisitHandle = null;
+function syncRoyaltyEncounter(s) {
+  const host = $("v2RoyaltyEncounterMount");
+  if (!host) return;
+  const specs = (s.actions || []).filter(
+    (a) => a && a.id === "royal_household_visit" && a.category === "royalty");
+  if (s.royalty || !specs.length) {
+    if (royaltyVisitHandle) {
+      royaltyVisitHandle.unmount();
+      royaltyVisitHandle = null;
+    }
+    host.hidden = true;
+    host.innerHTML = "";
+    return;
+  }
+  host.hidden = false;
+  if (royaltyVisitHandle) {
+    royaltyVisitHandle.update();
+    return;
+  }
+  if (host._ryLoading) return;
+  host._ryLoading = true;
+  import("/static/features/royalty/royalty.js").then((mod) => {
+    host._ryLoading = false;
+    if (host.hidden || royaltyVisitHandle) return;
+    royaltyVisitHandle = mod.mountRoyaltyVisit(host, shellHooks);
+    applyPendingPause();
+  }).catch(() => {
+    host._ryLoading = false;
+    host.hidden = true;
+  });
 }
 
 /* D finding (M4): while a server decision is pending, feature-module
@@ -391,7 +429,8 @@ function applyPendingPause() {
     "#v2SocialMount, #v2ClubsMount, #v2AssetsMount, " +
     "#v2ProjectsMount, #v2PlacesMount, #v2LifeMount, " +
     "#v2CrimesMount, #v2LegacyOverlay, #v2JusticeOverlay, " +
-    "#v2BusinessOverlay, #v2FameOverlay").forEach((host) => {
+    "#v2BusinessOverlay, #v2FameOverlay, #v2RoyaltyOverlay, " +
+    "#v2RoyaltyEncounterMount").forEach((host) => {
     if (host.hidden) return;
     host.classList.toggle("v2-paused", paused);
     for (const b of host.querySelectorAll("button")) {
@@ -454,6 +493,11 @@ function render() {
   // --- M11 Fame screen: same refresh contract.
   if (fameHandle && fameOverlay && !fameOverlay.hidden) {
     fameHandle.update();
+  }
+
+  // --- M12 Royal Household screen: same refresh contract.
+  if (royaltyHandle && royaltyOverlay && !royaltyOverlay.hidden) {
+    royaltyHandle.update();
   }
 
   // --- turn progress: player-facing text only (feel-pass F2) — internal
@@ -818,7 +862,7 @@ function renderSectionCards() {
     const illnesses = (h.illnesses || []).map((i) =>
       `<li>${esc(i.name || i)} — ${esc(i.status || "")}</li>`).join("");
     const treatments = (h.treatments_available || []).map((t) => esc(t));
-    hc.innerHTML = `<h2>Health</h2>` +
+    hc.innerHTML =
       (illnesses ? `<ul>${illnesses}</ul>`
                  : `<p class="muted">No active illnesses.</p>`) +
       (treatments.length
@@ -838,7 +882,7 @@ function renderSectionCards() {
   // the leg-by-leg record stays findable (same dedupe precedent as the
   // M4 family roster: one summary, no duplicated facts). The finance
   // ACTION list stays reachable below.
-  const ledgerRows = fin.ledger.slice(-12).reverse().map((r) =>
+  const ledgerRows = fin.ledger.filter((r) => r.amount !== 0).slice(-12).reverse().map((r) =>
     `<tr><td>${esc(r.age ?? "")}</td><td>${esc(r.category || "")}</td>
      <td>${esc(r.description || "")}</td>
      <td class="${r.amount < 0 ? "neg" : "pos"}">${formatMoney(r.amount)}</td>
@@ -981,6 +1025,13 @@ function costLabel(a) {
   return bits.join(" · ");
 }
 
+const CARD_ACTION_IDS = new Set([
+  "adopt_pet", "pet_care", "book_holiday", "nightlife_visit",
+  "move_city", "licence_test", "start_project", "buy_car",
+  "buy_possession", "buy_home", "rent_home", "take_loan",
+  "age_up", "undo_year",
+]);
+
 function renderActions() {
   // grouped category lists
   for (const cat of ACTION_CATEGORIES) {
@@ -999,8 +1050,11 @@ function renderActions() {
   const general = state.actions.filter(
     (a) => a.category !== "legacy" && a.category !== "justice" &&
           a.category !== "business" && a.category !== "fame" &&
+          a.category !== "royalty" &&
           (GENERAL_CATEGORIES.includes(a.category) ||
-          !ACTION_CATEGORIES.includes(a.category)));
+          !ACTION_CATEGORIES.includes(a.category)))
+    // Already shown with full details in their own cards above.
+    .filter((a) => !CARD_ACTION_IDS.has(a.id));
   for (const a of general) {
     const b = actionButton(a);
     if (a.id === "age_up") b.classList.add("primary");
@@ -1014,7 +1068,9 @@ function renderActions() {
 function actionButton(a) {
   const b = document.createElement("button");
   const cost = costLabel(a);
-  const who = a.targetLabel ? ` — ${esc(a.targetLabel)}` : "";
+  // Some labels already name the person ("Spend time with Vonnie").
+  const named = String(a.label || "").includes(a.targetLabel);
+  const who = a.targetLabel && !named ? ` — ${esc(a.targetLabel)}` : "";
   b.innerHTML = esc(a.label) + who +
     (cost ? `<span class="cost">${cost}</span>` : "");
   // Frozen shape: ineligible actions arrive enabled:false with a reason.
@@ -1295,9 +1351,15 @@ function collapseDecisionModal() {
   modal.hidden = true;
   syncModalBackground();
   $("modalCancel").hidden = false;
-  if (lastFocusedBeforeModal && lastFocusedBeforeModal.focus) {
-    lastFocusedBeforeModal.focus();
-  }
+  // Focus is placed on the visible Show button below once it exists —
+  // lastFocusedBeforeModal sits inside a closed overlay and would drop focus.
+  const restorePrev = lastFocusedBeforeModal &&
+    lastFocusedBeforeModal !== document.body &&
+    lastFocusedBeforeModal !== document.documentElement &&
+    lastFocusedBeforeModal.isConnected &&
+    (typeof lastFocusedBeforeModal.checkVisibility !== "function" ||
+     lastFocusedBeforeModal.checkVisibility()) && !lastFocusedBeforeModal.disabled;
+  if (restorePrev) lastFocusedBeforeModal.focus();
   // Always leave a return path.
   let pill = $("decisionPill");
   if (!pill) {
@@ -1321,6 +1383,7 @@ function collapseDecisionModal() {
   });
   pill.appendChild(label);
   pill.appendChild(show);
+  if (!restorePrev) show.focus();
 }
 
 /* ---------- commands: retry-stable pending operations ----------
@@ -1743,6 +1806,8 @@ const shellHooks = {
   // M11 (ruling 6): the header fame chip and the ⋯ menu open the
   // Fame screen.
   openFame: (anchor) => openV2Panel("fame", anchor),
+  // M12: Royal Household full-screen panel (same pattern as Fame).
+  openRoyalty: (anchor) => openV2Panel("royalty", anchor),
   // M8 ruling 2: a living tree node leaves the Legacy screen for the M4
   // Person page (the deceased get a read-only record sheet instead, so
   // they never reach this hook).
@@ -1804,6 +1869,7 @@ function openV2PanelDispatch(which, personId, anchor) {
   if (which === "justice") return openJusticePanel(anchor, true);
   if (which === "business") return openBusinessPanel(anchor, true);
   if (which === "fame") return openFamePanel(anchor, true);
+  if (which === "royalty") return openRoyaltyPanel(anchor, true);
   return Promise.resolve();
 }
 
@@ -1819,6 +1885,7 @@ async function ensureV2Shell() {
     onJustice: () => openV2Panel("justice"),
     onBusiness: () => openV2Panel("business"),
     onFame: () => openV2Panel("fame"),
+    onRoyalty: () => openV2Panel("royalty"),
     onFamilyTree: () => openV2Panel("familyTree"),
     onM25: () => openV2Panel("m25"),
     // §Editor navigation: exact person ID from the Person module.
@@ -1923,7 +1990,8 @@ $("m25Toggle").addEventListener("click", async () => {
  * full screen opened from the header "⋯" menu (and from Relationships'
  * "Family tree" row), with Back support via the existing v2 panel
  * machinery. Hidden until A projects state.legacy; the module reads the
- * whole state each render and is kept fresh while the screen is open. */let legacyOverlay = null;
+ * whole state each render and is kept fresh while the screen is open. */
+let legacyOverlay = null;
 let legacyMountEl = null;
 let legacyModule = null;
 let legacyHandle = null;
@@ -2118,6 +2186,56 @@ async function openFamePanel(anchor, fromHistory) {
     }
   } else if (typeof fameOverlay.scrollTo === "function") {
     fameOverlay.scrollTo({ top: 0, behavior: "instant" });
+  }
+  applyPendingPause();
+}
+
+/* M12 Royal Household screen (Kimi B, features/royalty). Full-screen
+ * panel like Legacy/Fame: hidden until state.royalty, ⋯ menu entry,
+ * Back via {panel:"royalty"} history, pending-modal safe via
+ * closeV2Panels + M11's restore guard. */
+let royaltyOverlay = null;
+let royaltyMountEl = null;
+let royaltyModule = null;
+let royaltyHandle = null;
+
+function ensureRoyaltyOverlay() {
+  if (royaltyOverlay) return royaltyOverlay;
+  royaltyOverlay = document.createElement("div");
+  royaltyOverlay.id = "v2RoyaltyOverlay";
+  royaltyOverlay.className = "v2ry-overlay";
+  royaltyOverlay.hidden = true;
+  royaltyMountEl = document.createElement("div");
+  royaltyMountEl.id = "v2RoyaltyMount";
+  royaltyOverlay.appendChild(royaltyMountEl);
+  gameView.appendChild(royaltyOverlay);
+  return royaltyOverlay;
+}
+
+async function openRoyaltyPanel(anchor, fromHistory) {
+  if (!state || !state.royalty) {
+    if (royaltyOverlay) royaltyOverlay.hidden = true;
+    return;
+  }
+  if (!fromHistory) v2Push({ panel: "royalty", ...(anchor ? { anchor } : {}) });
+  closeV2Panels("royalty");
+  ensureRoyaltyOverlay();
+  royaltyOverlay.hidden = false;
+  if (!royaltyModule) {
+    royaltyModule = await import("/static/features/royalty/royalty.js");
+  }
+  if (!royaltyHandle) {
+    royaltyHandle = royaltyModule.mountRoyalty(royaltyMountEl, shellHooks);
+  } else {
+    royaltyHandle.update();
+  }
+  if (anchor) {
+    const target = royaltyMountEl.querySelector("#v2ry-" + anchor);
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  } else if (typeof royaltyOverlay.scrollTo === "function") {
+    royaltyOverlay.scrollTo({ top: 0, behavior: "instant" });
   }
   applyPendingPause();
 }

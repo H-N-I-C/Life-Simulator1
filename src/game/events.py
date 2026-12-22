@@ -196,6 +196,9 @@ V3_DOMAIN_EFFECTS = {
     # open_case applier (juvenile computed from age; never prison);
     # value = {crime_id, label}
     "open_case",
+    # M12 royalty: duty/rest/decline and M11-bridged scrutiny ops routed
+    # to A's royalty appliers (C's _royalty_domain in rule_actions).
+    "royalty",
 }
 V3_CONDITION_KINDS = CONDITION_KINDS | {
     "relationship_state", "union_state", "expectation",
@@ -250,6 +253,15 @@ V3_CONDITION_KINDS = CONDITION_KINDS | {
     # generic stat floor for the v3 tree (legacy requires-clause parity)
     "min_stat",
 }
+# M12 Batch 3 C2 pinned royal condition leaves (valid|stale|none for
+# royal_designation per reconciled contract §03 line 15).
+ROYAL_CONDITION_KINDS = frozenset({
+    "royal_member", "royal_office", "royal_birthright", "royal_regency",
+    "royal_approval_at_least", "royal_duty_available", "royal_exiled",
+    "royal_arc_flag", "royal_sovereign", "royal_designation",
+    "royal_is_designated_heir",
+})
+V3_CONDITION_KINDS |= ROYAL_CONDITION_KINDS
 V3_AUDIENCE_SCOPES = {"public", "player_known", "private"}
 V3_SELECTS = {"player", "predicate"}
 
@@ -434,6 +446,50 @@ register_predicate("active_union_between_actor_and_spouse_a",
                    lambda actor_id, context: None)  # union role: A's query
 
 
+def _v3_royal_designation_candidate(actor_id, context):
+    """M12: first ELIGIBLE royal-family candidate from A's
+    designation_candidates (canonical preorder) for the actor's own
+    kingdom, excluding the current designee. Read-only; None when the
+    actor is not a member or nobody eligible remains."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict) or not env.get("royalty"):
+        return None
+    try:
+        from src.game.features import royalty as engine
+    except ImportError:
+        return None
+    if not callable(getattr(engine, "designation_candidates", None)):
+        return None
+    mem = engine.membership(env, actor_id)
+    if mem is None:
+        return None
+    kingdom = ((env.get("royalty") or {}).get("kingdoms") or {}).get(
+        mem.get("kingdom_id")) or {}
+    current = (kingdom.get("designation") or {}).get("person_id")
+    for row in engine.designation_candidates(env, mem["kingdom_id"]):
+        if row.get("eligible") and row.get("person_id") not in (
+                current, actor_id):
+            return row["person_id"]
+    return None
+
+
+register_predicate("royal_designation_candidate",
+                   _v3_royal_designation_candidate)
+
+
+def royal_designate_value(value, bindings):
+    """Serve-time keying of an authored designate op to a concrete
+    target: {role} -> {person_id: bound id}; {revoke: true} -> explicit
+    {person_id: None}. An unbound role stays {role} so the shared gate
+    refuses it (never silently turns into a revoke)."""
+    if "revoke" in value:
+        return {"op": "designate", "person_id": None}
+    bound = (bindings or {}).get(value.get("role"))
+    if bound is None:
+        return {"op": "designate", "role": value.get("role")}
+    return {"op": "designate", "person_id": bound}
+
+
 def _v3_role_names(ev):
     roles = ev.get("roles") or {}
     if not isinstance(roles, dict):
@@ -537,6 +593,8 @@ def validate_event3(ev):
             if kind not in V3_CONDITION_KINDS:
                 raise EventValidationError(
                     f"{ev['id']}:{where}: unknown condition kind {kind!r}")
+            if kind in ROYAL_CONDITION_KINDS:
+                _v3_validate_royal_cond(ev, node, where)
             for ref_key in ("observer", "person", "a", "b"):
                 ref = node.get(ref_key)
                 if isinstance(ref, str):
@@ -622,6 +680,166 @@ def validate_event3(ev):
         raise EventValidationError(f"{ev['id']}: weight must be int >= 1")
 
 
+_ROYAL_COND_SHAPES = {
+    "royal_member": (set(), set()),
+    "royal_office": ({"office"}, set()),
+    "royal_birthright": (set(), set()),
+    "royal_regency": (set(), set()),
+    "royal_approval_at_least": ({"value"}, {"value"}),
+    "royal_duty_available": ({"duty_id"}, {"duty_id"}),
+    "royal_exiled": (set(), set()),
+    "royal_arc_flag": ({"flag", "scope", "value", "partner_role"},
+                       {"flag"}),
+    "royal_sovereign": (set(), set()),
+    "royal_designation": ({"state"}, {"state"}),
+    "royal_is_designated_heir": (set(), set()),
+}
+
+
+def _v3_validate_royal_cond(ev, node, where):
+    kind = node.get("kind")
+    opt_keys, req_keys = _ROYAL_COND_SHAPES[kind]
+    keys = set(node.keys())
+    if not req_keys <= keys or not keys <= ({"kind", "role"} | opt_keys):
+        raise EventValidationError(
+            f"{ev['id']}:{where}: bad {kind} keys {sorted(keys)}")
+    if "role" in node:
+        role = node["role"]
+        if not isinstance(role, str) or not role or (
+                role != "actor" and role not in (ev.get("roles") or {})):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: unknown condition role {role!r}")
+    if kind == "royal_approval_at_least":
+        v = node["value"]
+        if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 100:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: approval value must be int 0..100")
+    elif kind == "royal_duty_available":
+        from src.game.content import royalty as royalty_content
+        did = node["duty_id"]
+        if not isinstance(did, str) or royalty_content.duty(did) is None:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: unknown royal duty {did!r}")
+    elif kind == "royal_arc_flag":
+        _require_str(node, "flag", f"{ev['id']}:{where}")
+        _v3_validate_partner_role(ev, node, where)
+        if node.get("scope", "life") not in ("life", "house"):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: arc_flag scope must be life or house")
+        if "value" in node and not isinstance(node["value"], bool):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: arc_flag value must be a bool")
+    elif kind == "royal_office":
+        if "office" in node and node["office"] not in ("sovereign", "consort"):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: office must be sovereign or consort")
+    elif kind == "royal_designation":
+        if node.get("state") not in ("valid", "stale", "none"):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: designation state must be valid, "
+                "stale or none")
+
+
+def _v3_validate_partner_role(ev, node, where):
+    """Optional partner_role on royal arc flags (Codex M12 final #3):
+    keys the flag to the BOUND partner (flag@person_id) so an agreement
+    with one partner never carries into a different relationship."""
+    if "partner_role" not in node:
+        return
+    role = node["partner_role"]
+    cfg = (ev.get("roles") or {}).get(role) if isinstance(role, str) \
+        else None
+    if not isinstance(cfg, dict) or role == "actor" \
+            or cfg.get("kind", "person") != "person" \
+            or cfg.get("optional"):
+        raise EventValidationError(
+            f"{ev['id']}:{where}: partner_role must name a required "
+            "person role")
+
+
+def royal_partner_flag(flag, partner_id):
+    """The stored arc-flag key for a partner-scoped flag."""
+    return f"{flag}@{partner_id}"
+
+
+def _v3_validate_royalty_value(ev, value, where):
+    if not isinstance(value, dict) or not isinstance(value.get("op"), str):
+        raise EventValidationError(
+            f"{ev['id']}:{where}: royalty effect must be an object with op")
+    op = value["op"]
+    shapes = {
+        "duty": ({"op", "duty_id", "action_id"}, {"op", "duty_id"}),
+        "rest": ({"op", "action_id"}, {"op"}),
+        "decline_duty": ({"op", "duty_id"}, {"op"}),
+        "scrutiny_start": ({"op", "kind", "label", "severity"},
+                           {"op", "kind", "label", "severity"}),
+        "scrutiny_recover": ({"op", "occurrence_key"}, {"op"}),
+        "approval": ({"op", "delta"}, {"op", "delta"}),
+        "arc_flag": ({"op", "flag", "value", "scope", "partner_role"},
+                     {"op", "flag"}),
+        "exile": ({"op"}, {"op"}),
+        "designate": ({"op", "role", "revoke"}, {"op"}),
+    }
+    if op not in shapes:
+        raise EventValidationError(
+            f"{ev['id']}:{where}: unknown royalty op {op!r}")
+    allowed, required = shapes[op]
+    keys = set(value.keys())
+    if not required <= keys or not keys <= allowed:
+        raise EventValidationError(
+            f"{ev['id']}:{where}: bad royalty {op} keys {sorted(keys)}")
+    from src.game.content import royalty as royalty_content
+    if op in ("duty", "decline_duty") and value.get("duty_id") is not None:
+        did = value.get("duty_id")
+        if not isinstance(did, str) or not did \
+                or royalty_content.duty(did) is None:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: unknown duty_id {did!r}")
+    if "action_id" in value:
+        want = "royal_duty" if op == "duty" else "royal_rest"
+        if op not in ("duty", "rest") or value["action_id"] != want:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: royalty {op} action_id must be {want}")
+    if op == "scrutiny_start":
+        _require_str(value, "kind", f"{ev['id']}:{where}")
+        _require_str(value, "label", f"{ev['id']}:{where}")
+        sev = value["severity"]
+        if not isinstance(sev, int) or isinstance(sev, bool) or not 1 <= sev <= 3:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: scrutiny severity must be int 1..3")
+    if "occurrence_key" in value:
+        _require_str(value, "occurrence_key", f"{ev['id']}:{where}")
+    if op == "designate":
+        if ("role" in value) == ("revoke" in value):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: royalty designate needs exactly one "
+                "of role or revoke")
+        if "revoke" in value and value["revoke"] is not True:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: royalty designate revoke must be true")
+        if "role" in value:
+            _, person_roles = _v3_role_names(ev)
+            if value["role"] not in person_roles:
+                raise EventValidationError(
+                    f"{ev['id']}:{where}: royalty designate role must be "
+                    "a declared person role")
+    if op == "approval":
+        d = value["delta"]
+        if not isinstance(d, int) or isinstance(d, bool) or d == 0 \
+                or not -15 <= d <= 15:
+            raise EventValidationError(
+                f"{ev['id']}:{where}: approval delta must be non-zero int in -15..15")
+    if op == "arc_flag":
+        _require_str(value, "flag", f"{ev['id']}:{where}")
+        _v3_validate_partner_role(ev, value, where)
+        if "value" in value and not isinstance(value["value"], bool):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: arc_flag value must be a bool")
+        if value.get("scope", "life") not in ("life", "house"):
+            raise EventValidationError(
+                f"{ev['id']}:{where}: arc_flag scope must be life or house")
+
+
 def _v3_validate_effects(ev, person_roles, effects, where):
     # v2 structural keys (frozen v2.1 schema) stay legal inside v3 effects;
     # they ride the option's _structural block like v2 records.
@@ -651,6 +869,8 @@ def _v3_validate_effects(ev, person_roles, effects, where):
         if key not in allowed:
             raise EventValidationError(
                 f"{ev['id']}:{where}: unknown effect {key!r}")
+        if key == "royalty":
+            _v3_validate_royalty_value(ev, value, where)
         for field, person_only in role_fields.get(key, {}).items():
             ref = (value or {}).get(field) if isinstance(value, dict) \
                 else None
@@ -1134,6 +1354,19 @@ class EventEngine:
                 bundle.get("effects", {}), rng, bound_ctx, sampled)
             domain = {k: v for k, v in bundle.get("effects", {}).items()
                       if k in V3_DOMAIN_EFFECTS}
+            roy = domain.get("royalty")
+            if isinstance(roy, dict) and "partner_role" in roy:
+                # Serve-time keying to the bound partner; the applier
+                # receives an ordinary arc_flag op (never re-picks).
+                roy = {k: v for k, v in roy.items() if k != "partner_role"}
+                roy["flag"] = royal_partner_flag(
+                    roy["flag"],
+                    bindings.get(domain["royalty"]["partner_role"]))
+                domain["royalty"] = roy
+            if isinstance(roy, dict) and roy.get("op") == "designate":
+                # M12: bind the designate target ONCE at serve time.
+                roy = royal_designate_value(roy, bindings)
+                domain["royalty"] = roy
             structural = cls._split_structural(bundle.get("effects", {}))
             enabled, reason = True, None
             # AFFORDABILITY gate covers both the declared cost and a
@@ -1185,9 +1418,18 @@ class EventEngine:
                             enabled, reason = False, _g_reason
                 except EventValidationError:
                     pass
+            if "royalty" in domain and context is not None:
+                # M12: serve-time gate shares A's eligibility and royal
+                # state with resolve (fail closed, never silently enabled).
+                from src.menus import rule_actions as _rule_actions
+                _env = _v3_env(context)
+                _ok, _why = _rule_actions.royalty_op_eligibility(
+                    _env, _env.get("player"), domain["royalty"])
+                if not _ok:
+                    enabled, reason = False, _why
             options.append({
                 "id": f"d_{seq}_{c['id']}",
-                "label": c["label"],
+                "label": cls._render_text(c["label"], player_name or "I", bound_ctx),
                 "known_effects": list(c.get("known_effects", [])),
                 "enabled": enabled,
                 "reason": reason,
@@ -1428,6 +1670,123 @@ def _v3_pair_edge(graph, a_id, b_id, kind):
     return None
 
 
+def _v3_royal_leaf(kind, node, env, context, bindings, people, pid):
+    """Read-only actor/role-scoped M12 condition leaves over A's seams.
+
+    Never mutates env (never calls ensure_royalty) and fails closed
+    (False) whenever royalty/A authority is absent — even for
+    royal_designation state='none' or royal_exiled on non-members."""
+    try:
+        from src.game.features import royalty as engine
+    except ImportError:
+        return False
+    role = node.get("role")
+    target_pid = pid if role in (None, "actor") \
+        else (bindings or {}).get(role)
+    if not target_pid or not callable(getattr(engine, "membership", None)):
+        return False
+    mem = engine.membership(env, target_pid)
+    st = env.get("royalty") or {}
+
+    if kind == "royal_member":
+        return mem is not None
+    if kind == "royal_birthright":
+        return mem is not None and bool(mem.get("birthright"))
+    if kind == "royal_exiled":
+        return mem is not None and bool(mem.get("exiled"))
+    if kind == "royal_sovereign":
+        return mem is not None and bool(mem.get("is_sovereign"))
+    if kind == "royal_office":
+        if mem is None:
+            return False
+        office = node.get("office")
+        if office is None:
+            return mem.get("office") in ("sovereign", "consort")
+        return mem.get("office") == office
+    if kind == "royal_approval_at_least":
+        if mem is None:
+            return False
+        life = (st.get("lives") or {}).get(target_pid) or {}
+        val = life.get("approval", getattr(engine, "APPROVAL_START", 50))
+        return isinstance(val, int) and not isinstance(val, bool) \
+            and val >= node["value"]
+    if kind == "royal_regency":
+        # True iff the target person is the reigning sovereign in a
+        # kingdom under A's regency flag (not merely related to one).
+        if mem is None or mem.get("office") != "sovereign":
+            return False
+        kid = mem.get("kingdom_id")
+        kingdom = (st.get("kingdoms") or {}).get(kid) or {}
+        return bool(kingdom.get("regency"))
+
+    kingdom = None
+    if mem is not None:
+        kingdom = (st.get("kingdoms") or {}).get(mem.get("kingdom_id"))
+
+    if kind == "royal_designation":
+        # Pinned states: valid | stale | none (royalty absence -> False
+        # for all three, including 'none'). Uses A's pure
+        # effective_successor read to judge current eligibility just as
+        # A's own projection does.
+        if mem is None or not kingdom or not callable(
+                getattr(engine, "effective_successor", None)):
+            return False
+        des = kingdom.get("designation")
+        active = isinstance(des, dict) and des.get("person_id") is not None
+        state = node["state"]
+        if state == "none":
+            return not active
+        if not active:
+            return False
+        eff = engine.effective_successor(env, mem["kingdom_id"])
+        valid = (eff.get("basis") == "designated"
+                 and eff.get("person_id") == des.get("person_id"))
+        return bool(valid) if state == "valid" else (not valid)
+    if kind == "royal_is_designated_heir":
+        if mem is None or not kingdom:
+            return False
+        des = kingdom.get("designation")
+        return (isinstance(des, dict)
+                and des.get("person_id") is not None
+                and des.get("person_id") == target_pid)
+    if kind == "royal_duty_available":
+        p_obj = (people or {}).get(target_pid)
+        if p_obj is None:
+            pl = env.get("player")
+            if pl is not None and getattr(pl, "person_id", None) == target_pid:
+                p_obj = pl
+        if p_obj is None or not callable(getattr(engine, "eligibility", None)):
+            return False
+        try:
+            el = engine.eligibility(env, p_obj, "royal_duty",
+                                    {"duty_id": node["duty_id"]})
+        except ValueError:
+            return False
+        return bool(el.get("enabled"))
+    if kind == "royal_arc_flag":
+        # Fail closed for non-members before EITHER scope — otherwise
+        # an absent flag defaults to False and satisfies value=False on
+        # an ordinary non-royal life. Real members keep absent=False.
+        if not mem:
+            return False
+        scope = node.get("scope", "life")
+        if scope == "life":
+            life = (st.get("lives") or {}).get(target_pid) or {}
+            flags = life.get("arc_flags") or {}
+        else:
+            if not kingdom:
+                return False
+            flags = kingdom.get("arc_flags") or {}
+        flag = node["flag"]
+        if "partner_role" in node:
+            partner_id = (bindings or {}).get(node["partner_role"])
+            if not partner_id:
+                return False
+            flag = royal_partner_flag(flag, partner_id)
+        return flags.get(flag, False) == node.get("value", True)
+    return False
+
+
 def _v3_node(node, context, bindings, people, pid):
     if not isinstance(node, dict):
         return False
@@ -1442,6 +1801,8 @@ def _v3_node(node, context, bindings, people, pid):
     kind = node.get("kind")
     env = _v3_env(context)
     graph = env["graph"]
+    if kind in ROYAL_CONDITION_KINDS:
+        return _v3_royal_leaf(kind, node, env, context, bindings, people, pid)
 
     if kind == "bound":
         return (bindings or {}).get(node.get("role")) is not None

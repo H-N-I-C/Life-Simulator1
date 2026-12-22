@@ -78,7 +78,8 @@ def run_finance_phase(env, ctx, service, rng):
     if not incarcerated:
         places_pets.age_pets(env, player, entries, events)
     for home in a["homes"].values():
-        if incarcerated or home.get("owner_id") != player.person_id:
+        if incarcerated or home.get("owner_id") != player.person_id \
+                or home.get("office_held"):
             continue
         if home["status"] == "owned":
             upkeep = HOME_TIER_UPKEEP_PER_YEAR.get(home["tier"], 3600)
@@ -156,7 +157,7 @@ def run_finance_phase(env, ctx, service, rng):
             - round(car["current_value"] * rate))
     for home in a["homes"].values():
         if home.get("owner_id") != player.person_id \
-                or home["status"] != "owned":
+                or home["status"] != "owned" or home.get("office_held"):
             continue
         lo, hi = _band(HOME_TIER_DRIFT, home["tier"])
         pct = lo + _det_hash(turn_id, home["asset_id"]) % (hi - lo + 1)

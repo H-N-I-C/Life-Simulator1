@@ -1,0 +1,139 @@
+{
+  "checks": [
+    {
+      "name": "server real C emits 3 enabled royal_household_visit specs for adult ordinary life",
+      "ok": true,
+      "detail": [
+        [
+          "aldenreach",
+          true
+        ],
+        [
+          "norvale",
+          true
+        ],
+        [
+          "caelmere",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "server real C emits Option A royal_designate_heir specs directly (no bridge)",
+      "ok": true,
+      "detail": "specs=3"
+    },
+    {
+      "name": "visit mount renders 3 real C visit tiles on Activities, none leaked into generic #actionList",
+      "ok": true,
+      "detail": {
+        "count": 3,
+        "disabled": [
+          false,
+          false,
+          false
+        ],
+        "genericVisitInActionList": false,
+        "ov": 0
+      }
+    },
+    {
+      "name": "visit confirm shows verbatim C description and Cancel introduces nobody",
+      "ok": true,
+      "detail": "introduced after cancel=0"
+    },
+    {
+      "name": "real royal_household_visit command runs via GameService/HTTP: NPC introduced, cooldown reasons match C specs verbatim in DOM",
+      "ok": true,
+      "detail": "introduced=1, domMatchesSpecs=True, disabledNow=[True, True, True]"
+    },
+    {
+      "name": "reload preserves visit cooldown spec parity",
+      "ok": true,
+      "detail": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "name-heir card renders real server C specs in exact server order (no bridge)",
+      "ok": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "REAL set royal_designate_heir via HTTP/GameService.command updates server + UI + omits current designee + shows Revoke",
+      "ok": true,
+      "detail": "label=Tavren Vaelen, ledgerDelta=0"
+    },
+    {
+      "name": "REAL change designation to second candidate updates server and UI (old designee re-offered, new omitted)",
+      "ok": true,
+      "detail": "new designee=Soren Vaelen"
+    },
+    {
+      "name": "stale candidate 409 comes from REAL server command recheck; DOM shows exact server message verbatim + keeps confirm open",
+      "ok": true,
+      "detail": "server='renounced their place in the line of succession' | dom='renounced their place in the line of succession'"
+    },
+    {
+      "name": "REAL Revoke command sends person_id:null and clears designation on server and UI with zero ledger legs",
+      "ok": true,
+      "detail": "basis=default, ledgerDelta=0"
+    },
+    {
+      "name": "minor/regency sovereign has zero enabled designation controls from real C specs",
+      "ok": true,
+      "detail": "enabled=0"
+    },
+    {
+      "name": "no uncaught exceptions or console errors on unbridged page",
+      "ok": true,
+      "detail": {
+        "exc": [],
+        "console": []
+      }
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-visit-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-visit-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-visit-after-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-set-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-set-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-409-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-revisit-409-320x568.png",
+      "overflow": 0
+    }
+  ],
+  "notes": {
+    "console_errors": [],
+    "exceptions": [],
+    "expected_409_in_failed_requests": [
+      {
+        "url": "http://127.0.0.1:42071/api/games/g_ee5505d13b/actions",
+        "error": "HTTP 409"
+      }
+    ],
+    "all_pass": true
+  }
+}

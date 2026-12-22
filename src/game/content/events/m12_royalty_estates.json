@@ -1,0 +1,480 @@
+{
+  "schema_version": 3,
+  "events": [
+    {
+      "id": "m12_roy_estate_leaking_hall",
+      "family": "crown_estates",
+      "arc": "estate_hall_restoration",
+      "free_alternative": "leave_hall_to_trustees",
+      "title": "The Leaking Long Hall",
+      "text": "Rain has found its way through the slate roof of the old long hall on the crown estate. The estate stewards ask how you want the restoration to unfold. The hall belongs to the office, not to you, so the question is about who gets to be part of saving it.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c4_hall_apprentices",
+            "value": false
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c4_hall_open_days",
+            "value": false
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "commit_craft_apprentices",
+          "label": "Ask local roofers to train village apprentices on the repair",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c4_hall_apprentices",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I asked the stewards to hire the village roofing firm on the condition that they take on apprentices from the estate cottages. The young ones will learn slate work on a building their grandparents helped build."
+        },
+        {
+          "id": "commit_open_restoration_days",
+          "label": "Open the scaffolding to the public on restoration days",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c4_hall_open_days",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I asked that the restoration be done in the open, with guided days so neighbours can watch the old beams come back to life. The stewards are already sketching safe walkways."
+        },
+        {
+          "id": "leave_hall_to_trustees",
+          "label": "Leave the repair plan to the estate trustees",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I thanked the stewards and left the repair plan to the trustees who know the building best. Nothing about my year changes, and the roof will be fixed all the same."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_hall_apprentice_graduation",
+      "family": "crown_estates",
+      "arc": "estate_hall_restoration",
+      "free_alternative": "let_apprentices_celebrate_privately",
+      "title": "Slates and Apprentices",
+      "text": "The long hall's roof is watertight again, and the village apprentices who learned the craft on it have finished their training. Their families would love some recognition, but the apprentices themselves are shy about fuss.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c4_hall_apprentices",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "host_apprentice_reception",
+          "label": "Host a reception for the apprentices and their teachers",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "host_civic_reception",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I hosted a relaxed reception in the restored hall for the apprentices, their roofing teachers and their families. One of them showed me the slate she had signed on the underside before laying it."
+        },
+        {
+          "id": "praise_apprentices_publicly",
+          "label": "Write a public note crediting each apprentice by name",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I wrote a short public note naming every apprentice and what they repaired. The village noticeboard has it pinned beside the bakery hours."
+        },
+        {
+          "id": "let_apprentices_celebrate_privately",
+          "label": "Send quiet thanks and let them celebrate their own way",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I sent a handwritten card and stayed out of the way. It was their achievement, and they celebrated it at the village pub without anyone in a sash."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_hall_open_day_crowds",
+      "family": "crown_estates",
+      "arc": "estate_hall_restoration",
+      "free_alternative": "leave_open_day_to_guides",
+      "title": "The Scaffolding Open Day",
+      "text": "The restoration open days have proved more popular than anyone expected. Visitors queue along the drive to watch carpenters at work, and the craftspeople ask whether you will walk the route with the next group.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c4_hall_open_days",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "walk_with_open_day_visitors",
+          "label": "Walk the scaffolding route with the visiting families",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 4
+            }
+          },
+          "outcome_text": "I put on a hard hat and walked the route with a group of families, letting the carpenters do the explaining. A boy asked whether the beams were older than me, and the answer was yes by several centuries."
+        },
+        {
+          "id": "open_kitchen_for_volunteers",
+          "label": "Open a community kitchen tent for the volunteer guides",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "open_community_kitchen",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I opened a kitchen tent for the volunteer guides who had been on their feet all week. Soup, bread and a long table under the old cedar did more good than any speech."
+        },
+        {
+          "id": "leave_open_day_to_guides",
+          "label": "Leave the open day to the volunteer guides",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I stayed away so the guides and craftspeople could run their day their way. Their sign-up sheet for next season was full by noon."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_tenant_farmers_drainage",
+      "family": "crown_estates",
+      "free_alternative": "leave_drainage_to_board",
+      "title": "The Tenant Farmers' Ditch",
+      "text": "Tenant farmers on the crown estate say a blocked drainage ditch has flooded three fields two winters running. They want to be heard by someone with standing, not just sent another form.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "hear_tenants_at_village_hall",
+          "label": "Sit down with the tenants at the village hall and listen",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I sat at a folding table in the village hall and listened for two hours. The tenants drew the ditch on the back of a feed invoice, and I passed their sketch to the estate board that evening."
+        },
+        {
+          "id": "host_tenant_board_reception",
+          "label": "Host a reception so tenants can meet the estate board",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "host_civic_reception",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I hosted a reception where tenants and estate board members finally met face to face. By the end, the board's drainage engineer had a muddy-boots site visit in her diary."
+        },
+        {
+          "id": "leave_drainage_to_board",
+          "label": "Leave the drainage complaint to the estate board",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I let the tenants' complaint run through the estate board's usual process. It may take longer, but the farmers kept their own voice in it."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_heritage_gardener_retires",
+      "family": "crown_estates",
+      "free_alternative": "send_gardener_quiet_card",
+      "title": "The Head Gardener Retires",
+      "text": "After forty-one years tending the crown estate's walled garden, the head gardener is retiring. She jokes that she would rather plant one more tree than sit through a ceremony.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "plant_tree_with_gardener",
+          "label": "Plant a pear tree with her in the walled garden",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c4_gardener_pear_tree",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "We planted a young pear tree together by the south wall, and she corrected my spade work twice. The tree will outlast both of us, which she said was the whole point."
+        },
+        {
+          "id": "thank_gardener_publicly",
+          "label": "Share her story of the garden in a public thank-you",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "I wrote about her forty-one years in the walled garden and the tomatoes she smuggled to every estate child. People who had never met her sent letters to the gate lodge."
+        },
+        {
+          "id": "send_gardener_quiet_card",
+          "label": "Send a quiet card and respect her wish for no fuss",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I sent a card and a packet of rare bean seeds and left the farewell to her colleagues. She wanted no fuss, and she got exactly that."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_estate_village_school",
+      "family": "crown_estates",
+      "free_alternative": "leave_school_to_parents",
+      "title": "The Estate Village School",
+      "text": "The small school in the estate village may merge with a town school because its old classroom is too cramped. Parents ask whether you will lend your voice, while teachers quietly worry about a royal visit disrupting lessons.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "back_parents_publicly",
+          "label": "Speak publicly for keeping a village school open",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I spoke up for small village schools in plain language and named no one. Whether it stays open is the county's decision, but the parents felt they were not alone."
+        },
+        {
+          "id": "cook_with_school_families",
+          "label": "Open a community kitchen evening for school families",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "open_community_kitchen",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I opened a community kitchen evening in the village hall where school families could talk over a shared meal. The parents' committee wrote their letter to the county there and then."
+        },
+        {
+          "id": "leave_school_to_parents",
+          "label": "Leave the campaign in the parents' hands",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I stayed out of it so the campaign stayed theirs, not mine. The teachers were grateful their lessons ran without a single camera."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_estate_staff_pay_dispute",
+      "family": "crown_estates",
+      "free_alternative": "leave_pay_to_negotiators",
+      "title": "The Estate Staff Pay Dispute",
+      "text": "The crown estate's groundskeepers and cleaners say their pay has fallen behind the town. Estate funds belong to the office and cannot be handed out from your own pocket, but your voice still carries.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "back_staff_case_to_board",
+          "label": "Publicly back the staff's case to the estate board",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 4
+            }
+          },
+          "outcome_text": "I said publicly that the people who keep the estate running deserve a fair review, and I asked the board to meet the staff representatives. Some courtiers frowned; the groundskeepers did not."
+        },
+        {
+          "id": "host_staff_listening_reception",
+          "label": "Host a listening reception for staff and the board",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "host_civic_reception",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I hosted a reception where staff spoke and the board listened, with no speeches from me. It was awkward and long, and it finally put the numbers on the table."
+        },
+        {
+          "id": "leave_pay_to_negotiators",
+          "label": "Stay neutral and leave it to the negotiators",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I stayed neutral and let the staff and board negotiate on their own terms. The staff representative said that was fair, as long as I kept my word not to take sides."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_estate_harvest_festival",
+      "family": "crown_estates",
+      "free_alternative": "let_stewards_decide_meadow",
+      "title": "A Festival on the Estate Meadow",
+      "text": "The neighbouring town asks to hold its harvest festival on the crown estate's river meadow this year, because their usual field is waterlogged. The meadow belongs to the office, and the stewards want your view.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "open_meadow_and_attend",
+          "label": "Say yes and join the festival as an ordinary guest",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 5
+            }
+          },
+          "outcome_text": "I said yes and spent the afternoon at the festival in a borrowed apron, judging nothing and eating everything. The town's brass band played until the light went."
+        },
+        {
+          "id": "open_meadow_and_kitchen",
+          "label": "Say yes and open a community kitchen tent at the festival",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "duty",
+              "duty_id": "open_community_kitchen",
+              "action_id": "royal_duty"
+            }
+          },
+          "outcome_text": "I said yes and opened a community kitchen tent run by the estate cooks and town volunteers. The queue for the apple crumble outlasted the band."
+        },
+        {
+          "id": "let_stewards_decide_meadow",
+          "label": "Let the stewards and the town settle it themselves",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I left it to the stewards and the town committee to work out. They found a way on their own, and nobody needed my name on the poster."
+        }
+      ]
+    }
+  ]
+}

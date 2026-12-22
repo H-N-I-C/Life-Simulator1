@@ -1,0 +1,162 @@
+{
+ "seed_base": 8203,
+ "counts": {
+  "PASS": 22
+ },
+ "rows": [
+  {
+   "journey": "m12_j1_born_royal",
+   "step": "kingdom_options",
+   "title": "B/C: creator kingdom options served over HTTP",
+   "status": "PASS",
+   "detail": "3 kingdom option(s): Kingdom of Aldenreach, Kingdom of Norvale, Kingdom of Caelmere"
+  },
+  {
+   "journey": "m12_j1_born_royal",
+   "step": "origin_royal",
+   "title": "real creator origin -> royal identity, retry has no duplicates, reload byte-identical",
+   "status": "PASS",
+   "detail": "royal creator origin -> Royal-born family member in Kingdom of Aldenreach; retry identical (3 people, 1 succession rows, $0); reload byte-identical"
+  },
+  {
+   "journey": "m12_j1_born_royal",
+   "step": "ordinary_migration",
+   "title": "ordinary origin stays ordinary; pre-M12 save loads with no retroactive royalty",
+   "status": "PASS",
+   "detail": "ordinary origin stays ordinary; stripped pre-M12 save loads with no royalty state"
+  },
+  {
+   "journey": "m12_j1_born_royal",
+   "step": "adopted_royal_child",
+   "title": "Codex #1: public adoption -> child royal membership + succession slot",
+   "status": "PASS",
+   "detail": "adopted child 44cf79e4 holds birthright membership and a succession slot in aldenreach (pre+post reload)"
+  },
+  {
+   "journey": "m12_j2_marrying_in",
+   "step": "encounter",
+   "title": "production royal_household_visit, free introduction + decline",
+   "status": "PASS",
+   "detail": "royal_household_visit (aldenreach) introduced ['308eb533-5e63-438a-9663-866b63d6975e', 'd12636aa-ca5e-43c8-8695-faf96958bd8b'] (free; decline = walking away)"
+  },
+  {
+   "journey": "m12_j2_marrying_in",
+   "step": "marriage_consort",
+   "title": "accept -> ordinary marriage -> consort, no birthright, no succession position",
+   "status": "PASS",
+   "detail": "married in via public wedding: consort status, no birthright, no succession position"
+  },
+  {
+   "journey": "m12_j2_marrying_in",
+   "step": "divorce_revokes",
+   "title": "divorce revokes marital office/allowance; courtesy-only history",
+   "status": "PASS",
+   "detail": "divorce revoked office + allowance; courtesy display preserved (Former consort)"
+  },
+  {
+   "journey": "m12_j2_marrying_in",
+   "step": "remarriage_other_kingdom",
+   "title": "Codex #2: divorce -> different-kingdom remarriage -> current consort membership",
+   "status": "PASS",
+   "detail": "remarried into norvale: current consort membership, former marriage kept as history"
+  },
+  {
+   "journey": "m12_j2_marrying_in",
+   "step": "decline_commoner",
+   "title": "decline path on a fresh life / ordinary commoner years stay royal-free",
+   "status": "PASS",
+   "detail": "visited, walked away; two ordinary years stay royal-free"
+  },
+  {
+   "journey": "m12_j3_duty_year",
+   "step": "duty_cycle",
+   "title": "advertised royal_duty performs with approval/stress deltas",
+   "status": "PASS",
+   "detail": "duty open_community_kitchen performed: approval 60->65, remaining 2"
+  },
+  {
+   "journey": "m12_j3_duty_year",
+   "step": "exhaustion_rest_renewal",
+   "title": "budget exhaustion refuses typed 409 pre-mutation; rest free once/year; renewal",
+   "status": "PASS",
+   "detail": "budget 3: 2 performed, typed 409 on exhaustion (pre-mutation), free rest, renewal next year"
+  },
+  {
+   "journey": "m12_j4_finances",
+   "step": "allowance_once",
+   "title": "exactly one m12:allowance leg per eligible year across reload/rollover",
+   "status": "PASS",
+   "detail": "allowance legs exactly once per year across reload/rollover (t_000087:m7_events:m12:allowance:aldenreach:4b38c495-9efb-452a-b333-f556cab88843:age26:4b38c495-9efb-452a-b333-f556cab88843:main, then ['t_000091:m7_events:m12:allowance:aldenreach:4b38c495-9efb-452a-b333-f556cab88843:age27:4b38c495-9efb-452a-b333-f556cab88843:main'])"
+  },
+  {
+   "journey": "m12_j4_finances",
+   "step": "estates_isolation",
+   "title": "crown estate refuses sale/mortgage/bequest probes; absent from personal wealth",
+   "status": "PASS",
+   "detail": "crown estate h_1 refused the public write_will bequest typed before mutation; absent from personal wealth"
+  },
+  {
+   "journey": "m12_j5_scrutiny",
+   "step": "scrutiny_recovery",
+   "title": "forced real m12 scrutiny event -> one scandal -> free recovery -> 3-year fade",
+   "status": "PASS",
+   "detail": "one M11 scandal sc_1 started via public resolve and recovered (status faded); no duplicate list"
+  },
+  {
+   "journey": "m12_j6_succession_transitions",
+   "step": "dynasty_setup",
+   "title": "two adult children; elder default heir, younger eligible candidate",
+   "status": "PASS",
+   "detail": "dynasty ready: elder 2d3f9257 default heir, younger 48cfaca6 eligible candidate"
+  },
+  {
+   "journey": "m12_j6_succession_transitions",
+   "step": "designate_revoke",
+   "title": "designate younger (default order untouched); revoke; re-designate",
+   "status": "PASS",
+   "detail": "designate->designated (default order untouched); revoke->default; re-designated for the transition"
+  },
+  {
+   "journey": "m12_j6_succession_transitions",
+   "step": "two_transitions",
+   "title": "surrender -> designated child; continue as them; designate sibling; abdicate",
+   "status": "PASS",
+   "detail": "T1 designated (gen 1->2), T2 designated (gen ->3); abdicator renounced only"
+  },
+  {
+   "journey": "m12_j6_succession_transitions",
+   "step": "designee_fallback",
+   "title": "designee exiled (disclosed consequence) -> primogeniture fallback recorded",
+   "status": "PASS",
+   "detail": "designee exiled -> surrender fell back to the default heir (is currently in exile); fallback recorded"
+  },
+  {
+   "journey": "m12_j7_edge_holders",
+   "step": "regency_minor",
+   "title": "10-year-old sovereign: regency, typed 409s, clear-once at 18",
+   "status": "PASS",
+   "detail": "regency set for a 10-year-old sovereign; designate/abdicate refused typed 409; cleared once at 18 (generation-guarded)"
+  },
+  {
+   "journey": "m12_j7_edge_holders",
+   "step": "vacant_crown",
+   "title": "childless surrender -> vacant crown (basis none), no invented heir",
+   "status": "PASS",
+   "detail": "childless surrender -> vacant crown (basis 'none'), title uniqueness holds"
+  },
+  {
+   "journey": "m12_j8_free_exits",
+   "step": "abdicate_zero",
+   "title": "$0 confirmed abdication: zero legs, renounced-only, return refused",
+   "status": "PASS",
+   "detail": "$0 abdication: 409 unconfirmed, zero legs, crown to the child, renounced-only, return refused"
+  },
+  {
+   "journey": "m12_j8_free_exits",
+   "step": "exile_return",
+   "title": "exile advances the crown; cooldown 409; next-year return, no back-pay, incumbent kept",
+   "status": "PASS",
+   "detail": "exile advanced the crown; return refused in-year, succeeded next year with no back-pay; incumbent kept"
+  }
+ ]
+}

@@ -123,10 +123,13 @@ main:has(> #gameView:not([hidden])) {
 .v2-header {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 25;   /* above the feature panels (21), below the modal (100) */
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+  min-height: 64px;
+  box-sizing: border-box;
   padding: 10px 12px;
   padding-top: calc(10px + env(safe-area-inset-top, 0px));
   background: linear-gradient(180deg, var(--v2-accent-2) 0%,
@@ -149,9 +152,9 @@ main:has(> #gameView:not([hidden])) {
   outline-offset: 2px;
 }
 .v2-header-name {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -161,24 +164,37 @@ main:has(> #gameView:not([hidden])) {
   font-size: 12.5px;
   font-weight: 700;
   opacity: 1;
-  white-space: nowrap;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
-.v2-header-cash {
-  text-align: right;
-  font-weight: 900;
-  font-size: 16px;
+.v2-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.v2-header-row + .v2-header-row { margin-top: 2px; }
+.v2-header-row .v2-header-namerow, .v2-header-row .v2-header-sub {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.v2-header-cash, .v2-header-nw {
   flex: 0 0 auto;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.v2-header-cash small {
-  display: block;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .4px;
-  opacity: 1;
+.v2-header-cash { font-size: 18px; font-weight: 900; line-height: 1.2; }
+.v2-header-nw {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #e3ecff;
 }
-.v2-header-cash .v2-header-nw { margin-top: 2px; }
 
 .v2-header-btn {
   width: 40px;
@@ -242,8 +258,6 @@ main:has(> #gameView:not([hidden])) {
   justify-content: space-around;
   align-items: stretch;
   background: var(--v2-card);
-  border-radius: 18px 18px 0 0;
-  box-shadow: 0 -4px 16px rgba(22, 32, 58, .10);
   padding: 6px 4px
            calc(6px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
@@ -331,12 +345,15 @@ main:has(> #gameView:not([hidden])) {
   right: 0;
   bottom: calc(var(--v2-tabbar-h) + env(safe-area-inset-bottom, 0px));
   z-index: 19;
-  background: rgba(255, 255, 255, .92);
-  backdrop-filter: blur(6px);
-  border-top: 1px solid var(--v2-track);
-  /* Keep tracks and gate reasons above the protruding Age circle. */
-  padding: 6px 10px 22px;
+  background: var(--v2-card);
+  box-shadow: 0 -2px 12px rgba(22, 32, 58, .08);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px 4px;
 }
+/* Without the Undo row, keep the bars clear of the protruding Age circle. */
+.v2-dock:has(> .v2-undorow[hidden]) { padding-bottom: 22px; }
 .v2-dock[hidden] { display: none; }
 
 .v2-statsbar {
@@ -379,7 +396,8 @@ main:has(> #gameView:not([hidden])) {
 
 /* One-line Age gate reason, directly above the bar. */
 .v2-agenote {
-  padding: 3px 2px 0;
+  order: -1;
+  padding: 0 2px;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--v2-muted);
@@ -387,15 +405,14 @@ main:has(> #gameView:not([hidden])) {
 }
 .v2-agenote[hidden] { display: none; }
 
-/* §Undo: slim row above the stats — spec-driven, two-tap confirm. */
+/* §Undo: spec-driven, two-tap confirm. Button and hint sit either side of
+ * the Age circle, which rises into the middle of this row. */
 .v2-undorow {
   display: flex;
-  flex-wrap: wrap;
-  row-gap: 2px;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 2px 4px;
+  justify-content: space-between;
+  gap: 84px;
+  min-height: 32px;
 }
 .v2-undorow[hidden] { display: none; }
 .v2-undo {
@@ -407,6 +424,7 @@ main:has(> #gameView:not([hidden])) {
   font-family: inherit;
   font-weight: 800;
   font-size: 11.5px;
+  white-space: nowrap;
   padding: 3px 12px;
   border-radius: 999px;
   cursor: pointer;
@@ -425,9 +443,10 @@ main:has(> #gameView:not([hidden])) {
   opacity: .65;
 }
 .v2-undo-reason {
+  flex: 1 1 0;
   min-width: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
+  text-align: right;
+  line-height: 1.2;
   font-size: 11px;
   font-weight: 700;
   color: var(--v2-muted);
@@ -452,8 +471,8 @@ main:has(> #gameView:not([hidden])) {
 .v2lg-overlay[hidden] { display: none; }
 .v2lg-overlay {
   position: fixed;
-  inset: 0;
-  z-index: 105;
+  inset: var(--v2-header-h) 0 0;
+  z-index: 21;
   background: var(--v2-page);
   overflow-y: auto;
 }
@@ -462,8 +481,8 @@ main:has(> #gameView:not([hidden])) {
 .v2ju-overlay[hidden] { display: none; }
 .v2ju-overlay {
   position: fixed;
-  inset: 0;
-  z-index: 105;
+  inset: var(--v2-header-h) 0 0;
+  z-index: 21;
   background: var(--v2-page);
   overflow-y: auto;
 }
@@ -472,8 +491,8 @@ main:has(> #gameView:not([hidden])) {
 .v2bz-overlay[hidden] { display: none; }
 .v2bz-overlay {
   position: fixed;
-  inset: 0;
-  z-index: 105;
+  inset: var(--v2-header-h) 0 0;
+  z-index: 21;
   background: var(--v2-page);
   overflow-y: auto;
 }
@@ -482,8 +501,18 @@ main:has(> #gameView:not([hidden])) {
 .v2fm-overlay[hidden] { display: none; }
 .v2fm-overlay {
   position: fixed;
-  inset: 0;
-  z-index: 105;
+  inset: var(--v2-header-h) 0 0;
+  z-index: 21;
+  background: var(--v2-page);
+  overflow-y: auto;
+}
+
+/* ---- M12 Royal Household screen host (Kimi B) — same surface ------- */
+.v2ry-overlay[hidden] { display: none; }
+.v2ry-overlay {
+  position: fixed;
+  inset: var(--v2-header-h) 0 0;
+  z-index: 21;
   background: var(--v2-page);
   overflow-y: auto;
 }
@@ -576,8 +605,8 @@ main:has(> #gameView:not([hidden])) {
   background: var(--v2-track, #e7ebf3);
 }
 @keyframes v2j-newest-fade {
-  0% { background: rgba(42, 99, 230, .14); }
-  100% { background: transparent; }
+  0% { background: #dde7fc; }
+  100% { background: var(--v2-card); }
 }
 #timelineCard .journal .jcard-newest {
   animation: v2j-newest-fade 2.6s ease-out 1 forwards;
@@ -726,10 +755,16 @@ main:has(> #gameView:not([hidden])) {
   .v2-header { gap: 6px; padding-left: 8px; padding-right: 8px; }
   .v2-header-btn { width: 36px; height: 36px; }
   .v2-header-name { font-size: 15px; }
-  .v2-header-cash { font-size: 14px; }
+  .v2-header-cash { font-size: 15px; }
+  .v2-header-nw { font-size: 11px; }
+  .v2-header-row { gap: 6px; }
+  .v2-header-namerow { gap: 5px; }
   .v2-tab { font-size: 9.5px; }
   .v2-tab .v2-tab-ic { font-size: 17px; }
-  .v2-agebtn { width: 58px; height: 58px; transform: translateY(-12px); }
+  .v2-tab { padding-left: 0; padding-right: 0; letter-spacing: -.2px; }
+  .v2-agebtn { width: 54px; height: 54px; transform: translateY(-12px); }
+  .v2-undorow { gap: 66px; }
+  .v2-undo { font-size: 10.5px; padding: 3px 8px; }
   .v2-agebtn-plus { font-size: 22px; }
   .v2-agebtn-word { font-size: 11px; }
   .v2-stat-top { font-size: 10px; }
@@ -775,3 +810,89 @@ main:has(> #gameView:not([hidden])) {
 
 /* pending-pause: feature action controls withheld while a choice is open */
 .v2-paused button { cursor: not-allowed; }
+
+/* ---- layout consistency ---------------------------------------------- */
+/* One spacing rule for every screen: the container owns the gap, so cards
+ * from different modules can never touch or double their margins. */
+.v2-scroll > .screen { display: flex; flex-direction: column; gap: 12px; }
+.v2-scroll > .screen > * { margin: 0 !important; }
+.v2-scroll > .screen > :empty { display: none; }
+.v2-scroll > .screen > div > :last-child { margin-bottom: 0; }
+.v2-scroll .card {
+  border-radius: var(--v2-radius);
+  box-shadow: var(--v2-shadow);
+  padding: 14px;
+}
+.v2-scroll .card > h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.v2-scroll .card .card { margin: 12px 0 0; }
+
+/* Action lists: an even tile grid matching the feature cards. */
+.v2-scroll .actionlist,
+.v2-scroll #actionList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
+  gap: 8px;
+}
+.v2-scroll .actionlist > p { grid-column: 1 / -1; }
+.v2-scroll .actionlist > button,
+.v2-scroll #actionList > button {
+  min-width: 0;
+  text-align: left;
+  background: var(--v2-card);
+  color: var(--v2-ink);
+  border: 1px solid #d5dbe8;
+  border-radius: 12px;
+  padding: 10px 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.v2-scroll .actionlist > button:disabled,
+.v2-scroll #actionList > button:disabled { background: #f6f8fc; }
+.v2-scroll .actionlist .cost, .v2-scroll #actionList .cost {
+  display: block;
+  margin-top: 3px;
+}
+
+/* Requirement lists carry their own markers. */
+.v2-scroll .card ul, .v2ed-scope ul, .v2cw-scope ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* Phones: the ledger drops its category column so descriptions can breathe. */
+@media (max-width: 480px) {
+  .v2-scroll .ledger th:nth-child(2),
+  .v2-scroll .ledger td:nth-child(2) { display: none; }
+}
+.v2-scroll .ledger td { vertical-align: top; }
+
+/* Tablets and desktop: keep one readable, centred column while the bars
+ * stay full-bleed. */
+@media (min-width: 800px) {
+  .v2-header, .v2-dock, .v2-tabbar, .v2-scroll,
+  .v2-person-host, .v2-scope > [class$="-overlay"] {
+    padding-left: calc((100% - 760px) / 2);
+    padding-right: calc((100% - 760px) / 2);
+  }
+  .v2-more { right: calc((100% - 760px) / 2); }
+}
+
+/* Tiles in one row share a height and start their text at the same line. */
+.v2-scroll #actionList { align-items: stretch; }
+.v2-scroll .actionlist > button, .v2-scroll #actionList > button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+/* Editor / dating panels opened inside the General card. */
+.v2-scroll .card .card .row { gap: 8px; margin-top: 8px; }
+.v2-scroll .card .card .row .cost { font-size: 12px; color: var(--v2-muted); }
+.v2-scroll .card .card p { margin: 10px 0 6px; }
+.v2p-header-title::first-letter { text-transform: uppercase; }
+.v2p-header-btn { display: grid; place-items: center; padding: 0; line-height: 1; }
+
+/* ---- header hierarchy: name + age, then role; cash, then net worth ---- */
+.v2-header-sub { color: #e3ecff; font-size: 12px; }
+.v2-header-btn { display: grid; place-items: center; padding: 0; line-height: 1; }
+.v2-header-namerow[aria-current="page"] .v2-header-name { text-decoration: none; }

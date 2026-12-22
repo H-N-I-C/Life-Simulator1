@@ -127,6 +127,8 @@ def normalize_envelope(env):
                         "exclusive", "open", "negotiated"):
                 union["exclusivity"] = {"agreement": "exclusive"}
                 dirty = True
+        if backfill_birth_orders(env["graph"]):
+            dirty = True
     if not isinstance(env.get("editor_audit"), list):
         env["editor_audit"] = []
         dirty = True
@@ -347,7 +349,7 @@ def end_union(graph, union_id, how, turn):
 
 
 def add_parentage(graph, child, parent, role, source, confidence="certain",
-                  turn=None):
+                  turn=None, birth_order=None):
     child_id = getattr(child, "person_id", child)
     parent_id = getattr(parent, "person_id", parent)
     if not isinstance(child_id, str) or not isinstance(parent_id, str):
@@ -362,6 +364,16 @@ def add_parentage(graph, child, parent, role, source, confidence="certain",
                 for e in graph["parentage"]}
     if (child_id, parent_id, role) in existing:
         _conflict("graph_error", "duplicate parentage edge")
+    if birth_order is None and role in ("biological", "adoptive"):
+        # M12 (A-owned): immutable sibling ordinal = count of distinct
+        # recorded children of this parent BEFORE this entry; never
+        # recomputed from shifting current ages on read.
+        prior = {e["child_id"] for e in graph["parentage"]
+                 if e["parent_id"] == parent_id
+                 and e["role"] in ("biological", "adoptive")}
+        birth_order = len(prior - {child_id})
+    if birth_order is not None:
+        _bounded_int(birth_order, "birth_order", 0, 10 ** 6)
     if role == "biological":
         if _would_create_cycle(graph, child_id, parent_id):
             _err("graph_error", "biological ancestry must be acyclic")
@@ -376,8 +388,62 @@ def add_parentage(graph, child, parent, role, source, confidence="certain",
                  "a biological parent must be older than the child")
     edge = {"child_id": child_id, "parent_id": parent_id, "role": role,
             "source": source, "confidence": confidence}
+    if birth_order is not None:
+        edge["birth_order"] = birth_order
     graph["parentage"].append(edge)
     return edge
+
+
+def ensure_child_parentage(env, child, turn=None):
+    """Record canonical parentage edges for a newborn/adopted child from
+    its stored mother/father links (idempotent; stamps birth_order once).
+    Never alters M2 playable-heir selection."""
+    child_id = getattr(child, "person_id", None)
+    if not child_id:
+        return False
+    adopted = bool(getattr(child, "adopted", False))
+    role = "adoptive" if adopted else "biological"
+    source = "adoption" if adopted else "birth"
+    changed = False
+    for attr in ("mother", "father"):
+        parent = getattr(child, attr, None)
+        parent_id = getattr(parent, "person_id", None)
+        if parent is None or not parent_id or parent_id == child_id:
+            continue
+        if any(e["child_id"] == child_id and e["parent_id"] == parent_id
+               and e["role"] == role
+               for e in env["graph"]["parentage"]):
+            continue
+        add_parentage(env["graph"], child, parent, role, source,
+                      confidence="certain", turn=turn)
+        changed = True
+    return changed
+
+
+def backfill_birth_orders(graph):
+    """One-time deterministic ordinal backfill for pre-M12 parentage
+    edges: preserves recorded edge order per parent, deduped by child."""
+    dirty = False
+    counters = {}
+    pair_orders = {}
+    for edge in graph.get("parentage", []):
+        if edge.get("role") not in ("biological", "adoptive"):
+            continue
+        par, cid = edge.get("parent_id"), edge.get("child_id")
+        pair = (par, cid)
+        if pair in pair_orders:
+            if edge.get("birth_order") != pair_orders[pair]:
+                edge["birth_order"] = pair_orders[pair]
+                dirty = True
+            continue
+        nxt = counters.get(par, 0)
+        order = edge.get("birth_order")
+        if not isinstance(order, int) or isinstance(order, bool) or order < 0:
+            edge["birth_order"] = nxt
+            dirty = True
+        pair_orders[pair] = edge["birth_order"]
+        counters[par] = max(nxt, edge["birth_order"]) + 1
+    return dirty
 
 
 def household_move(graph, person_id, household_id):

@@ -1,0 +1,483 @@
+{
+  "schema_version": 3,
+  "events": [
+    {
+      "id": "m12_roy_scandal_guest_list_leak",
+      "family": "scrutiny_recovery",
+      "free_alternative": "let_guest_list_pass",
+      "title": "The Leaked Guest List",
+      "text": "A private supper guest list has reached a weekly paper, and editors want to know why a few old friends sat beside you instead of local civic leaders. You can answer in the open, keep the household out of it, or let the story run its course.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "explain_guest_list_openly",
+          "label": "Confirm the list and explain the friendships",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_start",
+              "kind": "royal_guest_list",
+              "label": "the leaked supper guest list",
+              "severity": 1
+            }
+          },
+          "outcome_text": "I confirmed the list and explained who my friends are. The paper ran it as a story anyway, and for a while the household is under a brighter light than usual."
+        },
+        {
+          "id": "decline_to_discuss_guests",
+          "label": "Refuse to discuss private guests at all",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": -2
+            }
+          },
+          "outcome_text": "I said private suppers stay private. Some readers respected that; more felt the household was being evasive, and my public standing slipped a little."
+        },
+        {
+          "id": "let_guest_list_pass",
+          "label": "Say nothing and let it pass",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I left the list alone. The story faded within the week without anything changing for me."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_scandal_sibling_late_outing",
+      "family": "scrutiny_recovery",
+      "free_alternative": "leave_sibling_outing_alone",
+      "title": "A Sibling's Late Night Out",
+      "text": "A photograph of your sibling leaving a late-night music hall has made the morning papers, and reporters are asking whether you will comment on family conduct.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "defend_sibling_publicly",
+          "label": "Stand beside your sibling in public",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_start",
+              "kind": "royal_family_outing",
+              "label": "a sibling's late-night outing",
+              "severity": 1
+            }
+          },
+          "outcome_text": "I said my sibling is an adult who enjoyed a concert, and I stood by them. The papers took my words as a reason to keep the story going for a while."
+        },
+        {
+          "id": "private_family_talk",
+          "label": "Talk it through privately with your sibling",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 1
+            }
+          },
+          "outcome_text": "We talked it over at home, without cameras. Nothing was said publicly, and the quiet approach was noticed kindly."
+        },
+        {
+          "id": "leave_sibling_outing_alone",
+          "label": "Leave it alone",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I let it be. It was their evening, and the papers moved on."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_scandal_overheard_remark",
+      "family": "scrutiny_recovery",
+      "free_alternative": "ignore_overheard_remark",
+      "title": "The Overheard Remark",
+      "text": "A microphone left on after a ribbon-cutting caught you grumbling about the cold and the long speeches. A radio station has replayed the clip all morning.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "apologise_to_organisers",
+          "label": "Apologise warmly to the organisers",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I wrote to the organisers and apologised for the grumble. They laughed it off, and people seemed to like that I owned it."
+        },
+        {
+          "id": "joke_about_remark_on_air",
+          "label": "Joke about it on air",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_start",
+              "kind": "royal_overheard_remark",
+              "label": "an overheard remark at a ribbon-cutting",
+              "severity": 2
+            }
+          },
+          "outcome_text": "I joked about it on the radio, and the joke landed badly. The clip spread further and the household is now firmly under scrutiny."
+        },
+        {
+          "id": "ignore_overheard_remark",
+          "label": "Ignore the clip",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I did not respond, and the clip was soon replaced by the weather report."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_scandal_engagement_rumour",
+      "family": "scrutiny_recovery",
+      "free_alternative": "let_rumour_fade",
+      "title": "The Invented Engagement",
+      "text": "A gossip column claims you are secretly engaged to someone you have met only once at a charity dinner. The claim is made up, and that person's family has asked for calm.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "deny_rumour_calmly",
+          "label": "Issue a short, calm denial",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "A two-line statement said there was no engagement and asked for privacy for everyone named. The column quietly corrected itself."
+        },
+        {
+          "id": "tease_rumour_coyly",
+          "label": "Give a coy non-answer to reporters",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_start",
+              "kind": "royal_engagement_rumour",
+              "label": "an invented engagement rumour",
+              "severity": 1
+            }
+          },
+          "outcome_text": "My coy answer only fed the column. Now the rumour has become a story about me, and the household is under scrutiny."
+        },
+        {
+          "id": "let_rumour_fade",
+          "label": "Say nothing and let it fade",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I said nothing. Without anything new to print, the rumour faded."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_cropped_candid_photo",
+      "family": "scrutiny_recovery",
+      "arc": "cropped_photo_response",
+      "free_alternative": "let_photo_pass",
+      "title": "The Cropped Candid Photo",
+      "text": "A candid photo from a school visit has been cropped so you appear to be ignoring a child who was speaking. The full frame shows you kneeling to listen. How you respond may shape later press approaches.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c5_photo_shared_openly",
+            "value": false
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c5_photo_formal_route",
+            "value": false
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "share_full_frame",
+          "label": "Share the uncropped frame openly",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c5_photo_shared_openly",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "I let the school share the full photo with the child's family's permission. People saw the whole moment, and a friendlier writer may come asking for more."
+        },
+        {
+          "id": "request_formal_correction",
+          "label": "Ask the household office for a formal correction",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "arc_flag",
+              "flag": "c5_photo_formal_route",
+              "value": true,
+              "scope": "life"
+            }
+          },
+          "outcome_text": "The household office asked the paper for a formal correction. It was printed small, and photographers will be watching my next public visit closely."
+        },
+        {
+          "id": "let_photo_pass",
+          "label": "Let the photo pass",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I left it alone. Those who were at the school knew the truth, and that was enough for me."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_photo_sympathetic_profile",
+      "family": "scrutiny_recovery",
+      "arc": "cropped_photo_response",
+      "free_alternative": "decline_profile_offer",
+      "title": "A Sympathetic Profile Offer",
+      "text": "After the full school photo was shared, a respected magazine writer offers a long, fair profile of your public work. It could help set any lingering story straight.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c5_photo_shared_openly",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "accept_profile_to_recover",
+          "label": "Accept and speak frankly about any current story",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_recover"
+            }
+          },
+          "outcome_text": "I sat for the profile and answered honestly about the story that had been following me. Readers took it well, and the scrutiny eased."
+        },
+        {
+          "id": "offer_short_quote_only",
+          "label": "Offer a short quote about your charity work",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "I gave the writer a short quote about the work I care about. The piece was warm, and it lifted my standing a little."
+        },
+        {
+          "id": "decline_profile_offer",
+          "label": "Politely decline the profile",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I thanked the writer and declined. My work can speak for itself."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_photo_hospital_paparazzi",
+      "family": "scrutiny_recovery",
+      "arc": "cropped_photo_response",
+      "free_alternative": "postpone_hospital_visit",
+      "title": "Photographers at the Hospital",
+      "text": "Since the formal correction, photographers have followed your visits. Today several are waiting outside the children's ward you are due to visit.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "royal_arc_flag",
+            "flag": "c5_photo_formal_route",
+            "value": true
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "ask_press_to_step_back",
+          "label": "Ask the press to step back for the families' sake",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 3
+            }
+          },
+          "outcome_text": "I asked the photographers to give the families space, and most did. People noticed that I had put the patients first."
+        },
+        {
+          "id": "walk_in_past_cameras",
+          "label": "Walk in past the cameras without a word",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_start",
+              "kind": "royal_hospital_photos",
+              "label": "photographers at a hospital visit",
+              "severity": 1
+            }
+          },
+          "outcome_text": "I walked straight in. The pictures that ran made the visit look like a stage set, and the household is under scrutiny again."
+        },
+        {
+          "id": "postpone_hospital_visit",
+          "label": "Quietly postpone the visit",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I postponed the visit to a quieter day. Nothing changed, and the ward will get its visit later."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_charity_accounts_question",
+      "family": "scrutiny_recovery",
+      "free_alternative": "leave_accounts_question",
+      "title": "A Question About the Charity Accounts",
+      "text": "While a tabloid story is still following you, a reporter asks why your patronage charity's yearly accounts were filed late. The accounts are in order; the filing was simply delayed.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 18,
+        "max_age": 200,
+        "once_per_lifetime": true,
+        "all": [
+          {
+            "kind": "royal_member"
+          },
+          {
+            "kind": "has_active_scandal"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "id": "publish_accounts_and_recover",
+          "label": "Publish the accounts and answer every question",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "scrutiny_recover"
+            }
+          },
+          "outcome_text": "I published the full accounts and answered every question in the open. With nothing hidden, the story following me lost its force and came to an end."
+        },
+        {
+          "id": "invite_independent_review",
+          "label": "Invite an independent review of the charity",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "approval",
+              "delta": 2
+            }
+          },
+          "outcome_text": "I invited an independent reviewer to look over the charity. It will take time, but people respected the gesture."
+        },
+        {
+          "id": "leave_accounts_question",
+          "label": "Leave the question to the charity's staff",
+          "cost": {},
+          "effects": {
+            "royalty": {
+              "op": "decline_duty"
+            }
+          },
+          "outcome_text": "I let the charity's own staff answer. Nothing changed for me either way."
+        }
+      ]
+    }
+  ]
+}

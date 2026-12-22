@@ -125,6 +125,8 @@ export function normalizeState(raw) {
     // posts_this_year render verbatim; no follower forecasts, no
     // client fame math.
     fame: raw.fame || null,
+    // M12 (FROZEN §Projection): pure pass-through of A's royalty_view.
+    royalty: raw.royalty || null,
     generation: raw.generation ?? 1,
     completedLives: Array.isArray(raw.completed_lives) ? raw.completed_lives
                                                        : [],
@@ -139,6 +141,36 @@ export function normalizeState(raw) {
  * M6/M7). First match wins; the module builds its command payload from the
  * result without inventing keys. */
 function assetPayloadOf(a) {
+  // M12 (FROZEN C payloads): action-keyed branches run BEFORE generic
+  // single-key returns. Explicit person_id:null (revoke) must survive by
+  // key presence, never truthiness; confirmed comes from inline spec.
+  if (a.id === "royal_designate_heir") {
+    const out = {
+      confirmed: a.confirmed !== undefined ? a.confirmed : true,
+    };
+    if (Object.prototype.hasOwnProperty.call(a, "person_id")) {
+      out.person_id = a.person_id;
+    }
+    return out;
+  }
+  if (a.id === "royal_abdicate" || a.id === "royal_request_return") {
+    const out = {
+      confirmed: a.confirmed !== undefined ? a.confirmed : true,
+    };
+    if (Object.prototype.hasOwnProperty.call(a, "kingdom_id")) {
+      out.kingdom_id = a.kingdom_id;
+    }
+    return out;
+  }
+  if (a.id === "royal_household_visit") {
+    return Object.prototype.hasOwnProperty.call(a, "kingdom_id")
+      ? { kingdom_id: a.kingdom_id } : {};
+  }
+  if (a.id === "royal_duty") {
+    return Object.prototype.hasOwnProperty.call(a, "duty_id")
+      ? { duty_id: a.duty_id } : {};
+  }
+  if (a.id === "royal_rest") return {};
   if (a.home_id) return { home_id: a.home_id };
   if (a.car_id) {
     return { car_id: a.car_id,
@@ -204,6 +236,10 @@ export function normalizeAction(a) {
     limits: a.limits || [],
     // M8: C's goal catalogue copy for the adopt_goal tiles/panel.
     description: a.description || null,
+    // M12: optional server-projected effect chip labels (verbatim strings or {label}) and deltas.
+    effects: Array.isArray(a.effects) ? a.effects : null,
+    approvalDelta: Number.isInteger(a.approval_delta) ? a.approval_delta : null,
+    stressDelta: Number.isInteger(a.stress_delta) ? a.stress_delta : null,
     // Frozen M2 shape: ineligible/used actions are projected with
     // enabled:false and a precise reason.
     enabled: a.enabled !== false,

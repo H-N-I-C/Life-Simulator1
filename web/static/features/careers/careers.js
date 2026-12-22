@@ -91,7 +91,7 @@ function renderRoutes(row, req) {
   for (const s of (req.shared && req.shared.skills) || []) {
     const have = s.value === null || s.value === undefined
       ? "?" : s.value;
-    sharedBits.push((s.met ? "✓ " : "• ") + s.id + " " + have + "/" +
+    sharedBits.push((s.met ? "✓ " : "") + s.id + " " + have + "/" +
                     s.required);
   }
   if (sharedBits.length) {

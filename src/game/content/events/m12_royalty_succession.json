@@ -1,0 +1,846 @@
+{
+ "schema_version": 3,
+ "events": [
+  {
+   "id": "m12_roy_heir_quiet_doubts",
+   "family": "succession_exits",
+   "free_alternative": "let_the_night_pass",
+   "title": "Doubts Before Dawn",
+   "text": "Unable to sleep, you walk the long gallery and admit to yourself that you are not sure you want the crown that may one day come to you. The household is quiet; nobody needs an answer tonight.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_birthright"
+     },
+     {
+      "not": {
+       "kind": "royal_exiled"
+      }
+     },
+     {
+      "kind": "royal_arc_flag",
+      "flag": "c6_heir_confided",
+      "value": false
+     },
+     {
+      "kind": "royal_arc_flag",
+      "flag": "c6_heir_steeled",
+      "value": false
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "confide_in_sovereign",
+     "label": "Confide your doubts to the sovereign over breakfast",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_heir_confided",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I told the sovereign plainly that I was unsure. They did not scold me; they said doubt is the start of taking a thing seriously."
+    },
+    {
+     "id": "steel_yourself_quietly",
+     "label": "Keep studying the work and let resolve grow privately",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_heir_steeled",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I kept my doubts to myself and went back to the briefing papers. The work did not make the fear vanish, but it made it smaller."
+    },
+    {
+     "id": "let_the_night_pass",
+     "label": "Go back to bed and leave it for another day",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I left the question unanswered and slept late. Nothing was decided, and nothing needed to be."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_weighing_an_heir",
+   "family": "succession_exits",
+   "free_alternative": "set_the_sheet_aside",
+   "title": "The Empty Line on the Page",
+   "text": "Your private secretary leaves a single sheet on your desk: the line where a named heir would go is blank. Birth order already decides things if you never write a name. {person:heir} is among the family who could be named.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_sovereign"
+     },
+     {
+      "not": {
+       "kind": "royal_regency"
+      }
+     },
+     {
+      "kind": "royal_designation",
+      "state": "none"
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "name_heir_now",
+     "label": "Name {person:heir} as your designated heir",
+     "cost": {},
+     "inputs": [
+      {
+       "id": "confirmed",
+       "type": "boolean",
+       "required": true,
+       "label": "I confirm changing the crown heir designation"
+      }
+     ],
+     "known_effects": [
+      "Sets the crown heir designation only; your private will is unchanged"
+     ],
+     "effects": {
+      "royalty": {
+       "op": "designate",
+       "role": "heir"
+      }
+     },
+     "outcome_text": "I wrote {person:heir}'s name on the line and signed beneath it. If they are still eligible when the time comes, the crown passes to them; otherwise birth order decides."
+    },
+    {
+     "id": "trust_birth_order",
+     "label": "Trust the old birth-order rule and leave the line blank",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_trust_birth_order",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I left the line blank on purpose. The eldest line will follow unless I ever decide otherwise."
+    },
+    {
+     "id": "set_the_sheet_aside",
+     "label": "Set the sheet aside for now",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I slid the sheet into a drawer. The question can wait."
+    }
+   ],
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    },
+    "heir": {
+     "kind": "person",
+     "select": "predicate",
+     "predicate": "royal_designation_candidate"
+    }
+   }
+  },
+  {
+   "id": "m12_roy_reconsidering_the_heir",
+   "family": "succession_exits",
+   "free_alternative": "keep_current_heir",
+   "title": "A Second Look at the Line",
+   "weight": 2,
+   "text": "Years have passed since you named an heir. Watching {person:heir} handle a difficult week at court, you wonder whether the name on the line is still the right one.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_sovereign"
+     },
+     {
+      "not": {
+       "kind": "royal_regency"
+      }
+     },
+     {
+      "kind": "royal_designation",
+      "state": "valid"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    },
+    "heir": {
+     "kind": "person",
+     "select": "predicate",
+     "predicate": "royal_designation_candidate"
+    }
+   },
+   "choices": [
+    {
+     "id": "name_new_heir",
+     "label": "Change your designated heir to {person:heir}",
+     "cost": {},
+     "inputs": [
+      {
+       "id": "confirmed",
+       "type": "boolean",
+       "required": true,
+       "label": "I confirm changing the crown heir designation"
+      }
+     ],
+     "known_effects": [
+      "Replaces the crown heir designation only; your private will is unchanged"
+     ],
+     "effects": {
+      "royalty": {
+       "op": "designate",
+       "role": "heir"
+      }
+     },
+     "outcome_text": "I crossed out the old name and wrote {person:heir}'s in its place, signing the change in front of my secretary. The crown follows the new name, and nothing in my private will moved."
+    },
+    {
+     "id": "talk_it_through",
+     "label": "Talk it through with {person:heir} first",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_heir_talked_through",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I asked {person:heir} to walk with me in the garden and listened more than I spoke. The line on the page stays as it is for now."
+    },
+    {
+     "id": "keep_current_heir",
+     "label": "Keep your current heir",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I put the thought away. The heir I named stays named."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_withdrawing_the_name",
+   "family": "succession_exits",
+   "free_alternative": "leave_the_name",
+   "title": "Withdrawing a Name",
+   "weight": 2,
+   "text": "An old adviser asks, carefully, whether a named heir still serves the family, or whether the plain birth-order rule would be kinder to everyone.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_sovereign"
+     },
+     {
+      "not": {
+       "kind": "royal_regency"
+      }
+     },
+     {
+      "kind": "royal_designation",
+      "state": "valid"
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "revoke_designation",
+     "label": "Withdraw your heir designation and return to birth order",
+     "cost": {},
+     "inputs": [
+      {
+       "id": "confirmed",
+       "type": "boolean",
+       "required": true,
+       "label": "I confirm changing the crown heir designation"
+      }
+     ],
+     "known_effects": [
+      "Clears the crown heir designation only; your private will is unchanged"
+     ],
+     "effects": {
+      "royalty": {
+       "op": "designate",
+       "revoke": true
+      }
+     },
+     "outcome_text": "I signed a short note withdrawing the name. The crown follows birth order again. Nobody lost their place in the family, and my private will is exactly as it was."
+    },
+    {
+     "id": "reaffirm_in_public",
+     "label": "Reaffirm your choice in public",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "approval",
+       "delta": 2
+      }
+     },
+     "outcome_text": "I repeated my choice at a public dinner, plainly and without drama. People seemed to appreciate knowing where things stand."
+    },
+    {
+     "id": "leave_the_name",
+     "label": "Leave the name where it is",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I thanked the old adviser for the honest question and changed nothing."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_line_falls_back",
+   "family": "succession_exits",
+   "free_alternative": "let_birth_order_stand",
+   "title": "When the Named Heir Cannot Inherit",
+   "weight": 3,
+   "text": "The heir you named can no longer inherit the crown. Until you decide otherwise, the old birth-order rule quietly takes over and the eldest eligible line comes first.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_sovereign"
+     },
+     {
+      "not": {
+       "kind": "royal_regency"
+      }
+     },
+     {
+      "kind": "royal_designation",
+      "state": "stale"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    },
+    "heir": {
+     "kind": "person",
+     "select": "predicate",
+     "predicate": "royal_designation_candidate",
+     "optional": true
+    }
+   },
+   "choices": [
+    {
+     "id": "clear_old_name",
+     "label": "Formally clear the old designation",
+     "cost": {},
+     "inputs": [
+      {
+       "id": "confirmed",
+       "type": "boolean",
+       "required": true,
+       "label": "I confirm changing the crown heir designation"
+      }
+     ],
+     "known_effects": [
+      "Clears the crown heir designation only; your private will is unchanged"
+     ],
+     "effects": {
+      "royalty": {
+       "op": "designate",
+       "revoke": true
+      }
+     },
+     "outcome_text": "I cleared the old name from the record. Birth order decides now, openly rather than by default, and my private will is unchanged."
+    },
+    {
+     "id": "name_someone_new",
+     "label": "Name an eligible relative instead",
+     "cost": {},
+     "inputs": [
+      {
+       "id": "confirmed",
+       "type": "boolean",
+       "required": true,
+       "label": "I confirm changing the crown heir designation"
+      }
+     ],
+     "known_effects": [
+      "Sets a new crown heir designation only; your private will is unchanged"
+     ],
+     "effects": {
+      "royalty": {
+       "op": "designate",
+       "role": "heir"
+      }
+     },
+     "outcome_text": "I named {person:heir} in place of the old name. If they remain eligible, the crown passes to them."
+    },
+    {
+     "id": "let_birth_order_stand",
+     "label": "Let birth order stand for now",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I left things as they are. Birth order applies until I choose otherwise."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_regents_council",
+   "family": "succession_exits",
+   "free_alternative": "stay_behind_screen",
+   "title": "The Regent's Council",
+   "text": "You are still too young to rule alone, so a regent chairs the council in your name. Today they ask whether you would like to sit at the table instead of behind the screen.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 10,
+    "max_age": 17,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_regency"
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "ask_council_questions",
+     "label": "Sit at the table and ask one question of each councillor",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_council_questions",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I asked each councillor one question. Some answers were long and dull, but I learned which ones explained things to me honestly."
+    },
+    {
+     "id": "listen_beside_regent",
+     "label": "Sit beside the regent and just listen",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_council_listened",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I sat beside the regent and listened. I took notes in the margin and asked about them later in private."
+    },
+    {
+     "id": "stay_behind_screen",
+     "label": "Stay behind the screen as usual",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I stayed behind the screen today. The regent said the seat would be there when I wanted it."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_first_audience",
+   "family": "succession_exits",
+   "free_alternative": "let_regent_receive",
+   "title": "A First Audience",
+   "text": "A small group of petitioners has come to the throne room: a ferry crew, a school librarian and two farmers. The regent offers to let you greet them yourself for the first time.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 10,
+    "max_age": 17,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_regency"
+     },
+     {
+      "kind": "royal_arc_flag",
+      "flag": "c6_audience_greeted",
+      "value": false
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "greet_petitioners_yourself",
+     "label": "Greet each petitioner yourself and thank them for coming",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "approval",
+       "delta": 2
+      }
+     },
+     "outcome_text": "My voice shook on the first name and steadied by the last. The librarian told the papers I had listened properly."
+    },
+    {
+     "id": "greet_with_regent_beside",
+     "label": "Greet them with the regent standing beside you",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_audience_greeted",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "With the regent at my shoulder I managed every greeting. Next time I think I can do it alone."
+    },
+    {
+     "id": "let_regent_receive",
+     "label": "Let the regent receive them this time",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "The regent received them and I watched from the side. No one minded."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_court_rift",
+   "family": "succession_exits",
+   "free_alternative": "let_it_rest",
+   "title": "The Rift at Court",
+   "text": "A bitter quarrel with senior courtiers over your outspoken public remarks has reached a breaking point. Retract, and the household moves on; refuse, and the council has made clear you would be asked to leave the kingdom.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "not": {
+       "kind": "royal_exiled"
+      }
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "refuse_to_retract",
+     "label": "Refuse to retract and accept exile rather than unsay it",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "exile"
+      }
+     },
+     "outcome_text": "I would not unsay what I believed. By the end of the month I had left court for a life abroad, with my name and my own belongings still mine."
+    },
+    {
+     "id": "seek_reconciliation",
+     "label": "Seek a private reconciliation with the courtiers",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_rift_mended",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I met the courtiers privately and we each gave a little ground. The rift closed, though everyone remembers it."
+    },
+    {
+     "id": "let_it_rest",
+     "label": "Say nothing more and let tempers cool",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I let the matter rest. In a few weeks the quarrel was old news."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_life_in_exile",
+   "family": "succession_exits",
+   "arc": "exile_road_home",
+   "free_alternative": "just_get_through_the_week",
+   "title": "Mornings Abroad",
+   "text": "Life in exile has a rhythm now: a rented flat, a corner cafe, letters that arrive a week late. You find yourself deciding how much of home to keep close.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_exiled"
+     },
+     {
+      "kind": "royal_arc_flag",
+      "flag": "c6_exile_kept_ties",
+      "value": false
+     },
+     {
+      "kind": "royal_arc_flag",
+      "flag": "c6_exile_new_roots",
+      "value": false
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "write_letters_home",
+     "label": "Write long letters home every week",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_exile_kept_ties",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I wrote home every week. Some replies were warm and some were careful, but the thread never broke."
+    },
+    {
+     "id": "settle_into_new_town",
+     "label": "Settle in properly and make friends in the new town",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_exile_new_roots",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I joined a walking club and learned the baker's name. The town began to feel less like a waiting room."
+    },
+    {
+     "id": "just_get_through_the_week",
+     "label": "Simply get through the week",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I kept my head down and got through the week. That was enough for now."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_letter_inviting_return",
+   "family": "succession_exits",
+   "arc": "exile_road_home",
+   "free_alternative": "put_letter_in_drawer",
+   "title": "A Letter with a Familiar Seal",
+   "text": "A letter arrives bearing the household seal: the court would welcome you home if you wish to come. It changes nothing on its own; asking to return remains your own decision to make.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_exiled"
+     },
+     {
+      "any": [
+       {
+        "kind": "royal_arc_flag",
+        "flag": "c6_exile_kept_ties",
+        "value": true
+       },
+       {
+        "kind": "royal_arc_flag",
+        "flag": "c6_exile_new_roots",
+        "value": true
+       }
+      ]
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "plan_return_when_ready",
+     "label": "Write back that you will ask to return when the time is right",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_return_planned",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I wrote that I would come home when I was ready, and that I would ask properly when that day came."
+    },
+    {
+     "id": "reply_staying_for_now",
+     "label": "Reply kindly that you are staying where you are for now",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_return_declined_for_now",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I thanked them and said I was staying. The door, they wrote back, stays open."
+    },
+    {
+     "id": "put_letter_in_drawer",
+     "label": "Put the letter in a drawer unanswered",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I put the letter in a drawer. I reread it some evenings."
+    }
+   ]
+  },
+  {
+   "id": "m12_roy_coronation_eve_vigil",
+   "family": "succession_exits",
+   "free_alternative": "sleep_instead",
+   "title": "The Night Before",
+   "text": "As the named heir you are offered the old custom of a quiet vigil in the chapel of keys the night before a great state ceremony. Some heirs keep it alone, some open the doors, some skip it entirely.",
+   "weight": 2,
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "royal_member"
+     },
+     {
+      "kind": "royal_is_designated_heir"
+     },
+     {
+      "not": {
+       "kind": "royal_exiled"
+      }
+     }
+    ]
+   },
+   "choices": [
+    {
+     "id": "keep_vigil_alone",
+     "label": "Keep the vigil alone until dawn",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "arc_flag",
+       "flag": "c6_vigil_kept",
+       "value": true,
+       "scope": "life"
+      }
+     },
+     "outcome_text": "I sat alone with the candles until dawn. By morning I knew what kind of heir I wanted to be."
+    },
+    {
+     "id": "open_doors_to_public",
+     "label": "Open the chapel doors to anyone who wishes to sit with you",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "approval",
+       "delta": 3
+      }
+     },
+     "outcome_text": "Nurses off a night shift, a bus driver and two students sat with me for an hour each. It was the least lonely vigil in memory."
+    },
+    {
+     "id": "sleep_instead",
+     "label": "Skip the custom and get a good night's sleep",
+     "cost": {},
+     "effects": {
+      "royalty": {
+       "op": "decline_duty"
+      }
+     },
+     "outcome_text": "I skipped the vigil and slept. The ceremony went perfectly well anyway."
+    }
+   ]
+  }
+ ]
+}

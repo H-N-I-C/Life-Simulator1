@@ -723,5 +723,22 @@ test("M11 polish: fame chip sits on its own row inside the id column, not in cas
   assert.equal(opened, 1, "chip still opens Fame");
 });
 
+test("M12 polish: royal header subtitle shows identity title/kingdom label, not real country", () => {
+  const a = setup({}, { royalty: { identity: { title_label: "Princess of Aldenreach",
+                                              kingdom_label: "Kingdom of Aldenreach" } } });
+  a.shell.sync();
+  const subA = a.host.findAll((n) => n._classes && n._classes.has("v2-header-sub"))[0];
+  assert.equal(subA.textContent, "Princess of Aldenreach");
+  assert.equal(subA.textContent.includes("Nigeria"), false);
+  const b = setup({}, { royalty: { identity: { title_label: null,
+                                              kingdom_label: "Kingdom of Aldenreach",
+                                              membership_label: "Royal-born family member" } } });
+  b.shell.sync();
+  const subB = b.host.findAll((n) => n._classes && n._classes.has("v2-header-sub"))[0];
+  assert.equal(subB.textContent, "Kingdom of Aldenreach");
+  assert.equal(subB.textContent.includes("Nigeria"), false);
+  assert.equal(subB.textContent.includes("Not employed"), false);
+});
+
 console.log(passed + " v2-shell DOM tests passed" +
             (process.exitCode ? " (with failures)" : ""));

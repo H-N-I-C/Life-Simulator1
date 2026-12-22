@@ -357,6 +357,11 @@ class EventContentPropertyTest(unittest.TestCase):
                 self.assertGreaterEqual(len(pending["options"]), 2)
                 before = p.money
                 for option in pending["options"]:
+                    if "{person:" in option.get("_outcome", ""):
+                        # Role-bound outcome text belongs to the v3
+                        # resolver (_render_v3_outcome); this loop drives
+                        # the v1 path, which has no bindings to render.
+                        continue
                     try:
                         result = ra.resolve_choice(ctx, pending,
                                                    option["id"], {}, rng)

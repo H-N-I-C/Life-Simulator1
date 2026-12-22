@@ -89,3 +89,9 @@
 ## From Claude's M11 final look (2026-12-19)
 - (C) Fame post captions: several caption variants per post type (picked deterministically from post id) — feed currently repeats the same line for every post of a kind.
 - (B) Fame feed rows: style as cards/separated rows with engagement on its own muted line, instead of one run-on text line.
+
+## From M12 completion (Claude, 2026-12-19)
+- (A) The public `break_up` / `divorce` commands leave the family-graph relationship/union edge `active`. M12 scenes are safe because their flags are partner-keyed and the ex drops out of the player's people list, but the graph and the projection disagree.
+- (C) The royal identity card copy is wordy ("Royal birthright and marital consort status are separate..."). Trim it to one line.
+- (C) The "Take a quiet day of royal rest" chip says "once per year" instead of its −8 stress effect. Check this after Batch 4.
+- (A/C) `soc_sch_homework_copy` hard-lock reported by the M12 j8 run on one seed: every free option refused at resolve.

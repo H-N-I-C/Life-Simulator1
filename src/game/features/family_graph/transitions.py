@@ -61,6 +61,12 @@ def update_relationship_op(env, relationship_id, patch, turn):
             "journal": journal, "ledger_requests": []}
 
 
+def _reconcile_royalty_pair(env, person_ids):
+    from src.game.features.royalty import reconcile_membership
+    for pid in person_ids:
+        reconcile_membership(env, pid)
+
+
 def form_union_op(env, a_id, b_id, kind, recognition, turn, prenup=None,
                   ceremony=None, policy_revision=0, exclusivity="exclusive"):
     a, b = _resolve(env, a_id), _resolve(env, b_id)
@@ -68,6 +74,7 @@ def form_union_op(env, a_id, b_id, kind, recognition, turn, prenup=None,
                                     turn, prenup=prenup, ceremony=ceremony,
                                     policy_revision=policy_revision,
                                     exclusivity=exclusivity)
+    _reconcile_royalty_pair(env, (a_id, b_id))
     return {"ok": True, "ids": {"union_id": union_id},
             "journal": [_j("union", f"{a.name} and {b.name} formed a "
                                     f"{kind}.", [a_id, b_id])],
@@ -76,6 +83,7 @@ def form_union_op(env, a_id, b_id, kind, recognition, turn, prenup=None,
 
 def end_union_op(env, union_id, how, turn):
     edge = graph_mod.end_union(env["graph"], union_id, how, turn)
+    _reconcile_royalty_pair(env, edge["person_ids"])
     people = _people(env)
     names = [people.get(pid).name if people.get(pid) else pid
              for pid in edge["person_ids"]]

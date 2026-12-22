@@ -1,0 +1,147 @@
+{
+  "checks": [
+    {
+      "name": "regency card renders A's regency line verbatim + disabled abdicate tile w/ verbatim C reason, zero duplicates",
+      "ok": true,
+      "detail": [
+        {
+          "disabled": true,
+          "reason": "a minor sovereign under a regency cannot abdicate"
+        }
+      ]
+    },
+    {
+      "name": "minor/regency abdicate also refused server-side by real GameService.command",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "abdicate step 1 + Cancel: C summary + plain permanent summary in exit confirm, Cancel 0 transition + focus restore",
+      "ok": true,
+      "detail": "gen 1->1, focus=royal_abdicate"
+    },
+    {
+      "name": "REAL abdicate advances crown ONCE (double-click safe), designated heir receives crown, basis designated shown verbatim",
+      "ok": true,
+      "detail": {
+        "basis": "designated",
+        "newHolder": "Tavren Vaelen",
+        "lastHist": "Tavren Vaelen acceded to the crown of Kingdom of Aldenreach (Designated heir)."
+      }
+    },
+    {
+      "name": "post-abdication read-only exit_status lines (ordinary life + free housing) render verbatim with 0 exile buttons",
+      "ok": true,
+      "detail": "Abdicated \u2014 ordinary life"
+    },
+    {
+      "name": "Legacy family tree link after crown transition + browser Back round-trip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tiny rest chip shows C's stress effect '-8 stress' from live rest effects",
+      "ok": true,
+      "detail": "-8 stress"
+    },
+    {
+      "name": "default-basis abdication transition: new sovereign + default basis line verbatim from A",
+      "ok": true,
+      "detail": "basis=default, holder=Soren Vaelen, hist=Soren Vaelen acceded to the crown of Kingdom of Aldenreach (Default primogeniture)."
+    },
+    {
+      "name": "vacant-basis transition: crown vacant shown verbatim ('Vacant crown' holder + A vacant record text)",
+      "ok": true,
+      "detail": {
+        "holder": "Vacant crown",
+        "hist": "The crown of Kingdom of Aldenreach became vacant."
+      }
+    },
+    {
+      "name": "exile status read-only (state/line/housing lines verbatim, ZERO exile buttons) + return disabled w/ verbatim cooldown reason",
+      "ok": true,
+      "detail": [
+        {
+          "disabled": true,
+          "reason": "you can request to return after one full year in exile"
+        }
+      ]
+    },
+    {
+      "name": "real request-return via UI after real year: exiled cleared on server, incumbent NOT displaced, return tile gone",
+      "ok": true,
+      "detail": {
+        "exiled": false,
+        "incumbentSame": true
+      }
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b3-regency-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-regency-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-designated-transition-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-designated-transition-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-default-transition-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-default-transition-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-vacant-transition-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-exile-cooldown-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-exile-cooldown-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b3-after-return-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    }
+  ],
+  "notes": {
+    "console_errors": [],
+    "exceptions": [],
+    "all_pass": true,
+    "exile_cooldown_dedup_after": {
+      "390x844": {
+        "occurrences": 1,
+        "ov": 0
+      },
+      "320x568": {
+        "occurrences": 1,
+        "ov": 0
+      }
+    },
+    "exile_cooldown_reason_once": true
+  }
+}

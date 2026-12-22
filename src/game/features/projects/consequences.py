@@ -10,6 +10,7 @@ error (the store-level "no duplicated rewards" guarantee); identical
 data returns the existing record (idempotent replay).
 """
 
+import textwrap
 from src.game.features.projects.state import (
     EFFECT_KEYS, ensure_consequences, _turn)
 
@@ -128,6 +129,13 @@ def apply_due(env, person, year_age, entries, events):
                   for k in ("happiness", "health", "smarts", "looks",
                             "stress", "karma", "performance")}
         money = rec["effects"].get("money", 0)
+        if money < 0:
+            # Nobody chose to pay today: an automatic charge takes at most
+            # the cash on hand (after legs already queued this phase).
+            on_hand = person.money + sum(
+                e.get("amount", 0) for e in entries
+                if e.get("account_owner_id") == pid)
+            money = -min(-money, max(0, on_hand))
         if money:
             entries.append({
                 "phase": "projects",
@@ -136,7 +144,8 @@ def apply_due(env, person, year_age, entries, events):
                 "account_owner_id": pid,
                 "category": "income" if money > 0 else "other",
                 "amount": money,
-                "description": rec["preview_label"][:80]})
+                "description": textwrap.shorten(
+                    rec["preview_label"], width=80, placeholder="…")})
         else:
             # stat-only consequence: the firing must still be a
             # FINDABLE ledger row under the frozen occurrence key
@@ -148,7 +157,8 @@ def apply_due(env, person, year_age, entries, events):
                                  f"{rec['due_age']}",
                 "account_owner_id": pid,
                 "category": "other", "amount": 0,
-                "description": rec["preview_label"][:80]})
+                "description": textwrap.shorten(
+                    rec["preview_label"], width=80, placeholder="…")})
         for key, value in rec["effects"].items():
             if key == "money":
                 continue

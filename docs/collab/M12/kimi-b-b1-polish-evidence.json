@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "name": "Activities: regular list card precedes visit card (390x844)",
+      "ok": true,
+      "detail": "gap reg->visit=16.0px, genericBtns=12, kids=['v2ProjectsMount', 'v2LifeMount', 'v2ClubsMount', 'v2SkillsMount', 'v2CrimesMount', 'v2ActivitiesCard', 'v2RoyaltyEncounterMount', 'Health']"
+    },
+    {
+      "name": "Moved visit tile still opens/closes confirm cleanly (390x844)",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "Activities: regular list card precedes visit card (320x568)",
+      "ok": true,
+      "detail": "gap reg->visit=16.0px, genericBtns=12, kids=['v2ProjectsMount', 'v2LifeMount', 'v2ClubsMount', 'v2SkillsMount', 'v2CrimesMount', 'v2ActivitiesCard', 'v2RoyaltyEncounterMount', 'Health']"
+    },
+    {
+      "name": "Moved visit tile still opens/closes confirm cleanly (320x568)",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "name": "Succession card shows designated heir name once, no duplicate block (390x844)",
+      "ok": true,
+      "detail": {
+        "effLabel": "Tavren Vaelen",
+        "nameCount": 1,
+        "dHidden": true,
+        "dHeight": 0,
+        "dDisplay": "none",
+        "dText": "",
+        "esText": "Designated heirTavren Vaelen",
+        "fullHasReignLabel": false,
+        "docOv": 0,
+        "ovOv": 0
+      }
+    },
+    {
+      "name": "Succession card shows designated heir name once, no duplicate block (320x568)",
+      "ok": true,
+      "detail": {
+        "effLabel": "Tavren Vaelen",
+        "nameCount": 1,
+        "dHidden": true,
+        "dHeight": 0,
+        "dDisplay": "none",
+        "dText": "",
+        "esText": "Designated heirTavren Vaelen",
+        "fullHasReignLabel": false,
+        "docOv": 0,
+        "ovOv": 0
+      }
+    },
+    {
+      "name": "After Revoke: A's non-null reason_line renders verbatim in visible #v2ry-designation",
+      "ok": true,
+      "detail": {
+        "hidden": false,
+        "text": "No designated heir; absolute primogeniture decides the crown.",
+        "disp": "flex"
+      }
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b1-polish-activities-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-polish-activities-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-polish-succession-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-polish-succession-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-polish-succession-after-revoke-390x844.png",
+      "overflow": 0
+    }
+  ],
+  "notes": {
+    "console_errors": [],
+    "exceptions": [],
+    "all_pass": true
+  }
+}

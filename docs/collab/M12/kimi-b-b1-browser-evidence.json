@@ -1,0 +1,188 @@
+{
+  "checks": [
+    {
+      "name": "creator default ordinary + real C kingdom options loaded",
+      "ok": true,
+      "detail": "options=4, default='', overflow=0"
+    },
+    {
+      "name": "creator shows selected C summary verbatim",
+      "ok": true,
+      "detail": "A restrained northern royal house where public thrift and quiet reliability matt"
+    },
+    {
+      "name": "real creator Start life created real royal_origin life end-to-end",
+      "ok": true,
+      "detail": "game=g_9cdb0717a0, kingdom=aldenreach"
+    },
+    {
+      "name": "fixture: reigning adult sovereign with real sibling branches",
+      "ok": true,
+      "detail": "is_sov=True, order=2, title=Sovereign of Kingdom of Aldenreach"
+    },
+    {
+      "name": "open via More menu + selector & order & layout at 390",
+      "ok": true,
+      "detail": "{\"ovOverflow\": 0, \"wide\": [{\"cls\": \"v2ry-scope\", \"w\": 390, \"right\": 0}]}"
+    },
+    {
+      "name": "claimant person rows render avatars",
+      "ok": true,
+      "detail": "avatar imgs=3"
+    },
+    {
+      "name": "no overflow at 320x568 on succession card",
+      "ok": true,
+      "detail": {
+        "ovOverflow": 0,
+        "cardsFit": true,
+        "docOv": 0
+      }
+    },
+    {
+      "name": "Cancel confirm: verbatim C description shown, nothing mutated, focus back on tile",
+      "ok": true,
+      "detail": "focused_pid=2fc53234-ba18-4e33-9d03-e4459b0b0738, expected=2fc53234-ba18-4e33-9d03-e4459b0b0738"
+    },
+    {
+      "name": "trusted keyboard Enter on focused candidate tile opens confirm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "designate via UI Confirm updates real A designation + effective_successor + omits current designee + shows Revoke",
+      "ok": true,
+      "detail": "designation.person=Elvane Vaelen, basis=designated"
+    },
+    {
+      "name": "reload restores open Royal Household panel and persisted designation",
+      "ok": true,
+      "detail": "Elvane VaelenReign 1"
+    },
+    {
+      "name": "Family tree link + browser Back round-trip restores Royal Household",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Revoke via UI sends person_id:null + confirmed:true and clears real designation",
+      "ok": true,
+      "detail": "No designated heir; absolute primogeniture decides the crown."
+    },
+    {
+      "name": "stale candidate refusal renders typed 409 message verbatim and keeps confirm open",
+      "ok": true,
+      "detail": "That relative cannot be named crown heir right now: renounced their place in the line of succession"
+    },
+    {
+      "name": "ineligible designee: A's real fallback basis_label/reason and designation validity line render verbatim",
+      "ok": true,
+      "detail": "basis=default, basis_label=Default primogeniture, fb=renounced their place in the line of succession"
+    },
+    {
+      "name": "pending decision modal hit-testable with royal panel restored (390x844)",
+      "ok": true,
+      "detail": {
+        "overlayHidden": true,
+        "hitInModal": true
+      }
+    },
+    {
+      "name": "pending decision modal hit-testable with royal panel restored (320x568)",
+      "ok": true,
+      "detail": {
+        "overlayHidden": true,
+        "hitInModal": true
+      }
+    },
+    {
+      "name": "ordinary uninvolved life has Royal household menu entry hidden",
+      "ok": true,
+      "detail": {
+        "found": true,
+        "hidden": true,
+        "name": "Plain Citizen"
+      }
+    },
+    {
+      "name": "no console errors / uncaught exceptions overall",
+      "ok": true,
+      "detail": {
+        "console_errors": [],
+        "exceptions": []
+      }
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b1-creator-default-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-creator-royal-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-creator-royal-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-succession-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-succession-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-designated-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-designated-320x568.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-pending-modal-390x844.png",
+      "overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b1-pending-modal-320x568.png",
+      "overflow": 0
+    }
+  ],
+  "notes": {
+    "succession_390": {
+      "rows": [
+        "4e9f348f-f425-41b6-ac33-b31625c84847",
+        "828b7715-7267-4064-bcf2-5b8070ee80a4"
+      ],
+      "tilePids": [
+        "2fc53234-ba18-4e33-9d03-e4459b0b0738",
+        "4e9f348f-f425-41b6-ac33-b31625c84847",
+        "828b7715-7267-4064-bcf2-5b8070ee80a4"
+      ],
+      "tileActionIds": [
+        "royal_designate_heir"
+      ],
+      "revCount": 0,
+      "holderText": true,
+      "ovOverflow": 0,
+      "cardsFit": true,
+      "docOverflow": 0
+    },
+    "wide_els_390": [
+      {
+        "cls": "v2ry-scope",
+        "w": 390,
+        "right": 0
+      }
+    ],
+    "avatars_img_count_390": 3,
+    "focus_before_enter": "2fc53234-ba18-4e33-9d03-e4459b0b0738",
+    "console_errors": [],
+    "exceptions": [],
+    "all_browser_checks_pass": true,
+    "check_count": 19
+  }
+}

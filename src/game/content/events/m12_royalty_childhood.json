@@ -1,0 +1,269 @@
+{
+  "schema_version": 3,
+  "events": [
+    {
+      "id": "m12_roy_garden_gate_walk",
+      "family": "childhood_regency",
+      "arc": "first_walk_to_mentor",
+      "title": "The First Garden-Gate Walk",
+      "text": "A small crowd of local growers and neighbours waits beyond the palace garden gate. Your guardian offers you their hand and reminds you that you can greet people quietly or simply stay beside them.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 8,
+        "max_age": 15,
+        "once_per_lifetime": true,
+        "all": [
+          {"kind": "royal_member"},
+          {"kind": "royal_birthright"},
+          {"kind": "royal_arc_flag", "flag": "c1_walk_grounded", "value": false},
+          {"kind": "royal_arc_flag", "flag": "c1_walk_ceremonial", "value": false}
+        ]
+      },
+      "choices": [
+        {
+          "id": "walk_with_growers",
+          "label": "Walk beside the head gardener and greet the growers",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_walk_grounded", "value": true, "scope": "life"}
+          },
+          "outcome_text": "I walked the gravel rows beside the head gardener and learned the names of the growers. The glasshouse keeper noticed how carefully I listened and asked me to come back to the seedling benches when I am a little older."
+        },
+        {
+          "id": "wave_from_steps",
+          "label": "Greet the gathering from the top step with a formal wave",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_walk_ceremonial", "value": true, "scope": "life"}
+          },
+          "outcome_text": "I stood on the top step beside my guardian and waved when the crowd clapped. Our visiting harbour voice-coach was watching from the path and told my guardian that I had a natural stage presence worth coaching."
+        },
+        {
+          "id": "stay_back_gate",
+          "label": "Stay beside my guardian at the quiet back gate",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I held my guardian's hand by the quiet back gate and watched the gardeners from there. Nobody minded, and I could simply enjoy the smell of cut grass without being introduced."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_regency_granary_table",
+      "family": "childhood_regency",
+      "title": "The Winter Granary Table",
+      "text": "Under your guardian's supervision, the winter storekeepers spread their tally ledgers on the side table for your regency lessons. There is no vote to cast and no decision owed today.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 10,
+        "max_age": 17,
+        "once_per_lifetime": true,
+        "all": [
+          {"kind": "royal_member"},
+          {"kind": "royal_regency"}
+        ]
+      },
+      "choices": [
+        {
+          "id": "ask_for_plain_numbers",
+          "label": "Ask the keepers to explain the tally in plain words",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "approval", "delta": 3}
+          },
+          "outcome_text": "I asked the keepers to read the winter granary tally in plain words and promised we would store what families truly need. One elder smiled and said plain questions were good for the table."
+        },
+        {
+          "id": "offer_story_reading",
+          "label": "Read stories to younger children while the council checks tallies",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "duty", "duty_id": "read_to_library_children", "action_id": "royal_duty"}
+          },
+          "outcome_text": "Instead of a long ceremony, I offered to read picture stories to younger children while the adults checked the tallies. The advisers agreed that small, real service mattered more than a grand speech."
+        },
+        {
+          "id": "listen_from_side",
+          "label": "Listen quietly from my seat beside my guardian",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I stayed in my chair beside my guardian and simply listened to the adults explain the tallies. There was no pressure to speak, and I understood a little more by suppertime."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_glasshouse_mentor",
+      "family": "childhood_regency",
+      "arc": "first_walk_to_mentor",
+      "title": "Mentoring at the Seedling Benches",
+      "text": "After your muddy-sleeved walk through the grower's rows, the palace glasshouse keeper has set aside a Saturday morning for you. The benches are warm and smell of damp earth.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 10,
+        "max_age": 17,
+        "once_per_lifetime": true,
+        "all": [
+          {"kind": "royal_member"},
+          {"kind": "royal_birthright"},
+          {"kind": "royal_arc_flag", "flag": "c1_walk_grounded", "value": true}
+        ]
+      },
+      "choices": [
+        {
+          "id": "tend_seedling_trays",
+          "label": "Learn to tend your own seedling trays",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_glasshouse_learned", "value": true, "scope": "life"}
+          },
+          "outcome_text": "I spent supervised Saturday mornings at the seedling benches, learning why young roots need room before they need extra water. The keeper let me write my own label on a tray of winter greens."
+        },
+        {
+          "id": "plan_orchard_sharing",
+          "label": "Help plan a public autumn seedling giveaway",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "approval", "delta": 4}
+          },
+          "outcome_text": "With the glasshouse keeper and two local gardeners, I helped sketch a simple autumn seedling giveaway for nearby streets. My hands-on garden effort lifted a little public goodwill, and my cuffs smelled of cedar soil."
+        },
+        {
+          "id": "thank_and_decline",
+          "label": "Thank the keeper and admire the garden from a distance",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I thanked the glasshouse keeper and said I loved the garden best from a comfortable distance. We shared a mug of mint tea by the potting shed and parted warmly, with no lesson owed."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_harbour_stage_mentor",
+      "family": "childhood_regency",
+      "arc": "first_walk_to_mentor",
+      "title": "The Harbour Coach's Afternoon Class",
+      "text": "The retired harbour voice-coach who saw you wave from the top step offers an afternoon of unhurried voice practice in a quiet rehearsal room above the old ferry office.",
+      "weight": 3,
+      "conditions": {
+        "min_age": 10,
+        "max_age": 17,
+        "once_per_lifetime": true,
+        "all": [
+          {"kind": "royal_member"},
+          {"kind": "royal_arc_flag", "flag": "c1_walk_ceremonial", "value": true}
+        ]
+      },
+      "choices": [
+        {
+          "id": "learn_measured_speech",
+          "label": "Practise breathing and measured speeches",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_voice_mentored", "value": true, "scope": "life"}
+          },
+          "outcome_text": "My harbour voice coach taught me to breathe before the first sentence and to leave quiet space after a kind wish. By the last supervised afternoon I could read a page aloud without racing through it."
+        },
+        {
+          "id": "welcome_ferry_families",
+          "label": "Practise a warm welcome at the ferry landing",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "approval", "delta": 3}
+          },
+          "outcome_text": "I put the coaching to work at the autumn ferry landing, welcoming arriving families home with short, unhurried words. People smiled at being greeted warmly rather than hearing a long speech."
+        },
+        {
+          "id": "decline_coaching",
+          "label": "Keep stage coaching as one fun visit only",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I told the voice-coach that watching rehearsals was my favourite part, and the coach said that was perfectly sensible. We kept it to one friendly afternoon above the ferry office."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_kite_festival_friend",
+      "family": "childhood_regency",
+      "title": "Kites Beyond the High Wall",
+      "text": "A school friend has invited you to a street kite afternoon while the household secretary suggests a tidier courtyard tea. Your household minder is happy to follow whichever plan you prefer.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 8,
+        "max_age": 16,
+        "once_per_lifetime": true,
+        "all": [
+          {"kind": "royal_member"},
+          {"kind": "royal_birthright"}
+        ]
+      },
+      "choices": [
+        {
+          "id": "bring_kite_to_orchard",
+          "label": "Bring your own kite to the public orchard with your minder",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_shared_play", "value": true, "scope": "life"}
+          },
+          "outcome_text": "With our household minder along, I brought my kite to the public orchard instead of asking my friend through the palace gates. We got grass stains on our knees and flew both kites until the strings hummed."
+        },
+        {
+          "id": "host_small_tea",
+          "label": "Choose a quiet courtyard tea for just the two of you",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_courtyard_tea", "value": true, "scope": "life"}
+          },
+          "outcome_text": "We chose a small courtyard tea with our minder close enough to be safe and far enough away for privacy. My friend said butter biscuits and quiet cards felt nicer than a formal reception."
+        },
+        {
+          "id": "play_in_back_lane",
+          "label": "Skip both plans and play hopscotch in the ordinary lane",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "We ended up playing hopscotch in the ordinary lane outside the walls with a snack in my pocket. Nobody bowed, nobody took notes, and it was my favourite hour all week."
+        }
+      ]
+    },
+    {
+      "id": "m12_roy_eve_of_majority",
+      "family": "childhood_regency",
+      "title": "The Winter Eve Before Eighteen",
+      "text": "On the last evening of your seventeenth year, still under regency supervision, the household asks whether you would like any small marking of tomorrow's birthday. Nothing formal is required.",
+      "weight": 2,
+      "conditions": {
+        "min_age": 17,
+        "max_age": 17,
+        "once_per_lifetime": true,
+        "all": [
+          {"kind": "royal_member"},
+          {"kind": "royal_regency"}
+        ]
+      },
+      "choices": [
+        {
+          "id": "write_thank_you_letters",
+          "label": "Write quiet thank-you letters to tutors and household staff",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "arc_flag", "flag": "c1_gratitude_kept", "value": true, "scope": "life"}
+          },
+          "outcome_text": "On the last winter evening before my eighteenth birthday I wrote short thank-you notes to the tutors and staff who supervised my first years. There was no ceremony, just ink, hot cocoa and my own handwriting."
+        },
+        {
+          "id": "quiet_family_supper",
+          "label": "Hold a small family supper with no public balcony appearance",
+          "cost": {},
+          "effects": {
+            "royalty": {"op": "approval", "delta": 2}
+          },
+          "outcome_text": "We held a small family supper with no balcony appearance and no formal portrait, and neighbours later said the quiet birthday suited us. I went to bed feeling ready for the responsibilities ahead."
+        },
+        {
+          "id": "sleep_early",
+          "label": "Skip extra celebrations and go to bed early",
+          "cost": {},
+          "effects": {},
+          "outcome_text": "I asked to skip any extra celebration and simply went to bed early under a warm quilt. Turning eighteen the next morning belonged to me, not to a schedule."
+        }
+      ]
+    }
+  ]
+}

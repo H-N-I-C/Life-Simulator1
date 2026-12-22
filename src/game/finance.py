@@ -86,13 +86,17 @@ class Ledger:
         """Post one money entry idempotently. Returns the ledger row.
 
         entry: {phase, occurrence_id, account_owner_id, leg?, category,
-                amount, description, group_id?}
+                amount, description, group_id?, cap_at_cash?}
+        cap_at_cash limits a debit to the cash on hand. The row then keeps
+        the original request, so a replay is matched on what was asked
+        for and not on what the balance allowed.
         Reusing a key with different details raises LedgerConflict.
         """
         source_key = self.posting_key(turn_id, entry)
         for row in self._env["ledger"]:
             if row["source_key"] == source_key:
-                if (row["amount"] != entry["amount"]
+                asked = row.get("requested_amount", row["amount"])
+                if (asked != entry["amount"]
                         or row["person_id"] != entry["account_owner_id"]
                         or row["category"] != entry["category"]):
                     raise LedgerConflict(
@@ -106,6 +110,9 @@ class Ledger:
         if category not in CATEGORIES:
             raise ValueError(f"unknown category: {category}")
         owner = entry["account_owner_id"]
+        requested = amount
+        if entry.get("cap_at_cash") and amount < 0:
+            amount = max(amount, -max(0, self.balance(owner)))
         new_balance = self.balance(owner) + amount
         person = self._resolver(owner)
         if person is not None:
@@ -124,6 +131,8 @@ class Ledger:
             "balance_after": new_balance,
             "description": entry.get("description", ""),
         }
+        if amount != requested:
+            row["requested_amount"] = requested
         if entry.get("group_id"):
             row["group_id"] = entry["group_id"]
         self._env["ledger"].append(row)

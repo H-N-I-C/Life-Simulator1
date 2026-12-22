@@ -20,6 +20,8 @@ def inherit_assets(env, deceased, successor):
     moved_loans = set()
     for pool_name in ("homes", "cars", "possessions"):
         for asset_key, record in list(a[pool_name].items()):
+            if record.get("office_held"):
+                continue  # M12: crown estates transfer with the office
             if record.get("owner_id") != dead_id:
                 continue
             if record["status"] == "owned":

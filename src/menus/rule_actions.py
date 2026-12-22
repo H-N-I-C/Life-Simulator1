@@ -955,13 +955,14 @@ def action_specs(context):
         return (_school_action_specs(p) + _relationship_specs(context, p)
                 + _activity_specs(p, context) + _social_specs(context, p)
                 + place_specs(context) + goal_specs(context)
-                + justice_specs(context) + business_specs(context))
+                + justice_specs(context) + business_specs(context)
+                + royalty_specs(context))
     specs = (_work_action_specs(p) + _relationship_specs(context, p)
              + _activity_specs(p, context) + _social_specs(context, p)
              + asset_specs(context) + project_specs(context)
              + place_specs(context) + goal_specs(context)
              + justice_specs(context) + business_specs(context)
-             + fame_specs(context))
+             + fame_specs(context) + royalty_specs(context))
     if p.age >= 18 and p.marital_status == 0 and p.date_options > 0:
         specs.append({"id": "find_partner", "category": "relationships",
                       "label": "Find a Partner", "enabled": True,
@@ -1038,6 +1039,9 @@ ACTION_IDS = (
     # M11 fame actions (C-owned; A's fame appliers mutate state)
     "open_account", "post", "join_music", "quit_music",
     "hire_manager", "fire_manager", "play_gig", "advance_track",
+    # M12 royalty actions (C-owned; A's royalty appliers mutate)
+    "royal_household_visit", "royal_designate_heir",
+    "royal_duty", "royal_rest", "royal_abdicate", "royal_request_return",
 )
 
 _ACTIONS = {
@@ -1130,6 +1134,9 @@ def apply_action(context, action_id, payload, rng):
     if action_id in _FAME_SELF_ACTIONS:
         # M11 fame actions (C-owned): envelope fame actions.
         return _FAME_SELF_ACTIONS[action_id](context, p, payload, rng)
+    if action_id in _ROYALTY_SELF_ACTIONS:
+        # M12 Batch 1 royalty actions (C-owned): A's royalty appliers mutate.
+        return _ROYALTY_SELF_ACTIONS[action_id](context, p, payload, rng)
     if action_id == "find_job":
         _check(p.age >= 18, "not_allowed", "you are too young to work")
         _check(not p.has_job, "not_allowed", "you already have a job")
@@ -1210,7 +1217,8 @@ def resolve_choice(context, pending, option_id, inputs, rng):
         # event-file pending (loader-generated, flat _effects shape);
         # kinds are event ids and are stable forever (e.g. saved games
         # holding kind 'vaccination_age2').
-        return _resolve_event_pending(context, p, pending, option_id, rng)
+        return _resolve_event_pending(context, p, pending, option_id, rng,
+                                      inputs=inputs)
     resolver = _RESOLVER_KINDS.get(kind)
     if resolver is not None:
         # Resolvers that declare an `inputs` parameter (e.g. baby_naming)
@@ -2873,7 +2881,8 @@ def _apply_structural(context, player, pending, structural, events, money,
     return structural
 
 
-def _resolve_event_pending(context, player, pending, option_id, rng):
+def _resolve_event_pending(context, player, pending, option_id, rng,
+                           inputs=None):
     """Resolve a loader-generated event pending (flat _effects + optional
     _structural). Applies stats/relationships directly, money via ledger
     entries (A posts), structural effects via the matching rule helpers,
@@ -2881,7 +2890,8 @@ def _resolve_event_pending(context, player, pending, option_id, rng):
     everything was pre-sampled at offer creation."""
     _guard_pending_romance(context, player, pending)
     if pending.get("schema_dialect") == "v3":
-        return _resolve_event_v3(context, player, pending, option_id, rng)
+        return _resolve_event_v3(context, player, pending, option_id, rng,
+                                 inputs=inputs)
     option = next((o for o in pending.get("options", [])
                    if o["id"] == option_id), None)
     _check(option is not None, "invalid_input", "unknown option")
@@ -3022,7 +3032,8 @@ def _render_v3_outcome(template, player, bindings, context):
     return out
 
 
-def _resolve_event_v3(context, player, pending, option_id, rng):
+def _resolve_event_v3(context, player, pending, option_id, rng,
+                      inputs=None):
     """Resolve a v3 pending (frozen event-schema-v3.md §6/§7).
 
     Stale bindings never crash and never silently re-pick: an unresolvable
@@ -3092,6 +3103,9 @@ def _resolve_event_v3(context, player, pending, option_id, rng):
     for key in domain:
         _check(key in _DOMAIN_EFFECTS, "not_available",
                f"domain effect {key!r} is not available in this engine yet")
+    # M12: event heir designation needs the player's submitted explicit
+    # confirmation, checked BEFORE anything mutates.
+    royalty_event_confirmation(domain.get("royalty"), inputs)
 
     events = []
     money = []
@@ -3193,10 +3207,12 @@ def _resolve_event_v3(context, player, pending, option_id, rng):
                 active = next((s for s in scandals
                                if s.get("status") == "active"),
                               None)
-                _check(active is not None, "not_allowed",
-                       "there is no active scandal to put to rest")
-                engine.resolve_scandal(env, player,
-                                       active["scandal_id"])
+                # M11 yearly fade hook may have faded the scandal after
+                # an apology option was served: a free stale recovery
+                # no-ops cleanly rather than refusing with 409.
+                if active is not None:
+                    engine.resolve_scandal(env, player,
+                                           active["scandal_id"])
             elif op == "deal":
                 # ruling 4: deals are 18+ flat
                 _check(getattr(player, "age", 0) >= 18,
@@ -3291,6 +3307,8 @@ def _resolve_event_v3(context, player, pending, option_id, rng):
         kwargs = {}
         if "occurrence_id" in inspect.signature(applier).parameters:
             kwargs["occurrence_id"] = f"{pending['id']}:{key}"
+        if "inputs" in inspect.signature(applier).parameters:
+            kwargs["inputs"] = inputs
         evs, mon = applier(context, player, bindings, value, rng, **kwargs)
         events.extend(evs or [])
         money.extend(mon or [])
@@ -4344,10 +4362,15 @@ def _tenanted_home(state):
     return None
 
 
-def _owned_home(state):
+def _owned_home(state, person=None):
+    """First private owned home (never an office_held crown estate)."""
+    pid = getattr(person, "person_id", None)
     for h in (state.get("homes") or {}).values():
-        if h.get("status") == "owned":
-            return h
+        if h.get("status") != "owned" or h.get("office_held"):
+            continue
+        if person is not None and h.get("owner_id") not in (None, pid):
+            continue
+        return h
     return None
 
 
@@ -4382,7 +4405,7 @@ def _buy_home_gate(env, person, home):
             % home.get("min_age", 18)
     if "buy" not in home["tenure"]:
         return False, "this home is not for sale"
-    if _owned_home(_assets_state(env)) is not None:
+    if _owned_home(_assets_state(env), person) is not None:
         return False, "you already own a home"
     price = assets_content.home_price(home, _country(env))
     # Cash buyers skip the income rule entirely (Amendment 1)
@@ -4519,7 +4542,7 @@ def cmd_buy_home(context, p, payload, rng):
 
 def cmd_sell_home(context, p, payload, rng):
     env = _assets_env(context)
-    owned = _owned_home(_assets_state(env))
+    owned = _owned_home(_assets_state(env), p)
     _check(owned is not None, "not_allowed", "you do not own a home")
     engine = _require_assets_engine()
     _engine_call(engine.sell_asset, env, p, asset_id=owned["asset_id"])
@@ -4796,7 +4819,7 @@ def asset_specs(context):
         specs.append({**base, "id": "end_tenancy",
                       "label": "End the tenancy", "enabled": True,
                       "reason": None, "known_costs": []})
-    owned = _owned_home(state)
+    owned = _owned_home(state, p)
     if owned is not None:
         specs.append({**base, "id": "sell_home",
                       "label": "Sell %s" % owned.get("label",
@@ -6061,6 +6084,16 @@ def m7_events_phase(context, rng):
                 ev, seq, rng, v3_context, prebound=bindings)
             return _result(pending_decision=pending,
                            continuation=done)
+    # M12 royal slot (Claude, codex-m12-final #1): royal family members
+    # (including former/exiled members, whose scenes gate themselves)
+    # get a chance at one m12_roy_ event per year BEFORE the general
+    # pool. Ordinary lives make NO extra RNG draw here, so their event
+    # stream is unchanged. Served ids are recorded per life and always
+    # excluded, enforcing once_per_lifetime in production.
+    royal_pending = _m12_royal_slot(env, player, engine, rng, age,
+                                    v3_context, seen)
+    if royal_pending is not None:
+        return _result(pending_decision=royal_pending, continuation=done)
     ev, bindings = engine.sample_v3(
         rng, age, seen_ids, v3_context,
         prefixes=("m7_pet_", "m7_hol_", "m7_night_", "m7_move_",
@@ -6079,6 +6112,41 @@ def m7_events_phase(context, rng):
     pending = event_mod.EventEngine.instantiate3(
         ev, seq, rng, v3_context, prebound=bindings)
     return _result(pending_decision=pending, continuation=done)
+
+
+M12_ROYAL_EVENT_CHANCE = 0.6
+
+
+def _m12_royal_slot(env, player, engine, rng, age, v3_context, seen):
+    """Serve at most one m12_roy_ event per year to a royal member.
+    Returns the instantiated pending or None. Non-members return before
+    any RNG draw."""
+    from src.game import events as event_mod
+    try:
+        from src.game.features import royalty as _roy
+        mem = _roy.membership(env, player.person_id)
+    except Exception:
+        return None
+    if mem is None:
+        return None
+    slot = env.setdefault("m12_royal_events", {}).setdefault(
+        player.person_id, {"served": [], "last": None})
+    if slot.get("last") == age:
+        return None
+    if rng.random() >= M12_ROYAL_EVENT_CHANCE:
+        return None
+    ev, bindings = engine.sample_v3(
+        rng, age, list(slot["served"]), v3_context,
+        prefixes=("m12_roy_",), actor_id=player.person_id)
+    if ev is None:
+        return None
+    slot["served"].append(ev["id"])
+    slot["last"] = age
+    seen[ev["id"]] = age
+    seq = env["next_decision_num"]
+    env["next_decision_num"] += 1
+    return event_mod.EventEngine.instantiate3(
+        ev, seq, rng, v3_context, prebound=bindings)
 
 
 # register the phase (same pattern as m6_outcomes)
@@ -6241,9 +6309,9 @@ def _owned_asset_ids(env, person):
     owned = set()
     for table in ("homes", "cars", "possessions"):
         for asset_id, rec in (state.get(table) or {}).items():
-            if rec.get("status") == "owned" and rec.get(
-                    "owner_id") in (None, getattr(
-                        person, "person_id", None)):
+            if rec.get("status") == "owned" and not rec.get(
+                    "office_held") and rec.get("owner_id") in (
+                        None, getattr(person, "person_id", None)):
                 owned.add(asset_id)
     # M10: an active business is a bequestable asset (ruling in
     # 02-contracts-C / codex-m10-review #4); A's will applier routes
@@ -7109,9 +7177,9 @@ def cmd_rent_out_home(context, p, payload, rng):
            "asset_id must be a non-empty string")
     home = ((env.get("assets") or {}).get("homes") or {}).get(asset_id)
     _check(home is not None, "not_found", "no such home")
-    _check(home.get("status") == "owned" and home.get("owner_id")
-           in (None, getattr(p, "person_id", None)), "not_allowed",
-           "you do not own that home")
+    _check(home.get("status") == "owned" and not home.get("office_held")
+           and home.get("owner_id") in (None, getattr(p, "person_id", None)),
+           "not_allowed", "you do not own that home")
     _check(not home.get("rental") and not home.get("tenancy"),
            "not_allowed", "that home is already on the market")
     _check(getattr(p, "age", 0) >= 18, "not_allowed",
@@ -7648,6 +7716,760 @@ def fame_specs(context):
     return specs
 
 
+# ---- M12 Batch 1 royalty adapters (Kimi C) -----------------------------
+
+_ROYALTY_READ_SEAMS = ("membership", "eligibility",
+                       "designation_candidates", "royalty_view")
+
+
+def _royalty_engine():
+    try:
+        from src.game.features import royalty as engine
+    except ImportError:
+        return None
+    return engine
+
+
+def _require_royalty_seam(engine, name):
+    fn = getattr(engine, name, None) if engine is not None else None
+    _check(callable(fn), "not_available",
+           "the royalty engine seam %s has not landed yet" % name)
+    return fn
+
+
+def _require_royalty_engine():
+    engine = _royalty_engine()
+    _check(engine is not None, "not_available",
+           "the royalty engine has not landed yet")
+    return engine
+
+
+def _strict_payload(payload, expected_keys):
+    _check(isinstance(payload, dict), "invalid_input",
+           "payload must be an object")
+    _check(set(payload.keys()) == set(expected_keys), "invalid_input",
+           "payload must have exactly the keys: %s"
+           % ", ".join(sorted(expected_keys)))
+
+
+def cmd_royal_household_visit(context, p, payload, rng):
+    _strict_payload(payload, ("kingdom_id",))
+    kid = payload["kingdom_id"]
+    _check(isinstance(kid, str) and bool(kid), "invalid_input",
+           "kingdom_id must be a non-empty string")
+    from src.game.content import royalty as content
+    row = content.kingdom(kid)
+    _check(row is not None, "invalid_input",
+           "unknown royal kingdom: %r" % (kid,))
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "royal visits need the game service context")
+    engine = _require_royalty_engine()
+    visit_fn = _require_royalty_seam(engine, "visit_household")
+    elig_fn = _require_royalty_seam(engine, "eligibility")
+    el = elig_fn(env, p, "royal_household_visit", {"kingdom_id": kid})
+    _check(bool(el.get("enabled")), "not_allowed",
+           el.get("reason") or "you cannot visit that household right now")
+    try:
+        res = visit_fn(env, p, kid)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+
+    npc_pid = (res or {}).get("person_id") if isinstance(res, dict) else None
+    npc_name = None
+    if isinstance(npc_pid, str) and npc_pid:
+        person = (getattr(context, "people_by_id", None) or {}).get(npc_pid)
+        npc_name = getattr(person, "name", None) \
+            or getattr(person, "first_name", None)
+    who = npc_name or ("a member of %s" % content.house(row["house_id"])["label"])
+    text = ("I attended %s's household gathering and met %s. It was a free, "
+            "unpressured introduction — nothing about courtship or marriage "
+            "was promised, and I can build an ordinary acquaintance through "
+            "the usual ways or simply walk away." % (row["label"], who))
+    ev = _event("royalty", text, p)
+    if isinstance(npc_pid, str) and npc_pid:
+        ev["person_ids"].append(npc_pid)
+    return _result(events=[ev])
+
+
+def cmd_royal_designate_heir(context, p, payload, rng):
+    _strict_payload(payload, ("person_id", "confirmed"))
+    confirmed = payload["confirmed"]
+    _check(isinstance(confirmed, bool), "invalid_input",
+           "confirmed must be a boolean")
+    _check(confirmed is True, "not_allowed",
+           "you must explicitly confirm changing the crown heir designation")
+    pid = payload["person_id"]
+    _check(pid is None or (isinstance(pid, str) and bool(pid)), "invalid_input",
+           "person_id must be a non-empty string or null (explicit revoke)")
+    target_person = None
+    if pid is not None:
+        target_person = _find_person(context, pid)
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "heir designation needs the game service context")
+    engine = _require_royalty_engine()
+    des_fn = _require_royalty_seam(engine, "designate_heir")
+    elig_fn = _require_royalty_seam(engine, "eligibility")
+    el = elig_fn(env, p, "royal_designate_heir",
+                 {"person_id": pid, "confirmed": True})
+    _check(bool(el.get("enabled")), "not_allowed",
+           el.get("reason") or "that crown heir designation is not available")
+    try:
+        res = des_fn(env, p, person_id=pid, confirmed=True)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+
+    if pid is None:
+        text = ("I have revoked my choice of a designated crown heir. The crown "
+                "now passes by birth-order primogeniture again; nobody's royal "
+                "birthright was removed and my private will is unchanged.")
+    else:
+        name = getattr(target_person, "name", None) \
+            or getattr(target_person, "first_name", None) \
+            or "my chosen relative"
+        if isinstance(res, dict) and res.get("changed") is False:
+            text = ("%s remains my designated crown heir. The crown, royal "
+                    "office and crown estates still transfer only at "
+                    "succession; my private will is unchanged." % name)
+        else:
+            text = ("I have formally named %s as my designated crown heir. "
+                    "They receive the crown, royal office and crown estates "
+                    "at succession only if still eligible — otherwise the "
+                    "crown follows birth order, and my private will never "
+                    "changes." % name)
+    ev = _event("royalty", text, p)
+    if pid is not None:
+        ev["person_ids"].append(pid)
+    return _result(events=[ev])
+
+
+def _signed(n):
+    n = int(n or 0)
+    return ("%+d" % n) if n else "0"
+
+
+def cmd_royal_duty(context, p, payload, rng):
+    _strict_payload(payload, ("duty_id",))
+    did = payload["duty_id"]
+    _check(isinstance(did, str) and bool(did), "invalid_input",
+           "duty_id must be a non-empty string")
+    from src.game.content import royalty as content
+    row = content.duty(did)
+    _check(row is not None, "invalid_input",
+           "unknown royal duty: %r" % (did,))
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "royal duties need the game service context")
+    engine = _require_royalty_engine()
+    perform_fn = _require_royalty_seam(engine, "perform_duty")
+    elig_fn = _require_royalty_seam(engine, "eligibility")
+    el = elig_fn(env, p, "royal_duty", {"duty_id": did})
+    _check(bool(el.get("enabled")), "not_allowed",
+           el.get("reason") or "you cannot perform that duty right now")
+    try:
+        res = perform_fn(env, p, duty_id=did)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+
+    res = res if isinstance(res, dict) else {}
+    text = ("I completed a royal duty: %s. Public approval changed by %s "
+            "and stress by %s; %s duty slots remain this year, and I "
+            "posted no extra money entries." % (
+                row["label"],
+                _signed(res.get("approval_delta", row["approval_delta"])),
+                _signed(res.get("stress_delta", row["stress_delta"])),
+                res.get("budget_remaining", "?")))
+    return _result(events=[_event("royalty", text, p)])
+
+
+def cmd_royal_rest(context, p, payload, rng):
+    _strict_payload(payload, ())
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "royal rest needs the game service context")
+    engine = _require_royalty_engine()
+    rest_fn = _require_royalty_seam(engine, "rest")
+    elig_fn = _require_royalty_seam(engine, "eligibility")
+    el = elig_fn(env, p, "royal_rest", {})
+    _check(bool(el.get("enabled")), "not_allowed",
+           el.get("reason") or "royal rest is not available right now")
+    try:
+        res = rest_fn(env, p)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+
+    sd = (res or {}).get("stress_delta", 0) if isinstance(res, dict) else 0
+    text = ("I took a quiet day of royal rest away from court. My stress "
+            "changed by %s; my yearly duty budget is untouched and it "
+            "cost nothing. Public approval is tracked separately from "
+            "my tabloid reputation." % _signed(sd))
+    return _result(events=[_event("royalty", text, p)])
+
+
+def _royalty_recovery_target(env, engine, value):
+    occ_key = value.get("occurrence_key")
+    scandals = ((env.get("fame") or {}).get("scandals") or [])
+    if occ_key:
+        lookup = getattr(engine, "royal_scrutiny_scandal_id", None)
+        if not callable(lookup):
+            return None
+        sid = lookup(env, occ_key)
+        if not sid:
+            return None
+        return next((s for s in scandals
+                     if s.get("scandal_id") == sid
+                     and s.get("status") == "active"), None)
+    return next((s for s in scandals if s.get("status") == "active"),
+                None)
+
+
+def royalty_op_eligibility(env, person, value, occurrence=None):
+    """Shared pure serve/resolve gate for domain.royalty values.
+
+    Returns (enabled, reason). Never mutates, never turns a missing A
+    seam into enabled (fail closed). `occurrence` is a TRUSTED server
+    occurrence (never read from client value/payload) used only so A's
+    replay-aware authority can recognise a completed operation before
+    the fresh-action budget/active gates."""
+    if not isinstance(value, dict) or person is None:
+        return False, "invalid royal event effect"
+    if not isinstance(env, dict):
+        return False, "royal effects need the game service context"
+    engine = _royalty_engine()
+    if engine is None or not callable(getattr(engine, "membership", None)):
+        return False, "the royal engine is not available right now"
+    op = value.get("op")
+    pid = getattr(person, "person_id", None)
+    occ = occurrence if isinstance(occurrence, str) and occurrence else None
+    if op == "duty":
+        if not callable(getattr(engine, "perform_duty", None)) \
+                or not callable(getattr(engine, "eligibility", None)):
+            return False, "the royal duty seam is not available yet"
+        did = value.get("duty_id")
+        payload = {"duty_id": did}
+        if occ is not None:
+            payload["occurrence"] = occ
+        el = engine.eligibility(env, person, "royal_duty", payload)
+        return bool(el.get("enabled")), el.get("reason")
+    if op == "rest":
+        if not callable(getattr(engine, "rest", None)) \
+                or not callable(getattr(engine, "eligibility", None)):
+            return False, "the royal rest seam is not available yet"
+        el = engine.eligibility(env, person, "royal_rest", {})
+        return bool(el.get("enabled")), el.get("reason")
+    if op == "decline_duty":
+        # Claude ruling (fix round 2): free decline/let-it-pass is ALWAYS
+        # enabled (even for a former consort); A's aligned decline_duty
+        # is a pure zero-effect no-op exit.
+        return True, None
+    if op == "scrutiny_start":
+        if not callable(getattr(engine, "start_royal_scrutiny", None)):
+            return False, "the royal scrutiny bridge is not available yet"
+        active_fn = getattr(engine, "is_active_household_member", None)
+        if not callable(active_fn):
+            return False, "the active royal membership authority is not available yet"
+        # A's start_royal_scrutiny replays an already-recorded bridge
+        # occurrence before checking active participation; mirror that.
+        if occ is not None and callable(
+                getattr(engine, "royal_scrutiny_scandal_id", None)) \
+                and engine.royal_scrutiny_scandal_id(env, occ):
+            return True, None
+        if not active_fn(env, pid):
+            return False, "only active royal household members face official royal scrutiny"
+        return True, None
+    if op == "scrutiny_recover":
+        if not callable(getattr(engine, "royal_scrutiny_scandal_id", None)):
+            return False, "the royal scrutiny bridge is not available yet"
+        from src.game.features import fame as fame_mod
+        if not callable(getattr(fame_mod, "resolve_scandal", None)):
+            return False, "the M11 recovery seam is not available yet"
+        if _royalty_recovery_target(env, engine, value) is None:
+            if value.get("occurrence_key"):
+                return False, "that scrutiny story is not active or cannot be found"
+            return False, "there is no active tabloid scrutiny to recover from"
+        return True, None
+    if op == "approval":
+        if not callable(getattr(engine, "apply_event_approval", None)):
+            return False, "the royal event approval seam is not available yet"
+        if engine.membership(env, pid) is None:
+            return False, "only royal family members receive royal approval effects"
+        return True, None
+    if op == "arc_flag":
+        if not callable(getattr(engine, "set_arc_flag", None)):
+            return False, "the royal arc-flag seam is not available yet"
+        if engine.membership(env, pid) is None:
+            return False, "only royal family members carry royal arc flags"
+        return True, None
+    if op == "exile":
+        # Authored-consequence exile only (Claude ruling): A's set_exile.
+        if not callable(getattr(engine, "set_exile", None)):
+            return False, "the royal exile seam is not available yet"
+        mem = engine.membership(env, pid)
+        # Trusted-occurrence replay BEFORE fresh-action gates: a matching
+        # completed exile (even after return/reload) replays as a no-op;
+        # conflicting reuse is refused before any mutation.
+        prior_fn = getattr(engine, "exile_occurrence", None)
+        if occ is not None and callable(prior_fn):
+            prior = prior_fn(env, occ)
+            if prior is not None:
+                if prior.get("kind") == "exile" \
+                        and prior.get("person_id") == pid:
+                    return True, None
+                return False, "that royal occurrence was already used for a different action"
+        if mem is None:
+            return False, "only royal family members can be sent into exile"
+        if mem.get("exiled"):
+            return False, "you are already living in exile"
+        return True, None
+    if op == "designate":
+        # Event designation/change/revoke through A's designate_heir
+        # authority (minors/regency/ineligible/stale refused by A's
+        # shared gate). The target was bound ONCE at serve time.
+        if not callable(getattr(engine, "designate_heir", None)) \
+                or not callable(getattr(engine, "eligibility", None)):
+            return False, "the crown heir designation seam is not available yet"
+        if "person_id" not in value:
+            return False, "no eligible royal family member can be named right now"
+        target = value["person_id"]
+        if target is not None and (not isinstance(target, str) or not target):
+            return False, "invalid crown heir designation target"
+        el = engine.eligibility(env, person, "royal_designate_heir",
+                                {"person_id": target, "confirmed": True})
+        return bool(el.get("enabled")), el.get("reason")
+    return False, "unknown royal event operation"
+
+
+def royalty_event_confirmation(value, inputs):
+    """Explicit player-submitted confirmation for event designation
+    ops (never read from the stored operation). Missing/non-bool ->
+    invalid_input (400); explicit false -> not_allowed (409)."""
+    if not isinstance(value, dict) or value.get("op") != "designate":
+        return
+    _check(isinstance(inputs, dict) and "confirmed" in inputs,
+           "invalid_input",
+           "confirm the crown heir change with the confirmed checkbox")
+    _check(isinstance(inputs["confirmed"], bool), "invalid_input",
+           "confirmed must be a boolean")
+    _check(inputs["confirmed"] is True, "not_allowed",
+           "you must explicitly confirm changing the crown heir designation")
+
+
+def _royalty_domain(context, player, bindings, value, rng,
+                    occurrence_id=None, inputs=None):
+    """domain.royalty applier: calls ONLY A's appliers (and M11's frozen
+    resolve_scandal for free recovery). A posts any money legs or none;
+    C always returns money=[] so no leg or stat is ever applied twice."""
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "not_available",
+           "royal effects need the game service context")
+    _check(isinstance(value, dict), "invalid_input",
+           "royal domain effect must be an object")
+    occ = occurrence_id if isinstance(occurrence_id, str) and occurrence_id \
+        else None
+    ok, why = royalty_op_eligibility(env, player, value, occurrence=occ)
+    _check(ok, "not_allowed",
+           why or "this royal action is not available right now")
+    engine = _require_royalty_engine()
+    op = value.get("op")
+    try:
+        if op == "duty":
+            did = value["duty_id"]
+            res = _require_royalty_seam(engine, "perform_duty")(
+                env, player, duty_id=did, occurrence=occ)
+            from src.game.content import royalty as content
+            label = (content.duty(did) or {}).get("label") or "a royal duty"
+            res = res if isinstance(res, dict) else {}
+            text = ("I carried out the royal duty '%s': public approval "
+                    "changed by %s, stress by %s, with %s duty slots "
+                    "left this year." % (
+                        label,
+                        _signed(res.get("approval_delta")),
+                        _signed(res.get("stress_delta")),
+                        res.get("budget_remaining", "?")))
+            return [_event("royalty", text, player)], []
+        if op == "decline_duty":
+            _require_royalty_seam(engine, "decline_duty")(
+                env, player, duty_id=value.get("duty_id"), occurrence=occ)
+            return [], []
+        if op == "rest":
+            res = _require_royalty_seam(engine, "rest")(
+                env, player, occurrence=occ)
+            sd = (res or {}).get("stress_delta", 0) \
+                if isinstance(res, dict) else 0
+            text = ("I stepped back from court for a free day of royal "
+                    "rest; my stress changed by %s and no money or duty "
+                    "slots were spent." % _signed(sd))
+            return [_event("royalty", text, player)], []
+        if op == "scrutiny_start":
+            sev = value.get("severity", 1)
+            sid_fn = _require_royalty_seam(engine, "start_royal_scrutiny")
+            sid_fn(env, player, kind=value["kind"],
+                   label=value["label"], severity=int(sev),
+                   occurrence=occ)
+            text = ("A tabloid story about %s has put my household under "
+                    "scrutiny. It uses the ordinary M11 scandal record — "
+                    "not a separate royal scandal list — and free "
+                    "recovery stays open." % value["label"])
+            return [_event("royalty", text, player)], []
+        if op == "scrutiny_recover":
+            target = _royalty_recovery_target(env, engine, value)
+            _check(target is not None, "not_allowed",
+                   "there is no active scrutiny story to recover from")
+            from src.game.features import fame as fame_mod
+            fame_mod.resolve_scandal(env, player, target["scandal_id"])
+            text = ("I responded openly and put the tabloid story '%s' to "
+                    "rest through the shared M11 recovery path, without "
+                    "paying for press. My public approval score is "
+                    "separate from M11 reputation." % target["label"])
+            return [_event("royalty", text, player)], []
+        if op == "approval":
+            actual = _require_royalty_seam(engine, "apply_event_approval")(
+                env, player, value["delta"], occurrence=occ)
+            text = ("My steady public service shifted royal public approval "
+                    "by %s through the household's once-only trust record "
+                    "(separate from tabloid reputation)." % _signed(actual))
+            return [_event("royalty", text, player)], []
+        if op == "arc_flag":
+            set_flag_fn = _require_royalty_seam(engine, "set_arc_flag")
+            set_flag_fn(env, player, value["flag"],
+                        value=value.get("value", True),
+                        scope=value.get("scope", "life"), occurrence=occ)
+            return [], []
+        if op == "exile":
+            prior = None
+            prior_fn = getattr(engine, "exile_occurrence", None)
+            if occ is not None and callable(prior_fn):
+                prior = prior_fn(env, occ)
+            kid = (prior or {}).get("kingdom_id") or (engine.membership(
+                env, getattr(player, "person_id", None)) or {}).get(
+                    "kingdom_id")
+            _require_royalty_seam(engine, "set_exile")(
+                env, player, kingdom_id=kid, occurrence=occ)
+            text = ("The rift ended with my leaving court for exile. My "
+                    "birthright and private belongings remain mine, and "
+                    "after a full year I may ask to return.")
+            return [_event("royalty", text, player)], []
+        if op == "designate":
+            royalty_event_confirmation(value, inputs)
+            target = value["person_id"]
+            res = _require_royalty_seam(engine, "designate_heir")(
+                env, player, person_id=target, confirmed=True,
+                occurrence=occ)
+            if target is None:
+                text = ("I formally revoked my choice of a designated crown "
+                        "heir. The crown follows birth order again; no "
+                        "birthright was removed and my private will is "
+                        "unchanged.")
+                return [_event("royalty", text, player)], []
+            who = _find_person(context, target)
+            name = getattr(who, "name", None) or "my chosen relative"
+            if isinstance(res, dict) and res.get("changed") is False:
+                text = ("%s remains my designated crown heir; nothing about "
+                        "the crown or my private will changed." % name)
+            else:
+                text = ("I formally named %s as my designated crown heir. "
+                        "The crown, royal office and crown estates pass to "
+                        "them at succession only if they are still eligible "
+                        "— otherwise birth order applies — and my private "
+                        "will is untouched." % name)
+            ev = _event("royalty", text, player)
+            ev["person_ids"].append(target)
+            return [ev], []
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+    raise RuleError("invalid_input", "unknown royal event operation")
+
+
+register_domain_effect("royalty", _royalty_domain)
+
+
+def royalty_finance_lines(view):
+    """Display-ready allowance/estate finance lines composed ONLY of
+    A's verbatim strings from royalty_view (zero client math, zero
+    recomputed amounts, no invented forecasts)."""
+    if not isinstance(view, dict):
+        return {"lines": [], "allowance_lines": [], "estate_lines": []}
+    al = view.get("allowance") or {}
+    es = view.get("estates") or {}
+    allowance_lines = [
+        al[k] for k in ("line", "last_payment_line", "next_year_line")
+        if isinstance(al.get(k), str) and al[k].strip()
+    ]
+    # One card-level private-vs-office note, never per-row upkeep/use
+    # explanations repeated across the estate list.
+    pn = es.get("private_note_line")
+    estate_lines = [pn] if isinstance(pn, str) and pn.strip() else []
+    return {"allowance_lines": allowance_lines,
+            "estate_lines": estate_lines,
+            "lines": allowance_lines + estate_lines}
+
+
+def _cmd_royal_confirmed_exit(context, p, payload, action_id):
+    _strict_payload(payload, ("kingdom_id", "confirmed"))
+    kid = payload["kingdom_id"]
+    _check(isinstance(kid, str) and bool(kid), "invalid_input",
+           "kingdom_id must be a non-empty string")
+    confirmed = payload["confirmed"]
+    _check(isinstance(confirmed, bool), "invalid_input",
+           "confirmed must be a boolean")
+    _check(confirmed is True, "not_allowed",
+           "you must explicitly confirm this royal exit")
+    env = getattr(context, "_env", None)
+    _check(isinstance(env, dict), "invalid_input",
+           "royal exit actions need the game service context")
+    engine = _require_royalty_engine()
+    elig_fn = _require_royalty_seam(engine, "eligibility")
+    el = elig_fn(env, p, action_id, {"kingdom_id": kid, "confirmed": True})
+    _check(bool(el.get("enabled")), "not_allowed",
+           el.get("reason") or "this royal action is not available right now")
+
+    if action_id == "royal_abdicate":
+        fn = _require_royalty_seam(engine, "abdicate")
+    else:
+        fn = _require_royalty_seam(engine, "request_return")
+    try:
+        fn(env, p, kingdom_id=kid, confirmed=True)
+    except PermissionError as e:
+        raise RuleError("not_allowed", str(e))
+    except ValueError as e:
+        raise RuleError("invalid_input", str(e))
+
+    if action_id == "royal_abdicate":
+        text = ("I have formally and freely abdicated the crown as an adult "
+                "sovereign acting of my own choice. My own personal "
+                "succession rights are permanently renounced, while the "
+                "crown, royal office and crown estates pass once together "
+                "by royal succession (a still-eligible designated heir "
+                "first, otherwise birth order). My children's remaining "
+                "rights follow crown law; my private property, private "
+                "will and private job are untouched, and no money or "
+                "housing fee was charged.")
+    else:
+        text = ("I have made a free, explicitly confirmed request to "
+                "return from my former royal exit. Where permitted this "
+                "restores only future eligibility: it never unseats a "
+                "current sovereign, never grants back-pay of missed "
+                "allowances, leaves private property and private life "
+                "intact, and uses the free housing fallback with no fee.")
+    return _result(events=[_event("royalty", text, p)])
+
+
+def cmd_royal_abdicate(context, p, payload, rng):
+    return _cmd_royal_confirmed_exit(context, p, payload, "royal_abdicate")
+
+
+def cmd_royal_request_return(context, p, payload, rng):
+    return _cmd_royal_confirmed_exit(context, p,
+                                    payload, "royal_request_return")
+
+
+_ROYALTY_SELF_ACTIONS = {
+    "royal_household_visit": cmd_royal_household_visit,
+    "royal_designate_heir": cmd_royal_designate_heir,
+    "royal_duty": cmd_royal_duty,
+    "royal_rest": cmd_royal_rest,
+    "royal_abdicate": cmd_royal_abdicate,
+    "royal_request_return": cmd_royal_request_return,
+}
+
+
+def royalty_specs(context):
+    """C-owned M12 specs (pure read; Claude Option A for heir specs).
+    Visit + heir designation plus Batch 2 duty/rest for royal members.
+    Every enabled/reason/known_costs comes verbatim from A's eligibility.
+    Batch 3 adds confirmed abdicate + request-return specs. There is NO
+    self-exile or separate revoke command. Allowance/estates have NO
+    action specs (paid at A's yearly seam, estate cards carry no tiles)."""
+    env = getattr(context, "_env", None)
+    if not isinstance(env, dict):
+        return []
+    engine = _royalty_engine()
+    if engine is None or any(not callable(getattr(engine, s, None))
+                             for s in _ROYALTY_READ_SEAMS):
+        return []
+    from src.game.content import royalty as content
+    p = _player(context)
+    base = {"category": "royalty", "limits": []}
+    specs = []
+
+    for k in content.kingdoms():
+        kid = k["kingdom_id"]
+        el = engine.eligibility(env, p, "royal_household_visit",
+                                {"kingdom_id": kid})
+        specs.append({**base, "id": "royal_household_visit",
+                      "label": "Visit %s's royal household" % k["label"],
+                      "kingdom_id": kid, "inputs": [],
+                      "enabled": bool(el.get("enabled")),
+                      "reason": el.get("reason"),
+                      "known_costs": list(el.get("known_costs") or []),
+                      "description": (
+                          "A free household gathering open to adult visitors "
+                          "wherever you live — you do not need to live in %s "
+                          "or be wealthy or famous. You meet one adult member "
+                          "of %s for an unpressured introduction; there is no "
+                          "obligation to court or marry them, and walking "
+                          "away afterwards is free. Household custom: %s"
+                          % (k["label"],
+                             content.house(k["house_id"])["label"],
+                             k["custom"]))})
+
+    m = engine.membership(env, p.person_id)
+    if m:
+        viewer_youth = getattr(p, "age", 0) < 18
+        for d in content.duties():
+            # Cohort visibility: adults see adult duties, youths see
+            # supervised youth duties; A's eligibility still supplies
+            # enabled/reason and enforces age/supervised gates on dispatch.
+            if (d["min_age"] < 18) != viewer_youth:
+                continue
+            did = d["duty_id"]
+            el = engine.eligibility(env, p, "royal_duty",
+                                    {"duty_id": did})
+            specs.append({**base, "id": "royal_duty",
+                          "label": d["label"], "duty_id": did,
+                          "inputs": [],
+                          "limits": ["uses one yearly duty slot",
+                                     "no monetary cost"],
+                          "approval_delta": d["approval_delta"],
+                          "stress_delta": d["stress_delta"],
+                          "effects": ["%+d approval" % d["approval_delta"],
+                                      "%+d stress" % d["stress_delta"]],
+                          "enabled": bool(el.get("enabled")),
+                          "reason": el.get("reason"),
+                          "known_costs": list(el.get("known_costs") or []),
+                          "description": d["description"]})
+        el = engine.eligibility(env, p, "royal_rest", {})
+        relief = getattr(engine, "REST_STRESS_RELIEF", None)
+        stress_delta = -relief if isinstance(relief, int) \
+            and not isinstance(relief, bool) else -8
+        relief_txt = "by %d" % abs(stress_delta)
+        specs.append({**base, "id": "royal_rest",
+                      "label": "Take a quiet day of royal rest",
+                      "inputs": [], "limits": ["once per year"],
+                      "approval_delta": 0,
+                      "stress_delta": stress_delta,
+                      "effects": ["%+d stress" % stress_delta],
+                      "enabled": bool(el.get("enabled")),
+                      "reason": el.get("reason"),
+                      "known_costs": list(el.get("known_costs") or []),
+                      "description": (
+                          "Rest away from public duties once a year. "
+                          "Reduces stress %s without spending any duty "
+                          "slots or charging money. Once taken, rest "
+                          "stays disabled with A's reason until your "
+                          "next birthday year; declining is separate "
+                          "and always free." % relief_txt)})
+    if m and m.get("is_sovereign") and m.get("kingdom_id"):
+        kid = m["kingdom_id"]
+        view = engine.royalty_view(env) or {}
+        des = view.get("designation") or {}
+        current_pid = des.get("person_id") if isinstance(des, dict) else None
+        for cand in engine.designation_candidates(env, kid):
+            if not cand.get("eligible"):
+                continue
+            pid = cand["person_id"]
+            if current_pid is not None and pid == current_pid:
+                continue
+            el = engine.eligibility(
+                env, p, "royal_designate_heir",
+                {"person_id": pid, "confirmed": True})
+            label = cand.get("label") or "your relative"
+            rel = cand.get("relationship_label") or "royal relative"
+            specs.append({**base, "id": "royal_designate_heir",
+                          "label": "Name %s as crown heir" % label,
+                          "person_id": pid, "confirmed": True,
+                          "inputs": [], "known_costs": [],
+                          "enabled": bool(el.get("enabled")),
+                          "reason": el.get("reason"),
+                          "description": (
+                              "Name %s (your %s) as your chosen heir to the "
+                              "crown. This is free and you can change or "
+                              "revoke it at any time while you reign. If they "
+                              "are still eligible at succession they receive "
+                              "the crown, royal office and crown estates "
+                              "together; otherwise birth-order primogeniture "
+                              "applies. Your private will, private property "
+                              "and playable heir are never changed by this."
+                              % (label, rel.lower()))})
+        if current_pid is not None:
+            el = engine.eligibility(
+                env, p, "royal_designate_heir",
+                {"person_id": None, "confirmed": True})
+            specs.append({**base, "id": "royal_designate_heir",
+                          "label": "Revoke heir designation (return to birth order)",
+                          "person_id": None, "confirmed": True,
+                          "inputs": [], "known_costs": [],
+                          "enabled": bool(el.get("enabled")),
+                          "reason": el.get("reason"),
+                          "description": (
+                              "Withdraw your current choice of crown heir so "
+                              "future succession returns to default absolute "
+                              "primogeniture (eldest eligible branch first). "
+                              "This is free, removes nobody's royal "
+                              "birthright, and leaves your private will and "
+                              "private property untouched.")})
+    if m and m.get("is_sovereign") and m.get("kingdom_id"):
+        # Emitted for reigning sovereigns including minor/regency ones,
+        # with enabled/reason always from A (disabled under regency).
+        kid = m["kingdom_id"]
+        el = engine.eligibility(
+            env, p, "royal_abdicate",
+            {"kingdom_id": kid, "confirmed": True})
+        specs.append({**base, "id": "royal_abdicate",
+                      "label": "Abdicate the crown permanently",
+                      "kingdom_id": kid, "confirmed": True,
+                      "inputs": [], "limits": ["no monetary cost"],
+                      "known_costs": list(el.get("known_costs") or []),
+                      "enabled": bool(el.get("enabled")),
+                      "reason": el.get("reason"),
+                      "description": (
+                          "Permanently surrender your own rights to this "
+                          "crown. This is free and needs your explicit "
+                          "confirmation, but cannot be undone: the crown, "
+                          "royal office and crown estates pass once to an "
+                          "eligible designated heir if one is still "
+                          "valid, otherwise by birth-order primogeniture. "
+                          "It does not automatically disinherit your "
+                          "children, and never changes your private will, "
+                          "private property or private job. No self-exile "
+                          "command exists; exile only ever comes from "
+                          "authored events.")})
+    if m and m.get("exiled") and m.get("kingdom_id"):
+        # Return is exile-only per A's gate; a permanently renounced
+        # (abdicated) person is never offered a disabled return tile.
+        kid = m["kingdom_id"]
+        el = engine.eligibility(
+            env, p, "royal_request_return",
+            {"kingdom_id": kid, "confirmed": True})
+        specs.append({**base, "id": "royal_request_return",
+                      "label": "Request return to the royal family",
+                      "kingdom_id": kid, "confirmed": True,
+                      "inputs": [], "limits": ["no monetary cost"],
+                      "known_costs": list(el.get("known_costs") or []),
+                      "enabled": bool(el.get("enabled")),
+                      "reason": el.get("reason"),
+                      "description": (
+                          "Ask to return after exile with "
+                          "your explicit confirmation. Free and without "
+                          "any paid housing or relocation fee. Return "
+                          "never displaces the current sovereign and "
+                          "grants no back-pay of missed allowances; any "
+                          "restored future eligibility and free fallback "
+                          "housing follow A's gate.")})
+    return specs
+
+
 def business_specs(context):
     """C-owned M10 specs (B's Business screen + Assets section render
     these). Pure read."""
@@ -7705,8 +8527,10 @@ def business_specs(context):
                           "required": True, "integer": True}]})
     for asset_id, home in ((env.get("assets") or {})
                            .get("homes") or {}).items():
-        if home.get("status") != "owned" or home.get("rental") \
-                or home.get("tenancy"):
+        if home.get("status") != "owned" or home.get("office_held") \
+                or home.get("rental") or home.get("tenancy") \
+                or home.get("owner_id") not in (
+                    None, getattr(p, "person_id", None)):
             continue
         specs.append({**base, "id": "rent_out_home",
                       "label": "Rent out %s"

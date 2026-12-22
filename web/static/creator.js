@@ -350,7 +350,7 @@ const CREATE_OP_KEY = "pending_create_op";
 
 function buildProfile() {
   const parts = ($("name").value || "Alex Rivers").trim().split(/\s+/);
-  return {
+  const profile = {
     first_name: parts[0] || "Alex",
     last_name: parts.slice(1).join(" ") || "Rivers",
     gender: $("gender").value,
@@ -358,7 +358,52 @@ function buildProfile() {
     appearance: { ...app, seed: app.seed,
                   badges: Array.isArray(app.badges) ? [...app.badges] : [] },
   };
+  const royalSel = $("royalOrigin");
+  if (royalSel && royalSel.value) {
+    profile.royal_origin = { kingdom_id: royalSel.value };
+  }
+  return profile;
 }
+
+/* Optional royal-born origin: choices come only from C's frozen
+ * creator_kingdom_options() via GET /api/royalty-kingdoms. Default is
+ * ordinary (value "") and omits royal_origin from the profile. */
+(async function loadRoyalOrigins() {
+  const royalSel = $("royalOrigin");
+  const summaryEl = $("royalOriginSummary");
+  if (!royalSel) return;
+  const baseOption = document.createElement("option");
+  baseOption.value = "";
+  baseOption.textContent = "Ordinary life (no royal origin)";
+  royalSel.appendChild(baseOption);
+  let options = [];
+  try {
+    const res = await fetch("/api/royalty-kingdoms");
+    if (res.ok) {
+      const body = await res.json();
+      if (Array.isArray(body)) options = body;
+    }
+  } catch (e) { options = []; }
+  if (!options.length) {
+    royalSel.disabled = true;
+    return;
+  }
+  const summaries = { "": "" };
+  for (const row of options) {
+    if (!row || !row.kingdom_id || !row.label) continue;
+    const o = document.createElement("option");
+    o.value = row.kingdom_id;
+    o.textContent = row.house_label
+      ? row.label + " — " + row.house_label : row.label;
+    royalSel.appendChild(o);
+    summaries[row.kingdom_id] = row.summary || "";
+  }
+  royalSel.addEventListener("change", () => {
+    const s = summaries[royalSel.value] || "";
+    summaryEl.textContent = s;
+    summaryEl.hidden = !s;
+  });
+})();
 
 function loadCreateOp() {
   try { return JSON.parse(sessionStorage.getItem(CREATE_OP_KEY) || "null"); }

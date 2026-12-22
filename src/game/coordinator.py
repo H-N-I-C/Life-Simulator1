@@ -195,6 +195,11 @@ def _mortality_phase(env, ctx, service, rng):
         elif type(relation).__name__ == "Child":
             if relation in player.children:
                 player.children.remove(relation)
+        from src.game.features.royalty import reconcile_membership
+        from src.game.features.royalty.transition import (
+            reconcile_crown_for_deceased)
+        reconcile_membership(env, relation.person_id)
+        reconcile_crown_for_deceased(env, relation.person_id)
         rule_adapter.post_money_entries(
             env, service, env["turn"]["turn_id"], player.age,
             result.get("money_entries"))
@@ -488,11 +493,17 @@ def _hook_fame(env, service, rng):
 # in env["turn"]["phase_hooks"][phase_id] so a hook that interrupts the
 # year with a pending resumes the REMAINING hooks on the next pass
 # instead of marking the whole phase done and skipping them for the year.
+def _hook_royalty(env, service, rng):
+    from src.game.features.royalty import yearly as royalty_yearly
+    return royalty_yearly.annual_hook(env, service, rng)
+
+
 _PHASE_HOOKS = {
     "m7_events": (
         ("legacy", _hook_legacy),
         ("justice", _hook_justice),
         ("fame", _hook_fame),
+        ("royalty", _hook_royalty),
     ),
 }
 
@@ -653,10 +664,16 @@ def run_turn(env, service, rng):
                 from src.game.features.parenting import core as \
                     parenting_core
                 newborn_seen = False
+                from src.game.features.family_graph.graph import (
+                    ensure_child_parentage)
+                from src.game.features.royalty import reconcile_membership
                 for child in env["player"].children:
                     if child.person_id not in born_before:
                         newborn_seen = True
+                        ensure_child_parentage(env, child,
+                                               turn=turn["turn_id"])
                         parenting_core.apply_birth_conception(env, child)
+                        reconcile_membership(env, child.person_id)
                 if pregnant_before and not newborn_seen:
                     _pl = env["player"]
                     still_pregnant = bool(_pl.is_pregnant) or bool(
@@ -694,6 +711,11 @@ def run_turn(env, service, rng):
             # reorder — one registry line.
             from src.game.features.social import drift as social_drift
             social_drift.annual_hook(env, service, rng)
+            # M12: clear under-18 sovereign regency ONCE at age 18 (no
+            # office re-award, no second allowance)
+            from src.game.features.royalty.transition import (
+                clear_regency_on_adulthood)
+            clear_regency_on_adulthood(env, service)
         if phase_id == "education":
             # §Education (M3): B's annual progress hook runs after the
             # legacy education phase result is journaled (frozen order:

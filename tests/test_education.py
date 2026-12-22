@@ -763,6 +763,7 @@ class OwnershipTests(unittest.TestCase):
         d = st["pending_decision"]
         cmd("e4", "resolve_decision",
             {"decision_id": d["id"], "option_id": "self"})
+        cmd("s3", "education_study", {})
         cmd("a3", "age_up", {})
         drain("d3")
         env = svc._load(gid)

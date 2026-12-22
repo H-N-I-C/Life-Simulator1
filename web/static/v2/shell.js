@@ -34,6 +34,7 @@ const MORE_ROUTES = [
   { id: "justice",    label: "Justice" },
   { id: "business",   label: "Business" },
   { id: "fame",       label: "Fame" },
+  { id: "royalty",    label: "Royal household" },
   { id: "familyTree", label: "Family tree" },
   { id: "m25",        label: "Dating & weddings" },
 ];
@@ -49,6 +50,14 @@ function el(tag, className, text) {
  * first when a M3 assignment is active, then actual job/status and
  * country, with student/unemployed/retired fallbacks (codex §1 Home). */
 function headerSubtitle(state) {
+  // M12: royals show their projected title/kingdom label from royalty_view
+  // identity instead of the mapped real country (and never "Not employed").
+  const rIdent = state.royalty && state.royalty.identity;
+  if (rIdent) {
+    const rLabel = rIdent.title_label || rIdent.kingdom_label ||
+                   rIdent.membership_label;
+    return String(rLabel || "").replace(" of Kingdom of ", " of ");
+  }
   const parts = [];
   const c = state.careers && state.careers.assignment;
   const w = state.sections.work;
@@ -63,6 +72,16 @@ function headerSubtitle(state) {
   else if (w) parts.push("Not employed");
   if (state.country) parts.push(state.country);
   return parts.join(" · ");
+}
+
+function headerMoney(value, compactFrom) {
+  const abs = Math.abs(value);
+  if (abs < compactFrom) return formatMoney(value);
+  const [unit, size] = abs >= 1e12 ? ["T", 1e12]
+    : abs >= 1e9 ? ["B", 1e9] : ["M", 1e6];
+  // Round toward zero: never show more than the player really has.
+  const n = Math.floor(abs / size * 100) / 100;
+  return (value < 0 ? "-$" : "$") + n + unit;
 }
 
 export function mountShell(host, hooks, opts = {}) {
@@ -114,13 +133,20 @@ export function mountShell(host, hooks, opts = {}) {
   fameChip.addEventListener("click", () => {
     if (typeof opts.onFame === "function") opts.onFame();
   });
-  id.append(nameRow, subEl, fameChip);
   const cashEl = el("div", "v2-header-cash");
+  const nwEl = el("div", "v2-header-nw");
+  // Two independent rows, so a wide net worth never squeezes the name:
+  // name + age | cash, then role | net worth.
+  const topRow = el("div", "v2-header-row");
+  topRow.append(nameRow, cashEl);
+  const subRow = el("div", "v2-header-row");
+  subRow.append(subEl, nwEl);
+  id.append(topRow, subRow, fameChip);
   const moreBtn = el("button", "v2-header-btn", "⋯");
   moreBtn.type = "button";
   moreBtn.setAttribute("aria-label", "More routes");
   moreBtn.setAttribute("aria-expanded", "false");
-  header.append(backBtn, id, cashEl, moreBtn);
+  header.append(backBtn, id, moreBtn);
 
   const moreMenu = el("div", "v2-more");
   moreMenu.hidden = true;
@@ -128,6 +154,7 @@ export function mountShell(host, hooks, opts = {}) {
   let justiceMenuBtn = null;  // M9 (ruling 4): hidden until state.justice
   let businessMenuBtn = null; // M10 (ruling 4): hidden until state.business
   let fameMenuBtn = null;     // M11 (ruling 6): hidden until state.fame
+  let royaltyMenuBtn = null;  // M12: hidden until state.royalty
   for (const route of MORE_ROUTES) {
     const b = el("button", "", route.label);
     b.type = "button";
@@ -141,6 +168,7 @@ export function mountShell(host, hooks, opts = {}) {
     if (route.id === "justice") justiceMenuBtn = b;
     if (route.id === "business") businessMenuBtn = b;
     if (route.id === "fame") fameMenuBtn = b;
+    if (route.id === "royalty") royaltyMenuBtn = b;
     moreMenu.appendChild(b);
   }
   header.appendChild(moreMenu);
@@ -432,6 +460,13 @@ export function mountShell(host, hooks, opts = {}) {
   const dockObserver = typeof ResizeObserver === "function"
     ? new ResizeObserver(reserveDockSpace) : null;
   if (dockObserver) dockObserver.observe(dock);
+  // Feature panels open directly beneath the header, whatever its height.
+  const headerObserver = typeof ResizeObserver === "function"
+    ? new ResizeObserver(() => {
+        const height = Math.ceil(header.getBoundingClientRect().height);
+        if (height) host.style.setProperty("--v2-header-h", height + "px");
+      }) : null;
+  if (headerObserver) headerObserver.observe(header);
 
 
   // --- state ------------------------------------------------------------
@@ -603,17 +638,21 @@ export function mountShell(host, hooks, opts = {}) {
     nameEl.textContent = state.player.name || "";
     renderAgeTick(state.player.age);
     subEl.textContent = headerSubtitle(state);
-    cashEl.innerHTML = "";
-    cashEl.append(el("small", "", "MONEY"),
-                  document.createTextNode(formatMoney(state.money || 0)));
+    // Cash is the one big number; net worth is a quiet line beneath it.
+    // Very large amounts shorten so the name always keeps its room.
+    const cash = state.money || 0;
+    cashEl.textContent = headerMoney(cash, 1e8);
+    cashEl.title = "Cash " + formatMoney(cash);
+    cashEl.setAttribute("aria-label", "Cash " + formatMoney(cash));
     // M5: net worth beside cash (A's assets.net_worth; hidden until the
     // projection exists). 320-safe: the chip may wrap, the name/age
     // cluster never shrinks.
     const nw = state.assets && typeof state.assets.net_worth === "number"
       ? state.assets.net_worth : null;
+    nwEl.hidden = nw === null;
     if (nw !== null) {
-      cashEl.append(el("small", "v2-header-nw", "NET WORTH"),
-                    document.createTextNode(formatMoney(nw)));
+      nwEl.textContent = "Net worth " + headerMoney(nw, 1e6);
+      nwEl.title = "Net worth " + formatMoney(nw);
     }
     // M11 (ruling 6): ONE compact fame chip, ONLY when famous AND with
     // an audience — a never-famous life (and every pre-M11 save) shows
@@ -639,6 +678,7 @@ export function mountShell(host, hooks, opts = {}) {
     // M11 (ruling 6): the Fame screen hides until A projects
     // state.fame — pre-M11 saves never see the entry.
     if (fameMenuBtn) fameMenuBtn.hidden = !state.fame;
+    if (royaltyMenuBtn) royaltyMenuBtn.hidden = !state.royalty;
     renderStats(state);
     renderAge(state);
     renderUndo(state);

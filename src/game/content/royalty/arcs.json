@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "arcs": [
+    {
+      "arc_id": "first_walk_to_mentor",
+      "family": "childhood_regency",
+      "start_event_id": "m12_roy_garden_gate_walk",
+      "nodes": [
+        "m12_roy_garden_gate_walk",
+        "m12_roy_glasshouse_mentor",
+        "m12_roy_harbour_stage_mentor"
+      ],
+      "branches": [
+        {
+          "branch_id": "grounded",
+          "from_choice_id": "walk_with_growers",
+          "sets_flag": "c1_walk_grounded",
+          "scope": "life",
+          "opens_event_id": "m12_roy_glasshouse_mentor",
+          "later_choices": [
+            "tend_seedling_trays",
+            "plan_orchard_sharing"
+          ]
+        },
+        {
+          "branch_id": "ceremonial",
+          "from_choice_id": "wave_from_steps",
+          "sets_flag": "c1_walk_ceremonial",
+          "scope": "life",
+          "opens_event_id": "m12_roy_harbour_stage_mentor",
+          "later_choices": [
+            "learn_measured_speech",
+            "welcome_ferry_families"
+          ]
+        }
+      ],
+      "decline_event_id": "m12_roy_garden_gate_walk",
+      "decline_choice_id": "stay_back_gate",
+      "expiry_rule": "Start event is ages 8-15 and once_per_lifetime, closing once either branch flag is set. Follow-ups are ages 10-17 and once_per_lifetime.",
+      "succession_behavior": "All arc flags are life-scoped in lives[pid].arc_flags and belong to that person only: they never transfer to a different crown heir or private continuation heir on succession. once_per_lifetime seen ids plus A's occurrence-deduped set_arc_flag prevent replaying branch rewards, and A's clear_regency_on_adulthood ends regency at 18 without C replaying any branch."
+    },
+    {
+      "arc_id": "commoner_privacy_hospitality",
+      "family": "relationships",
+      "start_event_id": "m12_roy_commoner_privacy_terms",
+      "nodes": [
+        "m12_roy_commoner_privacy_terms",
+        "m12_roy_household_invitation_quiet",
+        "m12_roy_household_invitation_warm"
+      ],
+      "branches": [
+        {
+          "branch_id": "privacy_first",
+          "from_choice_id": "choose_quiet_boundaries",
+          "sets_flag": "c2_privacy_close",
+          "scope": "life",
+          "opens_event_id": "m12_roy_household_invitation_quiet",
+          "later_choices": [
+            "honour_partners_decline",
+            "offer_tiny_tea_for_two"
+          ]
+        },
+        {
+          "branch_id": "small_hospitality",
+          "from_choice_id": "choose_warm_open_dinners",
+          "sets_flag": "c2_privacy_open",
+          "scope": "life",
+          "opens_event_id": "m12_roy_household_invitation_warm",
+          "later_choices": [
+            "go_as_a_team_if_keen",
+            "say_no_kindly_without_unease"
+          ]
+        }
+      ],
+      "decline_event_id": "m12_roy_commoner_privacy_terms",
+      "decline_choice_id": "take_time_before_deciding",
+      "expiry_rule": "Start event is 18+ once_per_lifetime, binds the actor's current adult commoner partner (active relationship or union) and closes once either privacy-boundary flag is set for THAT partner. Later invitation events re-bind the current partner and require the matching flag keyed to that same partner (flag@partner_id), so a breakup, divorce or replacement partner invalidates the agreement.",
+      "succession_behavior": "Privacy boundaries are personal agreements with a specific partner, so flags are life-scoped and keyed to the bound partner in lives[pid].arc_flags and never transfer to a different crown heir or playable continuation on succession (or into a new relationship's life). once_per_lifetime and A's occurrence-deduped set_arc_flag stop reward replay; declining sets no flag and later household invitation choices never mutate partner consent, marriage or divorce state."
+    },
+    {
+      "arc_id": "community_commitment_followthrough",
+      "family": "duties_service",
+      "start_event_id": "m12_roy_shelter_roof_pledge",
+      "nodes": [
+        "m12_roy_shelter_roof_pledge",
+        "m12_roy_kitchen_followthrough_conflict",
+        "m12_roy_appeal_followthrough_conflict"
+      ],
+      "branches": [
+        {
+          "branch_id": "kitchen_commitment",
+          "from_choice_id": "commit_kitchen_opening",
+          "sets_flag": "c3_committed_kitchen_shift",
+          "scope": "life",
+          "opens_event_id": "m12_roy_kitchen_followthrough_conflict",
+          "later_choices": [
+            "keep_kitchen_opening_promise",
+            "take_once_year_rest_instead"
+          ]
+        },
+        {
+          "branch_id": "public_appeal_commitment",
+          "from_choice_id": "commit_civic_appeal",
+          "sets_flag": "c3_committed_public_appeal",
+          "scope": "life",
+          "opens_event_id": "m12_roy_appeal_followthrough_conflict",
+          "later_choices": [
+            "keep_civic_appeal_promise",
+            "send_personal_appeal_notes"
+          ]
+        }
+      ],
+      "decline_event_id": "m12_roy_shelter_roof_pledge",
+      "decline_choice_id": "decline_roof_pledge",
+      "expiry_rule": "Start is 18+ once_per_lifetime and closes once either commitment flag is set (both False required to offer). Follow-ups are 18+ once_per_lifetime; kitchen rest option also gated by A's once-per-age-year rest gate and all duty options by A's yearly budget.",
+      "succession_behavior": "Commitment flags are life-scoped promises of that specific person in lives[pid].arc_flags and do not pass to a crown heir or new playable person on succession (public office duties reset through A's normal membership/budget rules, never inherited private commitments). once_per_lifetime and A's occurrence-deduped set_arc_flag/perform_duty prevent replay; rest and reschedule/decline alternatives never double-charge budget, money or approval."
+    },
+    {
+      "arc_id": "estate_hall_restoration",
+      "family": "crown_estates",
+      "start_event_id": "m12_roy_estate_leaking_hall",
+      "nodes": [
+        "m12_roy_estate_leaking_hall",
+        "m12_roy_hall_apprentice_graduation",
+        "m12_roy_hall_open_day_crowds"
+      ],
+      "branches": [
+        {
+          "branch_id": "apprentices",
+          "from_choice_id": "commit_craft_apprentices",
+          "sets_flag": "c4_hall_apprentices",
+          "scope": "life",
+          "opens_event_id": "m12_roy_hall_apprentice_graduation",
+          "later_choices": [
+            "host_apprentice_reception",
+            "praise_apprentices_publicly"
+          ]
+        },
+        {
+          "branch_id": "open_days",
+          "from_choice_id": "commit_open_restoration_days",
+          "sets_flag": "c4_hall_open_days",
+          "scope": "life",
+          "opens_event_id": "m12_roy_hall_open_day_crowds",
+          "later_choices": [
+            "walk_with_open_day_visitors",
+            "open_kitchen_for_volunteers"
+          ]
+        }
+      ],
+      "decline_event_id": "m12_roy_estate_leaking_hall",
+      "decline_choice_id": "leave_hall_to_trustees",
+      "expiry_rule": "Start event is 18+ once_per_lifetime and closes once either restoration flag is set (both False required to offer). Follow-ups are 18+ once_per_lifetime, gated on the matching flag.",
+      "succession_behavior": "Flags are life-scoped in lives[pid].arc_flags and never transfer to a different crown heir or private continuation heir; the hall itself stays office-held crown estate and is never sold, mortgaged, willed or counted as personal net worth. once_per_lifetime plus A's deduped set_arc_flag prevent replaying branch rewards."
+    },
+    {
+      "arc_id": "exile_road_home",
+      "family": "succession_exits",
+      "start_event_id": "m12_roy_life_in_exile",
+      "nodes": [
+        "m12_roy_life_in_exile",
+        "m12_roy_letter_inviting_return"
+      ],
+      "branches": [
+        {
+          "branch_id": "kept_ties",
+          "from_choice_id": "write_letters_home",
+          "sets_flag": "c6_exile_kept_ties",
+          "scope": "life",
+          "opens_event_id": "m12_roy_letter_inviting_return",
+          "later_choices": [
+            "plan_return_when_ready",
+            "reply_staying_for_now"
+          ]
+        },
+        {
+          "branch_id": "new_roots",
+          "from_choice_id": "settle_into_new_town",
+          "sets_flag": "c6_exile_new_roots",
+          "scope": "life",
+          "opens_event_id": "m12_roy_letter_inviting_return",
+          "later_choices": [
+            "plan_return_when_ready",
+            "reply_staying_for_now"
+          ]
+        }
+      ],
+      "decline_event_id": "m12_roy_life_in_exile",
+      "decline_choice_id": "just_get_through_the_week",
+      "expiry_rule": "Start event requires royal_exiled, ages 18+, once_per_lifetime, and closes once either branch flag is set. The letter follow-up requires royal_exiled plus either flag (an 'any' condition), once_per_lifetime; returning from exile stops both from being served.",
+      "succession_behavior": "Exile is entered only through the authored m12_roy_court_rift consequence (A's set_exile; an exiled sovereign advances the crown once). Return is only the deliberate public royal_request_return command after A's one-year cooldown; it never unseats the incumbent or pays anything back. Flags are life-scoped and never pass to another heir."
+    },
+    {
+      "arc_id": "cropped_photo_response",
+      "family": "scrutiny_recovery",
+      "start_event_id": "m12_roy_cropped_candid_photo",
+      "nodes": [
+        "m12_roy_cropped_candid_photo",
+        "m12_roy_photo_sympathetic_profile",
+        "m12_roy_photo_hospital_paparazzi"
+      ],
+      "branches": [
+        {
+          "branch_id": "open_context",
+          "from_choice_id": "share_full_frame",
+          "sets_flag": "c5_photo_shared_openly",
+          "scope": "life",
+          "opens_event_id": "m12_roy_photo_sympathetic_profile",
+          "later_choices": [
+            "accept_profile_to_recover",
+            "offer_short_quote_only"
+          ]
+        },
+        {
+          "branch_id": "formal_route",
+          "from_choice_id": "request_formal_correction",
+          "sets_flag": "c5_photo_formal_route",
+          "scope": "life",
+          "opens_event_id": "m12_roy_photo_hospital_paparazzi",
+          "later_choices": [
+            "ask_press_to_step_back",
+            "walk_in_past_cameras"
+          ]
+        }
+      ],
+      "decline_event_id": "m12_roy_cropped_candid_photo",
+      "decline_choice_id": "let_photo_pass",
+      "expiry_rule": "Start event is 18+ and once_per_lifetime, closing once either branch flag is set. Follow-ups are 18+, once_per_lifetime, and need their branch flag; the decline sets no flag, so neither follow-up opens.",
+      "succession_behavior": "Arc flags are life-scoped in lives[pid].arc_flags and never transfer to a successor or continuation heir. Any M11 scandal started stays on the existing fame record and recovers through the same M11 path."
+    }
+  ]
+}

@@ -152,6 +152,13 @@ def _post(env, person, entry, entries=None):
 
 
 def _require_owner(record, person):
+    # M12: office-held crown estates are institutional records; reject
+    # BEFORE the legacy `owner_id is None` wildcard so they can never be
+    # sold, used as loan collateral or privately insured.
+    if record.get("office_held"):
+        raise PermissionError(
+            "crown estates are held by the crown and cannot be sold, "
+            "mortgaged or insured privately")
     if record.get("owner_id") not in (None, person.person_id):
         raise PermissionError("this asset belongs to someone else")
 

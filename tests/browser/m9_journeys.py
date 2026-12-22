@@ -79,7 +79,12 @@ def _drain(ctx, bound=14):
                   str(o.get("label", ""))).lower()
             for w in _DECLINE_WORDS)]
         resolved = False
-        for o in decline + [x for x in free if x not in decline]:
+        # Setup must not walk a royal life out of its household by accident:
+        # an option that openly accepts exile is the last resort (M12 J8
+        # tests exile on purpose, with its own fixture).
+        ranked = decline + [x for x in free if x not in decline]
+        ranked.sort(key=lambda o: "exile" in str(o.get("label", "")).lower())
+        for o in ranked:
             r = ctx.api("resolve_decision",
                         {"decision_id": d["id"], "option_id": o["id"],
                          "inputs": {}})

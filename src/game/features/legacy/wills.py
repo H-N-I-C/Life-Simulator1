@@ -33,6 +33,12 @@ def write_will(env, person, *, heir_id=None, bequests=()):
         if asset_id in seen:
             raise ValueError("duplicate bequest")
         seen.add(asset_id)
+        rec = next((r for pool in ("homes", "cars", "possessions")
+                    for r in ((env.get("assets") or {}).get(pool) or {})
+                    .values() if r.get("asset_id") == asset_id), None)
+        if rec is not None and rec.get("office_held"):
+            raise PermissionError(
+                "crown estates belong to the office and cannot be bequeathed")
         if bid is not None and bid not in children:
             raise PermissionError(
                 "a bequest heir must be one of your children")

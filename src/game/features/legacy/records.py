@@ -50,9 +50,10 @@ def finalize_life(env, deceased, successor_id=None):
         "achievements": achievements,
         "cause": (existing or {}).get("cause"),
         "successor_id": successor_id,
-        # M8 dynasty probe: did the deceased own a home at death?
+        # M8 dynasty probe: did the deceased own a PRIVATE home at death?
         "owned_home_at_death": any(
             h.get("owner_id") == pid and h.get("status") == "owned"
+            and not h.get("office_held")
             for h in ((env.get("assets") or {}).get("homes")
                       or {}).values()),
     }

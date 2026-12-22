@@ -1,0 +1,162 @@
+{
+  "checks": [
+    {
+      "name": "real age_up annual hook paid real allowance + populated A B2 projection lines",
+      "ok": true,
+      "detail": {
+        "allow_last": "Last paid $30,000 at age 26.",
+        "budget": 3,
+        "estates": 2
+      }
+    },
+    {
+      "name": "duty tiles render exact real C royal_duty + royal_rest spec count and verbatim budget/approval lines",
+      "ok": true,
+      "detail": {
+        "domTiles": 9,
+        "serverSpecs": 9
+      }
+    },
+    {
+      "name": "duty confirm lives in duties card (not succession), verbatim description/limits, Cancel 0 mutate + focus back on tile",
+      "ok": true,
+      "detail": {
+        "hasDesc": true,
+        "limOk": true,
+        "inSucc": false
+      }
+    },
+    {
+      "name": "after 3 real UI duties budget exhausted: ALL duty tiles disabled with EXACT verbatim C reason; rest still enabled",
+      "ok": true,
+      "detail": {
+        "remaining": 0,
+        "budget": 3,
+        "line": "0 of 3 duties remaining this year.",
+        "conflict_line": null
+      }
+    },
+    {
+      "name": "clicking disabled duty tile opens no confirm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "after real rest command: exhausted once-year rest tile DISABLED with exact server reason verbatim",
+      "ok": true,
+      "detail": {
+        "serverReason": "you have already taken your rest this year",
+        "domReason": "you have already taken your rest this year"
+      }
+    },
+    {
+      "name": "finances card renders allowance lines/last payment and all real crown estate lines verbatim with ZERO estate buttons",
+      "ok": true,
+      "detail": "rows=2, estBtns=0, al_last=Last paid $30,000 at age 26."
+    },
+    {
+      "name": "Open private Assets link leaves Royal Household; browser Back restores it",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "scrutiny pending modal opens over LIVE-OPEN Royal Household (409 pending_decision reconciliation) and is hit-testable",
+      "ok": true,
+      "detail": {
+        "ovHidden": true,
+        "hitIn": true
+      }
+    },
+    {
+      "name": "real modal click resolves scrutiny through C domain.royalty -> A start_royal_scrutiny (real M11 scandal + A scrutiny_summary)",
+      "ok": true,
+      "detail": {
+        "activeScandals": 1,
+        "lines": 1
+      }
+    },
+    {
+      "name": "reopened Royal Household Scrutiny card renders A's scrutiny_summary lines verbatim",
+      "ok": true,
+      "detail": "Active scrutiny: Cropped palace photograph story live (severity 1). Free recover"
+    },
+    {
+      "name": "Scrutiny card Open Fame link opens Fame and browser Back restores Royal Household",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "scrutiny pending modal hit-testable over history-restored Royal Household (390x844)",
+      "ok": true,
+      "detail": {
+        "ovHidden": true,
+        "hitIn": true
+      }
+    },
+    {
+      "name": "scrutiny pending modal hit-testable over history-restored Royal Household (320x568)",
+      "ok": true,
+      "detail": {
+        "ovHidden": true,
+        "hitIn": true
+      }
+    }
+  ],
+  "shots": [
+    {
+      "file": "docs/collab/M12/kimi-b-b2-duties-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-duties-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-duties-exhausted-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-duties-exhausted-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-finances-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-finances-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-scrutiny-after-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-scrutiny-after-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-scrutiny-modal-390x844.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    },
+    {
+      "file": "docs/collab/M12/kimi-b-b2-scrutiny-modal-320x568.png",
+      "doc_overflow": 0,
+      "overlay_overflow": 0
+    }
+  ],
+  "notes": {
+    "console_errors": [],
+    "exceptions": [],
+    "all_pass": true
+  }
+}

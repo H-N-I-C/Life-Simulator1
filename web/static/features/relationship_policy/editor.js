@@ -439,8 +439,6 @@ async function previewOrApply(person) {
                    (u.current_recognition !== u.projected_recognition
                      ? " (was " + esc(u.current_recognition) + ")" : ""));
       }
-      previewBox.innerHTML = "<p class=\"muted\">Applied:</p><ul>" +
-        items.map((t) => "<li>" + t + "</li>").join("") + "</ul>";
       // Adopt the shell's authoritative state (new revision, renamed
       // people, reprojected recognition) without a page reload; then
       // re-render this panel's people list from the fresh state.
@@ -452,6 +450,10 @@ async function previewOrApply(person) {
         }
       }
       await loadPolicyState();
+      // Report success only once the panel is fresh: an edit started
+      // during the refresh would otherwise be wiped by the re-render.
+      (($("editorPreview")) || previewBox).innerHTML = "<p class=\"muted\">Applied:</p><ul>" +
+        items.map((t) => "<li>" + t + "</li>").join("") + "</ul>";
     } catch (err) {
       applyBtn.disabled = false;
       cancelBtn.disabled = false;
