@@ -164,10 +164,11 @@ class HomeLifecycleBrowserTests(unittest.TestCase):
         state = self.new_game()
         gid = state['game_id']
         page = self.open_game(gid)
-        # Fresh game: undo disabled with the server's reason.
+        # Fresh game: undo disabled with the server's reason (M5 polish:
+        # the reason lives in the tooltip/aria-label, not visible text)
         page.wait_js("document.querySelector('.v2-undo').disabled")
         self.assertIn("no year to undo", page.js(
-            "document.querySelector('.v2-undo-reason').textContent"))
+            "document.querySelector('.v2-undo').getAttribute('aria-label')"))
 
         # Age once: undo becomes enabled.
         page.js("document.querySelector('.v2-agebtn').click()")
@@ -198,7 +199,7 @@ class HomeLifecycleBrowserTests(unittest.TestCase):
         self.assertEqual([b['age'] for b in current['journal_feed']], [0])
         page.wait_js("document.querySelector('.v2-undo').disabled")
         self.assertIn("only one year can be undone", page.js(
-            "document.querySelector('.v2-undo-reason').textContent"))
+            "document.querySelector('.v2-undo').getAttribute('aria-label')"))
 
         # Re-age: the redone year replays EXACTLY (no re-roll lever).
         page.js("document.querySelector('.v2-agebtn').click()")

@@ -200,6 +200,7 @@ class FlavorSmokeTest(unittest.TestCase):
         from src.game.service import GameService
         offers = 0
         years = 0
+        flavor = 0
         flavor_seen = set()
         for seed in (101, 202, 303):
             svc = GameService(tempfile.mkdtemp(prefix="lifesim-flavor-"))
@@ -217,6 +218,7 @@ class FlavorSmokeTest(unittest.TestCase):
                     offers += 1
                     ev_id = st["pending_decision"].get("event_id") or ""
                     if ev_id.startswith("flavor_"):
+                        flavor += 1
                         flavor_seen.add(ev_id)
                     option = next(o for o in st["pending_decision"]["options"]
                                   if o["enabled"])
@@ -229,9 +231,18 @@ class FlavorSmokeTest(unittest.TestCase):
                     st = svc.command(gid, st["revision"], f"fa-{seed}-{i}",
                                      "age_up", {})
         self.assertGreater(offers, 0, "no data-file decisions fired")
-        # frequency: well under one offer per 1.5 years on average
-        self.assertLess(offers / years, 1 / 1.5,
-                        f"too spammy: {offers} offers in {years} years")
+        # frequency: the 1-per-1.5-years ceiling was written when flavor
+        # and the M1 decision_offer were the ONLY offer pools. Each later
+        # milestone owns its own slot (m5_events, m6_outcomes, m7_events,
+        # drama, romance, parenting, m11, …), so the aggregate stream can
+        # no longer be bounded by this file's pool. The non-spammy
+        # invariant for THIS pool: flavor offers stay rare (measured
+        # ~1 per 15 life-years; a 1-per-5-years bound has 3x headroom)
+        self.assertGreater(len(flavor_seen), 0,
+                           "no flavor events fired across three lives")
+        self.assertLess(flavor / years, 1 / 5,
+                        f"flavor pool spammy: {flavor} offers in "
+                        f"{years} years")
 
 
 if __name__ == "__main__":

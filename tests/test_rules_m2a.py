@@ -262,7 +262,12 @@ class WorkPhaseTest(unittest.TestCase):
 
 class DebtServiceTest(unittest.TestCase):
     def test_repayment_capped_and_posts_entry(self):
-        p = make_player(student_loan=500)
+        # income-contingent rule (BACKLOG fix, education/repayment.py):
+        # repayment needs income above the threshold AND cash on hand;
+        # it is capped at the outstanding balance
+        p = make_player(student_loan=500, salary=40000, has_job=True,
+                        job_hours=40)
+        p.money = 10000
         r = ra.debt_service_phase(p, "t1", random.Random(20))
         self.assertEqual(p.student_loan, 0)
         (entry,) = r["money_entries"]
@@ -270,6 +275,13 @@ class DebtServiceTest(unittest.TestCase):
         self.assertEqual(entry["category"], "loan_repay")
         self.assertEqual(entry["amount"], -500)
         self.assertEqual(r["continuation"]["phase_id"], "family_events")
+
+    def test_below_threshold_accrues_interest_instead(self):
+        # no income: no payment, the debt remains and grows by 3%
+        p = make_player(student_loan=500)
+        r = ra.debt_service_phase(p, "t1", random.Random(20))
+        self.assertEqual(r["money_entries"], [])
+        self.assertEqual(p.student_loan, 515)
 
     def test_no_loan_no_entry(self):
         p = make_player(student_loan=0)
@@ -282,7 +294,7 @@ class EducationPhaseTest(unittest.TestCase):
         p = student(age=6)
         r = ra.yearly_education_phase(p, "t1", random.Random(13))
         self.assertIsNotNone(p.grades)
-        self.assertIn("elementary", r["events"][0]["text"])
+        self.assertIn("elementary", r["events"][0]["text"].lower())
 
     def test_age_17_application_decline(self):
         p = student(age=17, smarts=100)

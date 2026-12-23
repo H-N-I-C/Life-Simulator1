@@ -163,6 +163,22 @@ class EventLifecycleTests(unittest.TestCase):
         self.js("document.querySelector('.v2e-continue').click()")
         self.session.wait_idle()
 
+    def drain_year_pendings(self, guard=10):
+        """The funding resolve resumes the interrupted year; M5+ phases
+        (m5_events, projects, …) may legitimately serve further pendings
+        before the year closes. Resolve each card and close each outcome
+        popup until nothing is left, without aging."""
+        for _ in range(guard):
+            if self.outcome_open():
+                self.continue_outcome()
+                continue
+            if self.choice_card_open():
+                self.click_first_enabled_option()
+                self.session.wait_idle()
+                continue
+            return
+        self.fail("year pendings did not drain within %d steps" % guard)
+
     def reach_seed7_event(self, max_clicks=8):
         """Age until the first decision card opens. Check the modal FIRST
         after each age/wait — never settle/drain before checking (that was
@@ -189,7 +205,11 @@ class EventLifecycleTests(unittest.TestCase):
                        "cursor": {"phase_id": "education", "item_cursor": 0},
                        "done": {}}
         self.svc_save(env)
-        self.js("location.reload(); 'reloading'")
+        # Page.reload (not a raw JS location.reload): the CDP client
+        # clears its in-flight request set on the reload call, and the
+        # evaluate cannot race the navigation teardown
+        self.session.call("Page.reload", {"ignoreCache": False})
+        self.session._load_fired = False
         self.session.wait_js("!!document.querySelector('.v2-agebtn')",
                              timeout=15, desc="shell remounted")
 
@@ -208,12 +228,33 @@ class EventLifecycleTests(unittest.TestCase):
 
     # --------------------------------------------------------------- tests
     def test_seed7_event_card_f5_f6_solo(self):
+        # M13 child events can now open a decision at age 4, before the
+        # guaranteed age-5 friend offer: resolve (or age past) any earlier
+        # card until the 'A new friend' card itself is open, then keep all
+        # checks on that card.
         age = self.reach_seed7_event()
+        for _ in range(12):
+            if self.outcome_open():
+                self.continue_outcome()
+                continue
+            if self.choice_card_open():
+                pending = self.api_state()["pending_decision"]
+                if pending is not None \
+                        and pending.get("title") == "A new friend":
+                    break
+                self.click_first_enabled_option()
+                self.session.wait_idle()
+                continue
+            self.js("document.querySelector('.v2-agebtn').click()")
+            self.session.wait_idle()
+        else:
+            self.fail("'A new friend' card did not open within 12 steps")
         # M4 (A's guaranteed friend seam, coordinator.py): the childhood
         # new_friend offer is served at age 5 so the flavor pool can no
         # longer starve it, and the pending carries the minted friend
         # NPC (person_ids = [npc]) — zero rng draws, seeded parity kept.
-        self.assertEqual(age, 5, "seed-7 first decision must open at 5")
+        age = self.player_age()
+        self.assertEqual(age, 5, "seed-7 friend card must open at 5")
         pending = self.api_state()["pending_decision"]
         self.assertIsNotNone(pending)
         self.assertEqual(pending.get("title"), "A new friend")
@@ -337,17 +378,21 @@ class EventLifecycleTests(unittest.TestCase):
                          "aging is gated while the outcome is open")
 
         # Continue closes the popup; the funding resolve finishes the
-        # year, so no decision reopens and the player has not aged.
+        # year, so the DECISION does not reopen and the player has not
+        # aged. M5+ phases may still serve unrelated pendings before the
+        # year closes — drain them, then the year must be clean.
         recorded = dict(outcome)
         self.continue_outcome()
         self.assertFalse(self.outcome_open())
-        self.assertTrue(self.js("document.getElementById('modal').hidden"),
-                        "no further pending after funding resolve")
-        self.assertIsNone(self.api_state()["pending_decision"])
-        self.assertEqual(self.player_age(), 17)
-        # The recorded outcome survives the close.
+        # The recorded outcome survives the close (checked before any
+        # later resolve overwrites last_decision_outcome).
         self.assertEqual(self.api_state()["last_decision_outcome"]
                          ["decision_id"], recorded["decision_id"])
+        self.drain_year_pendings()
+        self.assertTrue(self.js("document.getElementById('modal').hidden"),
+                        "no further pending after the resumed year closes")
+        self.assertIsNone(self.api_state()["pending_decision"])
+        self.assertEqual(self.player_age(), 17)
 
     def test_escape_collapse_and_reopen(self):
         self.reach_seed7_event()

@@ -118,6 +118,7 @@ class _Caller:
         self.failed_requests = []     # [{url, error or status}]
         self._inflight = set()
         self._req_urls = {}
+        self._req_time = {}
         self._load_fired = False
 
     def _record_event(self, msg):
@@ -155,6 +156,13 @@ class _Caller:
                     ("http://", "https://")):
                 self._inflight.add(p["requestId"])
             self._req_urls[p["requestId"]] = p.get("request", {}).get("url", "")
+            # Staleness bound: Chromium sometimes never emits a terminal
+            # event for requests the renderer cancelled (e.g. avatar
+            # fetches torn down by a sheet re-render — the server logs a
+            # BrokenPipe). Without a bound one such request pins
+            # network-idle forever. Every legitimate request on the local
+            # test server completes in milliseconds; 5s is 50x headroom.
+            self._req_time[p["requestId"]] = time.monotonic()
         elif m == "Network.loadingFinished":
             self._inflight.discard(p.get("requestId"))
         elif m == "Network.loadingFailed":
@@ -239,6 +247,12 @@ class _Caller:
             while msg is not None:
                 self._record_event(json.loads(msg))
                 msg = self.ws.recv_nowait()
+            # drop requests whose terminal event never arrived (see the
+            # staleness note in _record_event)
+            stale = [r for r in self._inflight
+                     if time.monotonic() - self._req_time.get(r, 0) > 5]
+            for r in stale:
+                self._inflight.discard(r)
             if self._load_fired and not self._inflight:
                 if quiet_since and time.time() - quiet_since > 0.3:
                     return

@@ -33,6 +33,10 @@ class ContinuationChainTest(unittest.TestCase):
                         years_worked=5, stress=40, performance=60,
                         last_raise=30, salary_years=[40000] * 5,
                         student_loan=5000, grades=None)
+        # income-contingent repayment (BACKLOG fix, src/game/features/
+        # education/repayment.py) is capped by the cash on hand: a payer
+        # needs money in the account for the leg to post
+        p.money = 10000
         p.times_asked_since_last_raise = 0
         p.asked_for_raise = False
         p.worked_harder = False
@@ -124,6 +128,9 @@ class ExecutableScenariosTest(unittest.TestCase):
                         years_worked=5, stress=40, performance=60,
                         last_raise=30, salary_years=[40000] * 5,
                         student_loan=5000, grades=None)
+        # repayment is capped by cash on hand (education/repayment.py):
+        # fund the account or the scheduled leg posts nothing
+        p.money = 10000
         p.times_asked_since_last_raise = 0
         p.asked_for_raise = False
         p.worked_harder = False

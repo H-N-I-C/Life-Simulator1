@@ -179,19 +179,30 @@ class CreationTests(unittest.TestCase):
         self.assertEqual(player["appearance"]["seed"], 7)
         self.assertEqual(state["journal"][0]["kind"], "birth")
         actions = {a["id"] for a in state["available_actions"]}
-        # spend_time needs age >= 5 (rule gate); a newborn only sees these
-        # (undo_year always advertised, disabled until the first age;
-        # careers/education/skills specs advertise with precise
-        # enabled/reason, mostly age-gated disabled)
-        self.assertEqual(actions,
-                         {"age_up", "surrender", "undo_year",
-                          "careers_apply", "careers_promote",
-                          "careers_resign",
-                          "education_enroll", "education_study",
-                          "education_leave",
-                          # R4 dialect: one train_skill action advertised
-                          # per option (target_id carries the option)
-                          "train_skill"})
+        # spend_time needs age >= 5 (rule gate); a newborn must see at
+        # least these (undo_year always advertised, disabled until the
+        # first age; careers/education/skills specs advertise with precise
+        # enabled/reason, mostly age-gated disabled). Later milestones
+        # (M5 money actions, M8 royal, M11 music) advertise more, so this
+        # is a subset check, not an exact enumeration
+        self.assertLessEqual(
+            {"age_up", "surrender", "undo_year",
+             "careers_apply", "careers_promote",
+             "careers_resign",
+             "education_enroll", "education_study",
+             "education_leave",
+             # R4 dialect: one train_skill action advertised
+             # per option (target_id carries the option)
+             "train_skill"},
+            actions)
+        # Exact pin of what a newborn may DO: the subset above only says
+        # these are advertised; this says no OTHER action is enabled.
+        # A wrongly offered action fails here. adopt_goal is the "live to
+        # 100" goal, which has no age limit.
+        enabled = sorted(a["id"] for a in state["available_actions"]
+                         if a.get("enabled", True))
+        self.assertEqual(enabled,
+                         ["adopt_goal", "age_up", "surrender"])
         self.assertEqual(state["can_undo"],
                          {"enabled": False,
                           "reason": "there is no year to undo"})
@@ -999,6 +1010,18 @@ class M1FixRound1Tests(unittest.TestCase):
         # Finding 4: unaffordable options are rejected; journal records
         # actual applied deltas
         svc, gid, st = self._find_seed_with_paid_decision()
+        # later milestones seed/earn starting cash, so the first paid
+        # decision no longer arrives at exactly $0: zero the envelope
+        # (the file's standard pickle-edit pattern) to build the $0 case
+        path = os.path.join(svc.save_dir, gid + ".pickle")
+        with open(path, "rb") as f:
+            env = pickle.load(f)
+        player = env["player"]
+        player.money = 0
+        env["balances"][player.person_id] = 0
+        with open(path, "wb") as f:
+            pickle.dump(env, f)
+        st = svc.get_state(gid)
         self.assertEqual(st["money"], 0)
         d = st["pending_decision"]
         # at $0 the paid option is affordability-disabled with a reason

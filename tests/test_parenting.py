@@ -54,6 +54,31 @@ def resolve_pending(svc, gid, st, option_sub, request_id):
                        {"decision_id": d["id"], "option_id": option["id"]})
 
 
+def drive_until(svc, gid, st, match, max_iter, req, pick_last=True):
+    """Age (draining each year's pending chain) until a pending whose
+    kind matches `match` surfaces ANYWHERE in the chain — M5+ slots
+    serve several pendings per year, so the match may appear mid-drain,
+    not only at the head of age_up. Returns (state, pending or None)."""
+    for i in range(max_iter):
+        st = svc.command(gid, st["revision"], "%s-a%d" % (req, i),
+                         "age_up", {})
+        if st["status"] != "alive":
+            return st, None
+        d = st["pending_decision"]
+        if d and match(d["kind"]):
+            return st, d
+        while d:
+            if match(d["kind"]):
+                return st, d
+            free = [o for o in d["options"] if o["enabled"]]
+            assert free, "free exit required: %s" % d["kind"]
+            pick = free[-1] if pick_last else free[0]
+            st = resolve_pending(svc, gid, st, pick["id"],
+                                 "%s-d%d-%s" % (req, i, d["id"]))
+            d = st["pending_decision"]
+    return st, None
+
+
 def _par_events():
     import src.game.service  # registrations (predicates/appliers)
     from src.game import events
@@ -117,21 +142,9 @@ class PhaseTests(unittest.TestCase):
         force_events("par_first_steps")
         child_id = add_child(self.svc, self.gid, age=2)
         st = self.svc.get_state(self.gid)
-        fired = None
-        for i in range(120):
-            st = self.svc.command(self.gid, st["revision"],
-                                  "par-age%d" % i, "age_up", {})
-            d = st["pending_decision"]
-            if d and d["kind"] == "par_first_steps":
-                fired = d
-                break
-            while d:
-                free = [o for o in d["options"] if o["enabled"]]
-                self.assertTrue(free)
-                st = resolve_pending(self.svc, self.gid, st,
-                                     free[-1]["id"],
-                                     "par-d%d-%s" % (i, d["id"]))
-                d = st["pending_decision"]
+        st, fired = drive_until(
+            self.svc, self.gid, st,
+            lambda kind: kind == "par_first_steps", 120, "par")
         self.assertIsNotNone(fired, "first-steps event never fired")
         st = resolve_pending(self.svc, self.gid, st, "celebrate", "par-r1")
         env = self.svc._load(self.gid)
@@ -157,21 +170,11 @@ class PhaseTests(unittest.TestCase):
         st = svc2.get_state(self.gid)
         money_before = 500
         # age until the money request appears (declining other par offers)
-        for i in range(60):
-            st = svc2.command(self.gid, st["revision"], "par-m%d" % i,
-                              "age_up", {})
-            d = st["pending_decision"]
-            if d and d["kind"] == "par_child_money_request":
-                break
-            while d:
-                free = [o for o in d["options"] if o["enabled"]]
-                self.assertTrue(free, "free exit required: %s" % d["kind"])
-                # the state projection strips _effects; content keeps the
-                # free/neutral option LAST, so drain the last enabled one
-                pick = free[-1]
-                st = resolve_pending(svc2, self.gid, st, pick["id"],
-                                     "par-d%d-%s" % (i, d["id"]))
-                d = st["pending_decision"]
+        st, d = drive_until(
+            svc2, self.gid, st,
+            lambda kind: kind == "par_child_money_request", 60, "par-m")
+        self.assertIsNotNone(d, "money request never fired")
+        st = svc2.get_state(self.gid)
         self.assertEqual(st["pending_decision"]["kind"],
                          "par_child_money_request")
         give = next(o for o in st["pending_decision"]["options"]
@@ -201,22 +204,11 @@ class PhaseTests(unittest.TestCase):
         child_id = add_child(self.svc, self.gid, age=8)
         # player has $0: the paid holiday/give options must be disabled
         # with a reason, the free exit enabled
-        found = None
         st = self.svc.get_state(self.gid)
-        for i in range(80):
-            st = self.svc.command(self.gid, st["revision"], "par-f%d" % i,
-                                  "age_up", {})
-            d = st["pending_decision"]
-            if d and d["kind"] == "par_family_holiday":
-                found = d
-                break
-            while d:
-                free = [o for o in d["options"] if o["enabled"]]
-                self.assertTrue(free, "free exit required: %s" % d["kind"])
-                st = resolve_pending(self.svc, self.gid, st,
-                                     free[0]["id"],
-                                     "par-x%d-%s" % (i, d["id"]))
-                d = st["pending_decision"]
+        st, found = drive_until(
+            self.svc, self.gid, st,
+            lambda kind: kind == "par_family_holiday", 80, "par-f",
+            pick_last=False)
         self.assertIsNotNone(found, "holiday event never fired")
         big = next(o for o in found["options"] if "big_trip" in o["id"])
         self.assertFalse(big["enabled"])
@@ -266,20 +258,9 @@ class AdultAndGrandkidTests(unittest.TestCase):
         force_events("par_grandkid_visit", "par_grandkid_portrait")
         adult_id, grandkid_id = self._add_adult_child_with_kid()
         st = self.svc.get_state(self.gid)
-        fired = None
-        for i in range(200):
-            st = self.svc.command(self.gid, st["revision"], "gk-a%d" % i,
-                                  "age_up", {})
-            d = st["pending_decision"]
-            if d and d["kind"].startswith("par_grandkid"):
-                fired = d
-                break
-            while d:
-                free = [o for o in d["options"] if o["enabled"]]
-                self.assertTrue(free)
-                st = resolve_pending(self.svc, self.gid, st, free[-1]["id"],
-                                     "gk-d%d-%s" % (i, d["id"]))
-                d = st["pending_decision"]
+        st, fired = drive_until(
+            self.svc, self.gid, st,
+            lambda kind: kind.startswith("par_grandkid"), 200, "gk")
         self.assertIsNotNone(fired, "no grandkid event fired")
         bindings = fired.get("bindings") or {}
         self.assertEqual(bindings.get("child"), grandkid_id)
@@ -290,20 +271,9 @@ class AdultAndGrandkidTests(unittest.TestCase):
         env = self.svc._load(self.gid)
         self.assertIn(adult_id, env["parenting"]["personalities"])
         st = self.svc.get_state(self.gid)
-        fired = None
-        for i in range(200):
-            st = self.svc.command(self.gid, st["revision"], "ad-a%d" % i,
-                                  "age_up", {})
-            d = st["pending_decision"]
-            if d and d["kind"].startswith("par_adult"):
-                fired = d
-                break
-            while d:
-                free = [o for o in d["options"] if o["enabled"]]
-                self.assertTrue(free)
-                st = resolve_pending(self.svc, self.gid, st, free[-1]["id"],
-                                     "ad-d%d-%s" % (i, d["id"]))
-                d = st["pending_decision"]
+        st, fired = drive_until(
+            self.svc, self.gid, st,
+            lambda kind: kind.startswith("par_adult"), 200, "ad")
         self.assertIsNotNone(fired, "no adult-kid event fired")
         self.assertEqual((fired.get("bindings") or {}).get("child"),
                          adult_id)

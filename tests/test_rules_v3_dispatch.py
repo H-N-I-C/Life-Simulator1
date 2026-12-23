@@ -385,7 +385,12 @@ class E6SharedConditionPathTests(ServiceFixture):
             roles["target"] = {
                 "kind": "person", "select": "predicate",
                 "predicate": "adult_acquaintance"}
-            interaction = {"kind": "repair_attempt", "romantic": True}
+            # non-romantic: the graph-backed adult_acquaintance predicate
+            # may bind a PARENT (relatives allowed, predicates.py:79-89),
+            # and the M3 kin guard legitimately rejects romantic bindings
+            # to kin — this fixture tests ENGINE CONDITION GATING, not the
+            # romance guard, so a kin bind must not decide the outcome
+            interaction = {"kind": "repair_attempt", "romantic": False}
         return {
             "id": eid, "title": "T", "text": "T",
             "interaction": interaction,

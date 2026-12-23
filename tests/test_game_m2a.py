@@ -46,6 +46,19 @@ def age_up_auto(svc, gid, rid):
     return svc.command(gid, st["revision"], rid, "age_up", {})
 
 
+def drain_pendings(svc, gid, rid):
+    """Resolve every open pending (enabled/affordable options first,
+    university applications declined) without aging. M5+ content can
+    queue several pendings in one year, so a single resolve is no
+    longer 'one year'."""
+    guard = 0
+    st = svc.get_state(gid)
+    while st["pending_decision"] and guard < 100:
+        st = age_up_auto(svc, gid, f"{rid}-d{guard}")
+        guard += 1
+    return st
+
+
 def employ(svc, gid, st, base="job"):
     """Find a job via the real offer flow, retrying interview failures."""
     for attempt in range(12):
@@ -97,10 +110,22 @@ def age_to(svc, gid, target, start=0):
             raise AssertionError("died before target age")
     while st["pending_decision"]:
         d = st["pending_decision"]
-        st = svc.command(gid, st["revision"], f"clear-{guard}",
-                         "resolve_decision",
-                         {"decision_id": d["id"],
-                          "option_id": d["options"][0]["id"]})
+        # same rule as age_up_auto: enabled (affordable) options first —
+        # cash can drop below an option's price between serve and resolve
+        opts = sorted(d["options"],
+                      key=lambda o: 0 if o.get("enabled", True) else 1)
+        for opt in opts:
+            try:
+                st = svc.command(gid, st["revision"], f"clear-{guard}",
+                                 "resolve_decision",
+                                 {"decision_id": d["id"],
+                                  "option_id": opt["id"]})
+                break
+            except GameError as e:
+                if e.code != "not_allowed":
+                    raise
+        else:
+            raise AssertionError("no resolvable option")
         guard += 1
     return st
 
@@ -638,16 +663,26 @@ class DBlockerRegressionTests(unittest.TestCase):
         loan = st["education"]["loan"]
         self.assertEqual(loan["funded_by"], "loan")
         self.assertFalse(loan["has_loan"])  # no accrual before year 1 ends
-        # per financed year: balance grows by ONE accrual (5000-10000)
-        # minus that year's repayment (debt_service runs the same year)
+        # per financed year: balance grows by ONE accrual (tuition
+        # 5000-10000, plus the 3% no-income interest that debt_service
+        # posts the same year — see src/game/features/education/
+        # repayment.py) minus that year's repayment
         prev_remaining = 0
         prev_repaid = 0
         accruals = []
         for i in range(8):
-            st = age_up_auto(svc, gid, f"a{i}")
+            # M5+ content queues several pendings per year, so resolving
+            # one pending per call is no longer one year: drain everything
+            # first, then age exactly once
+            st = drain_pendings(svc, gid, f"a{i}")
+            st = svc.command(gid, st["revision"], f"a{i}-age", "age_up", {})
+            st = drain_pendings(svc, gid, f"a{i}-post")
             remaining = st["education"]["loan"]["remaining"]
+            # only the income-contingent student-loan legs: M5+ asset
+            # loans post the same category ("Loan payment: …")
             repaid = sum(-r["amount"] for r in st["finances"]["ledger"]
-                         if r["category"] == "loan_repay")
+                         if r["category"] == "loan_repay"
+                         and r.get("description") == "Student loan repayment")
             if st["education"]["stage"] == "university" or accruals:
                 accruals.append(remaining - prev_remaining
                                 + (repaid - prev_repaid))
@@ -657,13 +692,20 @@ class DBlockerRegressionTests(unittest.TestCase):
                 break
         financed = [a for a in accruals if a != 0]
         self.assertGreaterEqual(len(financed), 2)
+        # accrual = one tuition draw (5000-10000) + the same year's 3%
+        # interest on the post-tuition balance (repayment.py: STUDENT_
+        # LOAN_INTEREST_BP); the interest bound grows with the balance
+        run_balance = 0
         for accrual in financed:
+            interest_cap = round(0.03 * (run_balance + 10000))
             self.assertTrue(
-                5000 <= accrual <= 10000,
+                5000 <= accrual <= 10000 + interest_cap,
                 f"accrual {accrual} outside per-year policy (lump sum?)")
+            run_balance += accrual
         final = svc.get_state(gid)["education"]["loan"]
         repaid = sum(-r["amount"] for r in svc.get_state(gid)[
-            "finances"]["ledger"] if r["category"] == "loan_repay")
+            "finances"]["ledger"] if r["category"] == "loan_repay"
+            and r.get("description") == "Student loan repayment")
         self.assertEqual(final["remaining"], sum(financed) - repaid)
 
     @staticmethod

@@ -317,6 +317,10 @@ class DramaServiceFlowTests(unittest.TestCase):
             if d and d["kind"] == kind:
                 return st, d
             while d:
+                # M5+ slots serve several pendings in one year: the kind
+                # can surface mid-drain, not only at the head of age_up
+                if d["kind"] == kind:
+                    return st, d
                 free = [o for o in d["options"] if o["enabled"]]
                 self.assertTrue(free, d["kind"])
                 opt = free[-1]

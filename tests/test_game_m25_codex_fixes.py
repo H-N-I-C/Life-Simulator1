@@ -144,21 +144,32 @@ class CodexFixes(unittest.TestCase):
                     self.assertEqual(self.svc._load(self.gid)["player"].happiness, 55)
 
     def test_v3_offer_creation_guards_both_ages_through_yearly_service(self):
+        # M3 (c45c2ef5, events.py:_v3_event_romantic): a "date" interaction
+        # is romantic by KIND — romantic:false cannot downgrade a date —
+        # and auto-served romance binds neither minors nor close kin
+        # (_v3_romance_bind_rejected). The yearly service therefore never
+        # CREATES such an offer at all; the 18+ rule holds as prevention,
+        # not as a not_adult error from the sampler.
         from src.game import events as event_mod
         from src.game.features.parenting import engine
+
+        def _install_child(ages):
+            env = self.new(*ages)
+            child = Child("Bound", "Lee", Gender.Male, 50, 50, adopted=True)
+            child.age = ages[1]
+            # Isolate this guard from the separately deferred legacy
+            # migration that replaces a union-less graph with a partner.
+            env["player"].partner = None
+            env["player"].children.append(child)
+            env["player"].relations.append(child)
+            graph.add_parentage(env["graph"], child, env["player"], "adoptive", "recorded")
+            env["turn"] = {"cursor": {"phase_id": "parenting_events", "item_cursor": 0}}
+            self.svc._save(env)
+            return event_mod, child
+
         for ages in ((17, 18), (18, 17), (18, 18)):
             with self.subTest(ages=ages):
-                env = self.new(*ages)
-                child = Child("Bound", "Lee", Gender.Male, 50, 50, adopted=True)
-                child.age = ages[1]
-                # Isolate this guard from the separately deferred legacy
-                # migration that replaces a union-less graph with a partner.
-                env["player"].partner = None
-                env["player"].children.append(child)
-                env["player"].relations.append(child)
-                graph.add_parentage(env["graph"], child, env["player"], "adoptive", "recorded")
-                env["turn"] = {"cursor": {"phase_id": "parenting_events", "item_cursor": 0}}
-                self.svc._save(env)
+                _install_child(ages)
                 event = self.event({"stats": {"happiness": 1}}, {"kind": "date", "romantic": False})
                 event["id"] = "par_review_adult_guard"
                 event["roles"]["target"]["predicate"] = (
@@ -172,15 +183,40 @@ class CodexFixes(unittest.TestCase):
                     try:
                         with patch.object(event_mod, "EVENTS_DIR", root), patch.object(
                                 event_mod, "CONTENT_DIR", root + "/absent"):
-                            if min(ages) < 18:
-                                with self.assertRaises(GameError) as ctx:
-                                    self.command("age_up")
-                                self.assertEqual(ctx.exception.code, "not_adult")
-                            else:
-                                state = self.command("age_up")
-                                self.assertEqual(state["pending_decision"]["event_id"], event["id"])
+                            state = self.command("age_up")
+                        pending = state["pending_decision"]
+                        self.assertTrue(
+                            pending is None
+                            or pending.get("event_id") != event["id"],
+                            "romantic offer created for a child/minor "
+                            f"(ages={ages})")
                     finally:
                         engine._EVENT_CACHE = old_cache
+
+        # Control: the SAME event as a non-romantic parenting request
+        # binds the adult child and IS offered — proving the phase, the
+        # predicate and the patched loader still fire, so the rejections
+        # above come from the romantic guard, not a broken sampler.
+        with self.subTest(control="non_romantic_adult_child"):
+            _install_child((18, 18))
+            event = self.event({"stats": {"happiness": 1}},
+                               {"kind": "parenting_request", "romantic": False})
+            event["id"] = "par_review_adult_guard_ctl"
+            event["roles"]["target"]["predicate"] = "adult_child_of_actor"
+            event["weight"] = 1
+            with tempfile.TemporaryDirectory() as root:
+                with open(root + "/event.json", "w") as handle:
+                    json.dump({"schema_version": 3, "events": [event]}, handle)
+                old_cache = engine._EVENT_CACHE
+                engine.reset_cache()
+                try:
+                    with patch.object(event_mod, "EVENTS_DIR", root), patch.object(
+                            event_mod, "CONTENT_DIR", root + "/absent"):
+                        state = self.command("age_up")
+                    self.assertEqual(
+                        state["pending_decision"]["event_id"], event["id"])
+                finally:
+                    engine._EVENT_CACHE = old_cache
 
     def test_graph_offer_false_flag_cannot_bypass_age(self):
         for ages in ((17, 18), (18, 17), (18, 18)):

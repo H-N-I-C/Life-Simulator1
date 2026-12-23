@@ -45,7 +45,7 @@ def drive(svc, gid, st, n, prefix):
                           key=lambda o: 0 if o.get("enabled", True) else 1)
             for o in opts:
                 try:
-                    st = svc.command(gid, st["revision"], f"{prefix}-r{i}",
+                    st = svc.command(gid, st["revision"], f"{prefix}-r{i}-{guard}-{o['id']}",
                                      "resolve_decision",
                                      {"decision_id": d["id"],
                                       "option_id": o["id"]})

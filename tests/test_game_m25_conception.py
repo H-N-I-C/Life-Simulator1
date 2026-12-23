@@ -73,6 +73,16 @@ class ConceptionBirthTests(unittest.TestCase):
             "resolve_decision",
             {"decision_id": pending["id"], "option_id": name_opt["id"],
              "inputs": {"name": "Robin"}})
+        # the naming resolve resumes the birth year: M5+ phases may serve
+        # further pendings before it closes — drain them so callers start
+        # from a clean year
+        while st["pending_decision"]:
+            d = st["pending_decision"]
+            free = [o for o in d["options"] if o["enabled"]]
+            st = self.svc.command(
+                self.gid, st["revision"], "r8-post-" + d["id"],
+                "resolve_decision",
+                {"decision_id": d["id"], "option_id": free[-1]["id"]})
         return st
 
     def _baby(self):

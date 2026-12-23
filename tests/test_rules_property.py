@@ -59,6 +59,7 @@ class PropContext:
             self.people_by_id[person.person_id] = person
         self._env = {
             "player": player, "archive": [], "dead_ids": [],
+            "revision": 1, "turn": {"turn_id": "prop-turn"},
             "policy": {"profiles": {}, "overrides": {},
                        "jurisdiction_id": None},
             "graph": {"relationships": [], "unions": [], "parentage": [],
@@ -304,9 +305,18 @@ class PropertyHardeningTest(unittest.TestCase):
 
         for phase in ALL_PHASES:
             before = p.money
+            fn = ra._PHASES.get(phase)
             try:
-                result = ra.advance_phase(ctx, phase, rng,
-                                          turn_id=f"turn-{seed}")
+                if fn in (ra.m5_events_phase, ra.m6_outcomes_phase,
+                          ra.m7_events_phase):
+                    # ctx-served phases: the coordinator's adapters call
+                    # fn(ctx, rng) (coordinator.py:426-468);
+                    # advance_phase's generic (p, turn_id, rng) fallback
+                    # predates them
+                    result = fn(ctx, rng)
+                else:
+                    result = ra.advance_phase(ctx, phase, rng,
+                                              turn_id=f"turn-{seed}")
             except ra.RuleError:
                 continue
             assert_invariants(self, p, result, before)
@@ -464,9 +474,32 @@ class SpecDispatchAgreementTest(unittest.TestCase):
             payload = {}
             if spec.get("target_id"):
                 payload["target_id"] = spec["target_id"]
+            # spec metadata keys; every OTHER spec field is a dispatch
+            # argument (possession_id, gig_id, …) the handler requires
+            meta = {"id", "label", "category", "enabled", "reason",
+                    "known_costs", "limits", "inputs", "target_id",
+                    "known_effects", "condition_note", "target_label",
+                    "min_age", "hours_options", "description",
+                    "tradeoff_notice"}
+            for key, value in spec.items():
+                if key not in meta and key not in payload:
+                    payload[key] = value
+            if spec.get("hours_options"):
+                payload["hours_per_week"] = spec["hours_options"][0]
+                # the player confirms the over-budget warning
+                payload["tradeoff"] = True
+            if spec["id"] in ("take_loan", "repay_loan") \
+                    and spec.get("known_costs"):
+                # the spec advertises the amount as its cost
+                payload["amount"] = spec["known_costs"][0]["amount"]
             for inp in spec.get("inputs", []):
                 if inp.get("id") == "hours":
                     payload["hours"] = 54
+                elif inp.get("type") in ("int", "number") \
+                        and inp.get("required"):
+                    payload[inp["id"]] = inp.get("min", 1)
+                elif inp.get("type") == "text" and inp.get("required"):
+                    payload[inp["id"]] = "Robo"
             try:
                 ra.apply_action(ctx, spec["id"], payload, rng)
             except ra.RuleError as e:

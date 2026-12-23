@@ -103,14 +103,33 @@ class SchemaConformanceTest(unittest.TestCase):
                         1)
 
     def test_no_ambient_money_double_posting(self):
-        # cost gates only; effects.money is the single posting (P6)
-        for event_id, (event, path, _sv) in self.events.items():
+        # The single-posting rule is dialect-dependent:
+        #  - v2: cost gates only; effects.money IS the one posting (P6)
+        #  - v3: Codex M8 #1 (3bf6697d, events.py:1442) — the resolver
+        #    charges the DECLARED cost.money exactly once; a negative
+        #    effects.money would post a second debit
+        for event_id, (event, path, sv) in self.events.items():
             if event.get("auto"):
                 continue
             for choice in event["choices"]:
-                if choice.get("cost", {}).get("money", 0) > 0:
-                    self.assertIn("money", choice.get("effects", {}),
-                                  (event_id, choice["id"]))
+                if choice.get("cost", {}).get("money", 0) <= 0:
+                    continue
+                fx = choice.get("effects") or {}
+                if sv == 3:
+                    # Codex M8 #1 (3bf6697d, events.py:1442): the v3
+                    # resolver charges the DECLARED cost.money exactly
+                    # once; a negative effects.money would post a second
+                    # debit (m10_biz_inspector 'fix' relies on this)
+                    fx_money = fx.get("money", 0)
+                    self.assertFalse(
+                        isinstance(fx_money, (int, float)) and fx_money < 0,
+                        (event_id, choice["id"],
+                         "negative effects.money duplicates the cost "
+                         "charge (double posting)"))
+                else:
+                    # v2: cost gates only; effects.money is the single
+                    # posting (P6, events.py:1253)
+                    self.assertIn("money", fx, (event_id, choice["id"]))
 
 
 class OracleMatchTest(unittest.TestCase):

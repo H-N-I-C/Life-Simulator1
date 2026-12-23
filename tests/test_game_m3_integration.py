@@ -1521,11 +1521,17 @@ class MigrationTests(unittest.TestCase):
         env = svc._load(gid)
         pid = env["player"].person_id
         values = skills_state.values(env, pid)
+        # M11 (f737c301) added the "instrument" skill for fame/music
+        # (default 2); each backfilled value is default + stable hash % 6
         self.assertEqual(set(values),
                          {"practical", "organization", "communication",
-                          "care"})
-        for v in values.values():
-            self.assertTrue(5 <= v <= 10)
+                          "care", "instrument"})
+        from src.game.features.skills import data as skills_data
+        defaults = {s["id"]: s["default"]
+                    for s in skills_data.load()["skills"]}
+        for skill_id, v in values.items():
+            self.assertTrue(defaults[skill_id] <= v <= defaults[skill_id] + 5,
+                            f"{skill_id}={v} outside backfill range")
         # stable across reloads (no per-load reroll)
         st2 = svc.get_state(gid)
         env2 = svc._load(gid)
