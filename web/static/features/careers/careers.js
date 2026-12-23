@@ -71,7 +71,7 @@ function requirementLine(req) {
     parts.push((r.met ? "✓ " : "• ") + "Experience as " +
                (r.label || r.id.replace(/_/g, " ")));
   }
-  if (req.min_age) parts.push("age " + req.min_age + "+");
+  if (req.min_age) parts.push("• age " + req.min_age + "+");
   return parts;
 }
 

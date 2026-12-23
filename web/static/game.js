@@ -4,6 +4,7 @@ import { normalizeState, financeRows, journalPeople,
          ACTION_CATEGORIES, GENERAL_CATEGORIES } from "./adapter.js";
 import { buildInputRow, collectInputs } from "./v2/inputs.js";
 import { mountChoiceSheet } from "./v2/choice.js";
+import { startIcons } from "./v2/icons.js";
 
 const $ = (id) => document.getElementById(id);
 const resumeView = $("resumeView");
@@ -659,6 +660,17 @@ const JOURNAL_KIND_ICONS = {
   health: "❤️",
   finances: "💰",     // money legs
   year: "✨",         // flavour lines
+  family: "👪",
+  assets: "🏠",
+  business: "🏪",
+  places: "📍",
+  activity: "🎯",
+  projects: "🌱",
+  legacy: "🏛️",
+  justice: "⚖️",
+  fame: "🌟",
+  royalty: "👑",
+  death: "🕊️",
 };
 
 function journalLineIcon(e) {
@@ -2303,4 +2315,5 @@ setErrorRetryHandler(() => {
   else showResume();
 });
 
+startIcons();
 loadGame();

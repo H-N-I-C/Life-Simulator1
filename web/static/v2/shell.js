@@ -20,12 +20,31 @@ export const V2_SCREENS = ["home", "job", "assets", "people", "activities"];
 /* Bottom bar (feel-pass F3): four section tabs with ONE big round Age
  * button centred between them — Occupation · Assets · AGE · Relationships ·
  * Activities — always reachable one-handed, never floating mid-page. */
+/* Line icons drawn on a 24-unit grid; they take the tab's colour. */
+const TAB_ICONS = {
+  job: "M4 8h16v11H4z M9 8V5h6v3 M4 13h16 M12 12v2",
+  assets: "M3 11.5 12 4l9 7.5 M6 9.5V20h12V9.5 M10 20v-6h4v6",
+  people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z " +
+    "M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6 " +
+    "M16 4.4a3.5 3.5 0 0 1 0 6.2 M18 14.4c2.1.8 3.5 2.8 3.5 5.6",
+  activities: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8" +
+    "-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z",
+};
 const TABS = [
-  { id: "job",        ic: "▣", label: "Occupation" },
-  { id: "assets",     ic: "⌂", label: "Assets" },
-  { id: "people",     ic: "☺", label: "Relationships" },
-  { id: "activities", ic: "✦", label: "Activities" },
+  { id: "job",        label: "Occupation" },
+  { id: "assets",     label: "Assets" },
+  { id: "people",     label: "Relationships" },
+  { id: "activities", label: "Activities" },
 ];
+
+function tabIcon(id) {
+  const box = el("span", "v2-tab-ic");
+  box.setAttribute("aria-hidden", "true");
+  box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" ' +
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+    'stroke-linejoin="round"><path d="' + TAB_ICONS[id] + '"/></svg>';
+  return box;
+}
 
 const MORE_ROUTES = [
   { id: "allLives",   label: "All lives" },
@@ -251,7 +270,7 @@ export function mountShell(host, hooks, opts = {}) {
     const b = el("button", "v2-tab");
     b.type = "button";
     b.dataset.screen = t.id;
-    b.append(el("span", "v2-tab-ic", t.ic),
+    b.append(tabIcon(t.id),
              el("span", "", t.label));
     b.addEventListener("click", () => {
       closeMore();

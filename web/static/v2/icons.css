@@ -1,0 +1,84 @@
+/* Decorative icons (see icons.js). `/ ""` keeps them silent for screen
+ * readers; the first line is the fallback for browsers without it. */
+[data-ic]::before {
+  content: attr(data-ic);
+  content: attr(data-ic) / "";
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji",
+               sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+}
+
+h1[data-ic]::before, h2[data-ic]::before, h3[data-ic]::before {
+  display: inline-block;
+  margin-right: .45em;
+  font-size: 1.05em;
+}
+[class*="-start-toggle-label"][data-ic] { display: flex; gap: .5em; }
+[class*="-start-toggle-label"] ~ * { white-space: nowrap; }
+.v2-more button[data-ic]::before {
+  display: inline-block;
+  width: 1.4em;
+  margin-right: .6em;
+  font-size: 1.1em;
+  text-align: center;
+}
+
+/* Items and buttons: a hanging icon, so wrapped text stays aligned. */
+[class*="-tile-label"][data-ic],
+.v2as-label[data-ic], .v2pr-label[data-ic],
+.v2sk-skill-name[data-ic], .v2ed-program-head[data-ic] {
+  position: relative;
+  padding-left: 1.75em;
+}
+[class*="-tile-label"][data-ic] { display: block; }
+[class*="-tile-label"][data-ic]::before,
+.v2as-label[data-ic]::before, .v2pr-label[data-ic]::before,
+.v2sk-skill-name[data-ic]::before, .v2ed-program-head[data-ic]::before {
+  position: absolute;
+  left: 0;
+  top: .08em;
+  font-size: 1.1em;
+}
+.v2-scroll .actionlist > button[data-ic],
+.v2-scroll #actionList > button[data-ic] {
+  position: relative;
+  padding-left: 38px;
+}
+.actionlist > button[data-ic]::before,
+#actionList > button[data-ic]::before {
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  font-size: 1.15em;
+}
+button:disabled[data-ic]::before,
+button:disabled [data-ic]::before { opacity: .5; }
+
+/* Jobs: a round badge beside the title, employer and pay. */
+.v2cw-job-head[data-ic], .v2cw-opening-head[data-ic] {
+  position: relative;
+  min-height: 42px;
+  padding-left: 54px;
+  align-content: center;
+}
+.v2cw-job-head[data-ic]::before, .v2cw-opening-head[data-ic]::before {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e6eeff;
+  font-size: 21px;
+}
+.v2cw-ineligible .v2cw-opening-head[data-ic]::before { opacity: .65; }
+
+/* Bottom bar line icons */
+.v2-tab .v2-tab-ic svg { display: block; width: 23px; height: 23px; }
+@media (max-width: 360px) {
+  .v2-tab .v2-tab-ic svg { width: 20px; height: 20px; }
+}
