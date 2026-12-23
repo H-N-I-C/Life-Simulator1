@@ -438,8 +438,16 @@ def check_requirements(env, person, role):
 
 
 def openings_view(env, person):
-    """All employer-role openings with server-computed eligibility."""
+    """All employer-role openings with server-computed eligibility.
+
+    M13 (codex-m13-review finding 1): the advertised pay range is the
+    catalogue range through the SAME snapshot adjustment as the sampled
+    offer (offer_price 'salary'), so a sampled salary can never fall
+    outside the listed bounds (both scale monotonically); each row
+    carries the salary condition_note (None in a steady world)."""
+    from src.game.features.world import offer_price, price_note
     roles, employers = data()
+    note = price_note(env, "salary")
     out = []
     for eid, employer in employers.items():
         for role in _BY_EMPLOYER.get(eid, []):
@@ -452,7 +460,9 @@ def openings_view(env, person):
                 "role_id": role["id"], "role_label": role["label"],
                 "path": role["path"], "level": role["level"],
                 "employer_id": eid, "employer_name": employer["name"],
-                "pay_min": role["pay_min"], "pay_max": role["pay_max"],
+                "pay_min": offer_price(env, role["pay_min"], "salary"),
+                "pay_max": offer_price(env, role["pay_max"], "salary"),
+                "condition_note": note,
                 "base_hours": role["base_hours"],
                 "promotions_to": list(role.get("promotions_to", [])),
                 "requirements": req,
@@ -568,6 +578,23 @@ def _sample_salary(rng, role):
     return rng.randint(role["pay_min"], role["pay_max"])
 
 
+def _conditioned_salary(env, rng, role):
+    """M13: the world condition scales NEW offers only (freeze 2/3).
+    The salary stored on the offer is the adjusted one, so the offer
+    text and the accepted terms always show the same number; a steady
+    world leaves the sampled value byte-identical."""
+    from src.game.features.world import offer_price
+    return offer_price(env, _sample_salary(rng, role), "salary")
+
+
+def _attach_condition_note(env, pending):
+    """M13 (freeze 4): the reason line for the quoted salary, verbatim
+    for B; None in a steady world (the key stays present, null)."""
+    from src.game.features.world import price_note
+    pending["condition_note"] = price_note(env, "salary")
+    return pending
+
+
 def _typed_id(payload, key):
     """R5: IDs are validated before any dictionary lookup — lists,
     objects, booleans and empty values yield the typed 400
@@ -639,11 +666,13 @@ def cmd_apply(env, person, payload, rng, service):
     attempts["apply"] += 1
     offer = {"offer_id": f"co_{st['next_num']}", "person_id": person.person_id,
              "role_id": role_id, "employer_id": employer_id,
-             "salary": _sample_salary(rng, role), "hours": role["base_hours"],
+             "salary": _conditioned_salary(env, rng, role),
+             "hours": role["base_hours"],
              "sampled_turn": _attempt_bucket(env), "status": "open"}
     st["next_num"] += 1
     st["offers"][offer["offer_id"]] = offer
     pending = _make_pending(offer, roles, employers, person.firstname)
+    _attach_condition_note(env, pending)
     return {"events": [], "money_entries": [], "pending_decision": pending}
 
 
@@ -691,13 +720,15 @@ def cmd_promote(env, person, payload, rng, service):
     st = ensure(env)
     offer = {"offer_id": f"co_{st['next_num']}", "person_id": person.person_id,
              "role_id": role_id, "employer_id": current["employer_id"],
-             "salary": _sample_salary(rng, target), "hours": target["base_hours"],
+             "salary": _conditioned_salary(env, rng, target),
+             "hours": target["base_hours"],
              "sampled_turn": _attempt_bucket(env), "status": "open",
              "promotion_from": current["assignment_id"]}
     st["next_num"] += 1
     st["offers"][offer["offer_id"]] = offer
     pending = _make_pending(offer, roles, employers, person.firstname)
     pending["title"] = f"Promotion: {target['label']}"
+    _attach_condition_note(env, pending)
     return {"events": [], "money_entries": [], "pending_decision": pending}
 
 
@@ -841,6 +872,12 @@ def action_specs(env, person):
         for eid, employer in employers.items()
         for rid in employer["role_ids"]
         if not (_row_or_none(ROLES, rid) or {}).get("specialist"))
+    # The same age rule dispatch enforces per role: with no open role for
+    # this age, applying is not available at all.
+    youngest = min((roles[o.split("@")[0]].get("prerequisites", {})
+                    .get("min_age") or 0 for o in openings), default=0)
+    if _apply_block is None and person.age < youngest:
+        _apply_block = f"you must be {youngest} or older to apply for a job"
     specs.append({"id": "careers_apply",
                   "label": "Apply for a job",
                   "category": "work",

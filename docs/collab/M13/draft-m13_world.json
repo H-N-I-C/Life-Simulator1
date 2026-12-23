@@ -1,0 +1,1101 @@
+{
+ "schema_version": 3,
+ "_comment": "M13 world-cycle events (Kimi C) \u2014 DRAFT for Stage 2a. NOT auto-loaded: move to src/game/content/events/ in Stage 2b once the world_state leaf exists in events.py. Fictional framing: no real recessions, companies or politicians by name. Every event sets min_age and once_per_lifetime explicitly (kickoff ruling 11).",
+ "events": [
+  {
+   "id": "m13_world_layoff_notice",
+   "title": "The Meeting Invite",
+   "text": "A calendar invite arrives with the subject line everyone dreads: 'Workforce Update \u2014 All Staff'. The break room has gone quiet in the way that means numbers have already been decided somewhere upstairs.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     },
+     {
+      "kind": "employed"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "take_package",
+     "label": "Accept the redundancy package with what grace you can",
+     "effects": {
+      "money": 1200,
+      "stats": {
+       "happiness": -4,
+       "stress": 3
+      },
+      "end_job": {
+       "reason": "layoff"
+      }
+     },
+     "outcome_text": "I signed the papers, took the modest severance, and walked out past the potted plant I had watered for years. My job ended with the downturn, not with my name in disgrace."
+    },
+    {
+     "id": "negotiate",
+     "label": "Ask to be kept on, even at reduced hours",
+     "effects": {
+      "stats": {
+       "happiness": -1,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I made the case for keeping me on in any capacity. Nothing is written down yet, but my name was moved to the 'keep' list, and I kept my desk."
+    },
+    {
+     "id": "ride_it_out",
+     "label": "Keep your head down and wait for it to pass",
+     "effects": {
+      "stats": {
+       "stress": 4,
+       "happiness": -2
+      }
+     },
+     "outcome_text": "I kept my head down and my output up, and my name stayed off the list this round. The knot in my stomach, however, renewed its lease."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m13_world_cut_hours",
+   "title": "The Shorter Rota",
+   "text": "The new rota is posted and everyone's hours are thinner. A coworker does the arithmetic aloud by the coffee machine and the room goes very quiet.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     },
+     {
+      "kind": "employed"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "extra_shifts",
+     "label": "Volunteer for the unpopular shifts nobody wants",
+     "effects": {
+      "stats": {
+       "stress": 3,
+       "karma": 1
+      }
+     },
+     "outcome_text": "I took the closing shifts and the Sunday opens. My paycheck stayed standing and my sleep schedule filed a formal complaint."
+    },
+    {
+     "id": "tighten_belt",
+     "label": "Tighten the household belt and accept it",
+     "effects": {
+      "stats": {
+       "happiness": -2,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I redid the household budget on the back of an envelope and cut everything that couldn't fight back. It was grim, but it was mine."
+    },
+    {
+     "id": "share_shifts",
+     "label": "Suggest splitting scarce shifts fairly by rotation",
+     "effects": {
+      "stats": {
+       "happiness": 2,
+       "karma": 2
+      }
+     },
+     "outcome_text": "I proposed a rotation so the lost hours would land on everyone equally. The team liked the idea and the break room finally relaxed, even though the rota stayed as posted."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_family_worries",
+   "title": "Shopping-Basket Arithmetic",
+   "text": "In the queue at the shop, someone says the quiet part aloud: prices keep climbing while work keeps shrinking. Several shopping baskets suddenly become very interesting.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "reassure_family",
+     "label": "Reassure the people you are close to",
+     "effects": {
+      "stats": {
+       "happiness": 3
+      }
+     },
+     "outcome_text": "I said the truest comforting thing I had: we have each other, and that is not nothing. The knot in the conversation loosened."
+    },
+    {
+     "id": "open_budget",
+     "label": "Open your own budget and plan the cuts",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I spread my budget across the kitchen table like a board game nobody wanted to play, and cut everything that couldn't fight back. It was grim, but it was mine."
+    },
+    {
+     "id": "change_subject",
+     "label": "Let it pass and get on with your day",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "stress": 2
+      }
+     },
+     "outcome_text": "I let the worry pass through me like weather and paid for my groceries. The worry stayed, but at least the errands got done."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_cheap_listing",
+   "title": "The Fire-Sale Listing",
+   "text": "A home you'd never normally afford appears at a startlingly low asking price \u2014 the seller needs out before the market sags any further. It even looks nice in the photographs.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "pounce",
+     "label": "Move fast and put in an offer before anyone else",
+     "cost": {
+      "money": 500
+     },
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I paid for the survey and put in the offer same-day, ahead of the pack. Whether it proves genius or folly, at least I moved before the fear did."
+    },
+    {
+     "id": "suspicious",
+     "label": "Get suspicious \u2014 prices that low hide something",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "stress": 1
+      }
+     },
+     "outcome_text": "I asked around. The roof, it turns out, has ambitions to become a skylight. Cheap for a reason, then \u2014 I let it go."
+    },
+    {
+     "id": "watch",
+     "label": "Watch and wait; downturns deepen before they turn",
+     "effects": {
+      "stats": {
+       "stress": -1
+      }
+     },
+     "outcome_text": "I kept my cash in my pocket and my name off the paperwork. The listing sat, and sat, and I felt briefly like a person who understands markets."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_landlord_sympathy",
+   "title": "The Landlord's Awkward Visit",
+   "text": "Your landlord turns up with a thermos and an expression that suggests rehearsed sympathy. In a downturn even landlords get nervous, it turns out.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     },
+     {
+      "kind": "asset_state",
+      "asset_type": "home",
+      "state": "renting"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "honest_talk",
+     "label": "Have an honest talk about what you can actually pay",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "karma": 1,
+       "stress": -1
+      }
+     },
+     "outcome_text": "We had the awkward conversation like adults and I was straight about the hard season. No paper changed hands, but an honest tenant turned out to be worth more than a signed promise."
+    },
+    {
+     "id": "pay_on_time",
+     "label": "Say nothing and keep paying in full, on time",
+     "effects": {
+      "stats": {
+       "stress": 2,
+       "karma": 1
+      }
+     },
+     "outcome_text": "I paid in full and on time and said nothing about the tightness of the month. Some letters you answer with your bank statement."
+    },
+    {
+     "id": "polite_deflect",
+     "label": "Polite small talk until the thermos is empty",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "We discussed the weather, the bins, and a fascinating crack in the path. The landlord left having asked nothing and learned nothing, mission unclear."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m13_world_recovery_hiring",
+   "title": "The Help-Wanted Boards",
+   "text": "Almost overnight, the shopfronts sprout hand-lettered help-wanted signs again, taped crookedly in windows that spent two years looking inward.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "recovery"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "window_shop",
+     "label": "Browse the signs and daydream about switching jobs",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I walked the whole high street reading the signs like menus. Nothing changed, but it was the first time in years the future felt like it had vacancies."
+    },
+    {
+     "id": "update_cv",
+     "label": "Update your details and test the market properly",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "stress": 1
+      }
+     },
+     "outcome_text": "I brushed up the paperwork and put out feelers, just to know my price. Even imagining a move made the whole week lighter."
+    },
+    {
+     "id": "stay_put",
+     "label": "Be glad the signs are back, wherever you work",
+     "effects": {
+      "stats": {
+       "karma": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I read every sign with a full heart and applied for none. Good news is allowed to just be good news."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_first_raise",
+   "title": "The Thawed Review",
+   "text": "The annual review goes better than the lean years ever did \u2014 no bad news, no tightened belts, and the vending machine is stocked again. Someone proposes a toast with paper cups of coffee.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "recovery",
+       "boom"
+      ]
+     },
+     {
+      "kind": "employed"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "celebrate",
+     "label": "Celebrate properly \u2014 dinner somewhere with cloth napkins",
+     "cost": {
+      "money": 150
+     },
+     "effects": {
+      "stats": {
+       "happiness": 4
+      }
+     },
+     "outcome_text": "I booked the place with actual napkins and ordered as if the recovery were personally paying. For one evening, it felt like it was."
+    },
+    {
+     "id": "keep_head_down",
+     "label": "Enjoy the calm but keep working like it could turn again",
+     "effects": {
+      "stats": {
+       "smarts": 3
+      }
+     },
+     "outcome_text": "I let myself enjoy the good review for exactly one evening, then kept showing up early. Calm is a season, not a guarantee."
+    },
+    {
+     "id": "paper_cups",
+     "label": "Toast with the paper cups and mean it",
+     "effects": {
+      "stats": {
+       "happiness": 2,
+       "karma": 1
+      }
+     },
+     "outcome_text": "We toasted with terrible coffee and it was genuinely one of the better drinks of my year. Shared good news is stronger than good news."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_family_breathes",
+   "title": "The Long Exhale",
+   "text": "The news stops using the downturn's favourite words, and the mood in town lifts. In the queue at the bakery, someone laughs \u2014 really laughs \u2014 for the first time in a while.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "recovery"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "plan_ahead",
+     "label": "Start planning for the future again",
+     "effects": {
+      "stats": {
+       "happiness": 2,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I opened the notebook I had quietly stopped opening and wrote actual plans in it. Plans are hope with dates attached."
+    },
+    {
+     "id": "enjoy_moment",
+     "label": "Just enjoy the moment without booking it for anything",
+     "effects": {
+      "stats": {
+       "happiness": 3,
+       "stress": -1
+      }
+     },
+     "outcome_text": "I let the moment be only a moment. The future can queue; for once the laughing was enough."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m13_world_rival_offer",
+   "title": "The Rival's Envelope",
+   "text": "A rival firm sends a cream envelope with your name spelled correctly \u2014 always a warning sign. Inside is an offer with a salary fattened by the boom, and a compliment engineered by professionals.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom"
+      ]
+     },
+     {
+      "kind": "employed"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "use_as_leverage",
+     "label": "Let it be known your details are in demand",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "stress": 2
+      }
+     },
+     "outcome_text": "I laid the envelope on the desk and had the most productive awkward conversation of my career. No numbers changed hands, but everyone now knows my name travels."
+    },
+    {
+     "id": "take_it",
+     "label": "Spend a sleepless week seriously weighing the leap",
+     "effects": {
+      "stats": {
+       "happiness": 2,
+       "stress": 3
+      }
+     },
+     "outcome_text": "I ran the numbers nightly for a week, imagining the new desk and the longer commute. In the end I made no leap \u2014 but I now know exactly what my leap would cost."
+    },
+    {
+     "id": "decline",
+     "label": "Decline politely \u2014 loyalty outranks a fat envelope",
+     "effects": {
+      "stats": {
+       "karma": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I wrote back a gracious no. My boss never knew, which is exactly how loyalty is supposed to work."
+    }
+   ],
+   "weight": 3
+  },
+  {
+   "id": "m13_world_overpriced_home",
+   "title": "The Bidding War",
+   "text": "A perfectly ordinary home in a decent street goes up for sale and instantly collects a crowd. Bids climb past sense. An agent with very white teeth tells you 'these things only go up'.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "walk_away",
+     "label": "Walk away from the madness",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I left the bidding war to the people swept up in it. Whatever that home sells for, it will not be my money."
+    },
+    {
+     "id": "join_bidding",
+     "label": "Join the bidding before you're priced out forever",
+     "cost": {
+      "money": 400
+     },
+     "effects": {
+      "stats": {
+       "stress": 3,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I paid for the valuation and entered the fray. I did not win \u2014 the winning number had stopped resembling a price and started resembling a dare."
+    },
+    {
+     "id": "warn_others",
+     "label": "Warn someone else who is about to overpay",
+     "effects": {
+      "stats": {
+       "karma": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I talked a fellow bidder down off the ledge of a forty-year mortgage justified by vibes. They thanked me twice, once now and once when the boom cooled."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_boom_landlord",
+   "title": "The New Lease Talk",
+   "text": "Your landlord arrives whistling, which is never free. In a boom, even the rent conversation wears a suit: a 'market-adjusted' renewal is slid across the table with a smile.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom"
+      ]
+     },
+     {
+      "kind": "asset_state",
+      "asset_type": "home",
+      "state": "renting"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "push_back",
+     "label": "Push back with market figures of your own",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "stress": 1
+      }
+     },
+     "outcome_text": "I came armed with comparable listings and a calm voice. Their grin lost some of its wattage; no numbers moved today, but the conversation did."
+    },
+    {
+     "id": "start_looking",
+     "label": "Start quietly looking at other places",
+     "effects": {
+      "stats": {
+       "stress": 2,
+       "smarts": 1
+      }
+     },
+     "outcome_text": "I opened the listings over breakfast, just to know the terrain. Options are worth more than outcomes in a conversation like this."
+    },
+    {
+     "id": "accept",
+     "label": "Take the papers to read properly before anything is signed",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "stress": 2
+      }
+     },
+     "outcome_text": "I took the renewal papers with a steady smile and read every clause twice. Nothing is signed yet, and the landlord's whistle went quiet on the stairs."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m13_world_side_hustle",
+   "title": "The Boom-Time Gig",
+   "text": "Everyone in town seems to have a second income now. A neighbour's weekend market stall is doing numbers that make most steady wages look shy, and they offer to show you the ropes.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "try_stall",
+     "label": "Run a stall with the neighbour fronting the stock",
+     "effects": {
+      "money": 160,
+      "stats": {
+       "happiness": 2,
+       "stress": 1
+      }
+     },
+     "outcome_text": "The neighbour fronted the stock and I manned the stall all Saturday, and we split the take over the kitchen table. I came away with a profit and a sunburn."
+    },
+    {
+     "id": "learn_rope",
+     "label": "Ask for the lesson but skip the investment",
+     "effects": {
+      "stats": {
+       "smarts": 2
+      }
+     },
+     "outcome_text": "I took the free masterclass over strong tea. Not every lesson needs to be funded to be learned."
+    },
+    {
+     "id": "decline_gig",
+     "label": "Decline \u2014 weekends are for rest",
+     "effects": {
+      "stats": {
+       "health": 1,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I kept my weekends for the sofa and the long walk. The boom can get rich without me."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m13_world_business_queue",
+   "title": "Around the Block",
+   "text": "Your little business has a queue. An actual queue, out the door, in a boom that has money burning holes in every pocket on the street.",
+   "conditions": {
+    "min_age": 18,
+    "max_age": 200,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom"
+      ]
+     },
+     {
+      "kind": "owns_business"
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "extend_hours",
+     "label": "Open longer and ride the wave",
+     "effects": {
+      "stats": {
+       "happiness": 2,
+       "stress": 3,
+       "health": -1
+      }
+     },
+     "outcome_text": "I extended the hours and worked them all. The boom paid in full and collected its toll in sleep."
+    },
+    {
+     "id": "hold_steady",
+     "label": "Hold steady \u2014 booms end, overheads don't",
+     "effects": {
+      "stats": {
+       "smarts": 2,
+       "stress": -1
+      }
+     },
+     "outcome_text": "I resisted the expansion itch. Queues are weather, and I have watched enough weather to distrust parades."
+    },
+    {
+     "id": "celebrate_staff",
+     "label": "Celebrate the team carrying the rush",
+     "cost": {
+      "money": 200
+     },
+     "effects": {
+      "stats": {
+       "karma": 2,
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I bought the team the good lunch and said the true thing out loud: the queue belongs to them. Morale ate well that day."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_teen_first_job",
+   "title": "The Help-Wanted Summer",
+   "text": "Every shop window on the high street seems to be hiring for the summer, and the boom has lifted even the starter wages. You are exactly the right age to hand your name in somewhere and see what a first shift might pay.",
+   "conditions": {
+    "min_age": 13,
+    "max_age": 17,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom",
+       "recovery"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "apply_everywhere",
+     "label": "Apply everywhere and see who says yes first",
+     "effects": {
+      "stats": {
+       "smarts": 1,
+       "stress": 1
+      }
+     },
+     "outcome_text": "I left my name at four tills in one afternoon. No shift yet, but my name is officially in circulation, and the woman at the bakery said to come back after the holidays."
+    },
+    {
+     "id": "dream_big",
+     "label": "Work out a dozen imaginary budgets for a wage you don't have yet",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I spent the walk home planning what I would save, what I would buy, and what I would quietly hand over at home. Imaginary money spends beautifully; one day the real kind might too."
+    },
+    {
+     "id": "not_yet",
+     "label": "Not yet \u2014 the holidays are short enough as they are",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "stress": -1
+      }
+     },
+     "outcome_text": "I let the summer stay a summer. The shop windows will still be there next year, and so will I, a little older and no less hireable."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_child_layoff_worry",
+   "title": "Whispered Words",
+   "text": "You're not supposed to be listening, but the word 'job' keeps landing in the hushed part of the grown-ups' conversation, next to your name and the word 'fine', which you have learned means not fine.",
+   "conditions": {
+    "min_age": 4,
+    "max_age": 12,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "draw_card",
+     "label": "Make a careful drawing and leave it where they'll find it",
+     "effects": {
+      "stats": {
+       "happiness": 2,
+       "karma": 1
+      }
+     },
+     "outcome_text": "I drew our whole family holding hands and left it on the table. The whispering stopped for a whole evening, and somebody framed it."
+    },
+    {
+     "id": "ask_directly",
+     "label": "Ask directly if everything is okay",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "stress": -1
+      }
+     },
+     "outcome_text": "I asked the question straight out, the way children are allowed to. The answer was soft and mostly true, and hugging was involved."
+    },
+    {
+     "id": "quiet_helper",
+     "label": "Be extra helpful and hope it fixes things",
+     "effects": {
+      "stats": {
+       "karma": 2,
+       "stress": 1
+      }
+     },
+     "outcome_text": "I tidied, hushed, and carried things I was not asked to carry. It fixed nothing and everything, which is childhood's whole economy."
+    }
+   ],
+   "weight": 2
+  },
+  {
+   "id": "m13_world_child_moving_talk",
+   "title": "Boxes in the Hallway",
+   "text": "There are boxes in the hallway and a very serious discussion happening in the kitchen. You catch the words 'cheaper' and 'smaller' before the door clicks shut.",
+   "conditions": {
+    "min_age": 4,
+    "max_age": 12,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "downturn"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "pack_treasure",
+     "label": "Pack your most important things first, very carefully",
+     "effects": {
+      "stats": {
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I packed the treasures myself so they would be safe: the rocks, the drawing, the one-eyed toy. Whatever happens, the important stuff travels with me."
+    },
+    {
+     "id": "hope_stay",
+     "label": "Hope very hard that you get to stay",
+     "effects": {
+      "stats": {
+       "stress": 1,
+       "happiness": -1
+      }
+     },
+     "outcome_text": "I hoped at the ceiling the way you do at that age, as if concentration alone can hold a house in place."
+    },
+    {
+     "id": "brave_face",
+     "label": "Tell everyone a smaller place sounds like an adventure",
+     "effects": {
+      "stats": {
+       "karma": 2,
+       "happiness": 1
+      }
+     },
+     "outcome_text": "I announced that a smaller place would be cosier, like a ship. The grown-ups laughed, and one of them looked relieved, which was the point."
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "id": "m13_world_child_boom_toys",
+   "title": "The Shop Window Year",
+   "text": "The toy shop window has never looked like this. In the boom there are cardboard castles in the display, and every advert on the way to school seems to be shouting about something wonderful.",
+   "conditions": {
+    "min_age": 4,
+    "max_age": 12,
+    "once_per_lifetime": true,
+    "all": [
+     {
+      "kind": "world_state",
+      "in": [
+       "boom"
+      ]
+     }
+    ]
+   },
+   "roles": {
+    "actor": {
+     "kind": "person",
+     "select": "player"
+    }
+   },
+   "audience": {
+    "scope": "public"
+   },
+   "choices": [
+    {
+     "id": "wish_list",
+     "label": "Write an ambitious wish list 'just in case'",
+     "effects": {
+      "stats": {
+       "happiness": 2
+      }
+     },
+     "outcome_text": "I wrote the list with careful lettering, ranking the castle first. Ambition costs nothing, which is its main advantage at my age."
+    },
+    {
+     "id": "save_up",
+     "label": "Start saving your pocket money toward the big one",
+     "effects": {
+      "stats": {
+       "smarts": 2
+      }
+     },
+     "outcome_text": "I began a solemn savings plan involving a jar and a chart. The castle is years away at current pocket-money rates, but charts make waiting feel official."
+    },
+    {
+     "id": "window_only",
+     "label": "Content yourself with looking \u2014 the window is free",
+     "effects": {
+      "stats": {
+       "happiness": 1,
+       "stress": -1
+      }
+     },
+     "outcome_text": "I made the window part of the walk home and never once paid admission. Some shops you visit with your eyes and keep forever."
+    }
+   ],
+   "weight": 1
+  }
+ ]
+}

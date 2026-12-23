@@ -127,6 +127,10 @@ export function normalizeState(raw) {
     fame: raw.fame || null,
     // M12 (FROZEN §Projection): pure pass-through of A's royalty_view.
     royalty: raw.royalty || null,
+    // M13 (FROZEN 03-freeze.md ruling 7): pure pass-through of A's
+    // world_view — {year, state, label, reason_line, history}; the header
+    // year, the World entry gate and the World panel all read this.
+    world: raw.world || null,
     generation: raw.generation ?? 1,
     completedLives: Array.isArray(raw.completed_lives) ? raw.completed_lives
                                                        : [],
@@ -240,6 +244,9 @@ export function normalizeAction(a) {
     effects: Array.isArray(a.effects) ? a.effects : null,
     approvalDelta: Number.isInteger(a.approval_delta) ? a.approval_delta : null,
     stressDelta: Number.isInteger(a.stress_delta) ? a.stress_delta : null,
+    // M13: world condition note on a quoted offer (home/rent), server
+    // text verbatim; null in a steady world.
+    conditionNote: a.condition_note || null,
     // Frozen M2 shape: ineligible/used actions are projected with
     // enabled:false and a precise reason.
     enabled: a.enabled !== false,
@@ -285,6 +292,9 @@ export function normalizeDecision(d) {
     inputs: (d.inputs || []).map(normalizeInput),
     options: (d.options || []).map(normalizeOption),
     continuation: d.continuation_after_resolve || null,
+    // M13: world condition note (A attaches it to the pending offer),
+    // server text verbatim; null in steady state.
+    conditionNote: d.condition_note || null,
     // v2 §Choice (A, frozen v1): pure display metadata, null when unmapped.
     displayCategory: d.display_category || null,
   };

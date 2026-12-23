@@ -286,6 +286,11 @@ export function mountAssets(root, hooks, data) {
       t.appendChild(lab);
       const cost = costText(a.knownCosts);
       if (cost) t.appendChild(el("span", "v2as-tile-cost", cost));
+      /* M13: world condition note on this quote (C's condition_note), server
+       * text verbatim — the player can see WHY the price moved. */
+      if (a.conditionNote) {
+        t.appendChild(el("span", "v2as-cond-note", a.conditionNote));
+      }
       const confirming = pendingConfirm && pendingConfirm.id === a.id &&
         pendingConfirm.targetId === a.targetId;
       if (!a.enabled) {
@@ -322,6 +327,10 @@ export function mountAssets(root, hooks, data) {
     const cost = costText(action.knownCosts);
     if (cost) {
       panel.appendChild(el("div", "v2as-confirm-cost", cost));
+    }
+    // M13: world condition note (C's condition_note), verbatim.
+    if (action.conditionNote) {
+      panel.appendChild(el("div", "v2as-cond-note", action.conditionNote));
     }
     // Advertised inputs (e.g. repay_loan's amount) — rendered verbatim,
     // required ones must be filled before Confirm.

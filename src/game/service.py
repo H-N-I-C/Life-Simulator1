@@ -594,6 +594,18 @@ class GameService:
                             "enrollments": {}, "qualifications": []})
             # §Skills (M3): additive envelope key (C-owned state)
             env.setdefault("skills", {"schema_version": 1, "people": {}})
+            # §World (M13): the calendar migrates once, idempotently:
+            # old saves get the default start year plus the player's
+            # current age, state steady, empty history (ruling 9 —
+            # never invented past events). Fresh games already carry
+            # their stamped world from _new_game; validation is strict.
+            from src.game.features.world import ensure_world
+            try:
+                ensure_world(env, age=getattr(env.get("player"),
+                                              "age", 0) or 0)
+            except ValueError as exc:
+                raise GameError("invalid_state",
+                                f"corrupt world state: {exc}", 500) from exc
             # §Social (M4): additive envelope + living social NPC list
             env.setdefault("social_state",
                            {"schema_version": 1, "next_num": 1,
@@ -957,6 +969,15 @@ class GameService:
         except Exception:
             return None
 
+    def _world_view(self, env):
+        # §World (M13): calendar + condition projection; always present
+        # after migration (freeze 7); guarded like the other views
+        try:
+            from src.game.features.world import world_view
+            return world_view(env)
+        except Exception:
+            return None
+
     def _business_view(self, env):
         try:
             from src.game.features.business import projection as \
@@ -1162,7 +1183,10 @@ class GameService:
                         # M4 social invites: offer addressing for the
                         # inbox + the adults_only gate badge
                         "invite_id", "adults_only", "venue_label",
-                        "host_id", "template_id"):
+                        "host_id", "template_id",
+                        # M13: the world-condition reason line for the
+                        # quoted price (B renders it verbatim)
+                        "condition_note"):
                 if key in pending:
                     pending_out[key] = pending[key]
 
@@ -1236,6 +1260,8 @@ class GameService:
             "fame": self._fame_view(env),
             # §Royalty (M12, A-owned Batch-1 identity/succession view)
             "royalty": self._royalty_view(env),
+            # §World (M13): year, condition, reason line, history
+            "world": self._world_view(env),
             "family_tree": self._family_tree_view(env),
             "life_records": self._life_records_view(env),
             "pending_decision": pending_out,
@@ -2146,6 +2172,11 @@ class GameService:
                 validate_royal_origin(profile["royal_origin"])
             except ValueError as exc:
                 raise _invalid(str(exc)) from exc
+        world_start_year = profile.get("world_start_year")
+        if world_start_year is not None and (
+                not isinstance(world_start_year, int)
+                or isinstance(world_start_year, bool)):
+            raise _invalid("world_start_year must be an integer")
         return gender
 
     @staticmethod
@@ -2283,6 +2314,21 @@ class GameService:
                     "response": None,  # filled in below
                 },
             }
+            # §World (M13): the calendar starts at the creator's chosen
+            # start year (optional; default from C's frozen list). A
+            # bogus choice is a typed 400 before anything is saved.
+            # Seeded games share the fingerprint basis (same seed = same
+            # economy history); UNSDED games salt it with the game_id so
+            # identical profiles do not replay one shared economy.
+            from src.game.features.world import ensure_world, WorldDataError
+            try:
+                ensure_world(env,
+                             start_year=profile.get("world_start_year"),
+                             age=0,
+                             basis_salt=game_id
+                             if profile.get("seed") is None else "")
+            except WorldDataError as exc:
+                raise _invalid(f"world_start_year: {exc}") from exc
             with _GameRNG(self, env):
                 player = Player(
                     profile["first_name"].strip(),

@@ -95,3 +95,5 @@
 - (C) The royal identity card copy is wordy ("Royal birthright and marital consort status are separate..."). Trim it to one line.
 - (C) The "Take a quiet day of royal rest" chip says "once per year" instead of its −8 stress effect. Check this after Batch 4.
 - (A/C) `soc_sch_homework_copy` hard-lock reported by the M12 j8 run on one seed: every free option refused at resolve.
+
+- 2026-12-23 (Kimi A, confirmed by Claude) **C next task:** (1) `take_loan` has no age gate: a newborn can borrow $5,000 (spec and dispatch). Require 18+. (2) `careers_apply` and `adopt_goal` are shown as enabled to a newborn but refused; the spec must use the dispatch age rule. (3) Layoff pop-up shows only "I lost my job (layoff)."; show the chosen option's story text first. Then update A's newborn pin in `tests/test_game_service.py`.

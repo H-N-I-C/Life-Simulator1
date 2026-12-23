@@ -1,0 +1,74 @@
+{
+ "schema_version": 1,
+ "_comment": "M13 economic cycle states (Kimi C). All pct are ints 80..125, 100 = neutral; steady is 100 throughout. Notes are verbatim UI templates; {pct} and {state} are filled by the loader.",
+ "states": {
+  "steady": {
+   "label": "Steady",
+   "salary_pct": 100,
+   "home_price_pct": 100,
+   "rent_pct": 100,
+   "business_demand_pct": 100,
+   "market_drift_pct": 100,
+   "reason_line": "The economy is steady — prices and salaries are about what you'd expect.",
+   "notes": {
+    "home": "Steady times: home prices are unchanged.",
+    "rent": "Steady times: rents are unchanged.",
+    "salary": "Steady times: salaries are unchanged."
+   },
+   "min_years": 1,
+   "max_years": 4,
+   "next": {"steady": 4, "boom": 2, "downturn": 2, "recovery": 1}
+  },
+  "boom": {
+   "label": "Boom",
+   "salary_pct": 112,
+   "home_price_pct": 122,
+   "rent_pct": 115,
+   "business_demand_pct": 122,
+   "market_drift_pct": 112,
+   "reason_line": "Boom years — salaries run high, but so do home prices and rents.",
+   "notes": {
+    "home": "Boom: new home prices are running at {pct}% of the usual quote.",
+    "rent": "Boom: new rents are running at {pct}% of the usual quote.",
+    "salary": "Boom: new salaries are running at {pct}% of the usual rate."
+   },
+   "min_years": 1,
+   "max_years": 4,
+   "next": {"steady": 4, "downturn": 1, "recovery": 1}
+  },
+  "downturn": {
+   "label": "Downturn",
+   "salary_pct": 88,
+   "home_price_pct": 85,
+   "rent_pct": 90,
+   "business_demand_pct": 80,
+   "market_drift_pct": 85,
+   "reason_line": "Downturn — new salaries, home prices and business demand are all lower.",
+   "notes": {
+    "home": "Downturn: new home prices are {pct}% of the usual quote.",
+    "rent": "Downturn: new rents are {pct}% of the usual quote.",
+    "salary": "Downturn: new salaries are {pct}% of the usual rate."
+   },
+   "min_years": 1,
+   "max_years": 3,
+   "next": {"steady": 2, "recovery": 4}
+  },
+  "recovery": {
+   "label": "Recovery",
+   "salary_pct": 96,
+   "home_price_pct": 95,
+   "rent_pct": 97,
+   "business_demand_pct": 108,
+   "market_drift_pct": 102,
+   "reason_line": "Recovery — demand is climbing back; salaries and prices are nearly normal again.",
+   "notes": {
+    "home": "Recovery: new home prices are {pct}% of the usual quote.",
+    "rent": "Recovery: new rents are {pct}% of the usual quote.",
+    "salary": "Recovery: new salaries are {pct}% of the usual rate."
+   },
+   "min_years": 1,
+   "max_years": 3,
+   "next": {"steady": 3, "boom": 2}
+  }
+ }
+}

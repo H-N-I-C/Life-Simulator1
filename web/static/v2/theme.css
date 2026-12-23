@@ -517,6 +517,16 @@ main:has(> #gameView:not([hidden])) {
   overflow-y: auto;
 }
 
+/* ---- M13 World screen host (Kimi B) — same surface ------- */
+.v2wo-overlay[hidden] { display: none; }
+.v2wo-overlay {
+  position: fixed;
+  inset: var(--v2-header-h) 0 0;
+  z-index: 21;
+  background: var(--v2-page);
+  overflow-y: auto;
+}
+
 /* ---- misc states ----------------------------------------------------- */
 .v2-loading, .v2-error {
   padding: 24px 16px;
@@ -692,6 +702,12 @@ main:has(> #gameView:not([hidden])) {
   text-transform: uppercase;
 }
 .v2c-text { color: var(--v2-ink-soft); line-height: 1.45; }
+.v2c-cond-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--v2-muted);
+}
 .v2c-people { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
 .v2c-form { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
 .v2c-form .field { display: flex; flex-direction: column; gap: 4px;

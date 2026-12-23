@@ -73,14 +73,20 @@ def _drift_band(env, instrument_id):
 
 def market_step(env):
     """Append one hash-derived yearly price per known instrument —
-    the drift drawn inside the instrument's (sector) band."""
+    the drift drawn inside the instrument's (sector) band. M13
+    (Amendment 3): the snapshot's market_drift_pct SHIFTS the yearly
+    change, it never multiplies it: pct += round((drift_pct - 100)/2);
+    a steady world (100) leaves it byte-identical."""
     mk = ensure_market(env)
+    from src.game.features.world import world_snapshot
+    drift_shift = round((world_snapshot(env)["market_drift_pct"] - 100) / 2)
     mk["year_index"] += 1
     for instrument_id, row in mk["prices"].items():
         lo, hi = _drift_band(env, instrument_id)
         drift = det_hash(mk.get("basis", ""), "mkt",
                          instrument_id, mk["year_index"])
         pct = lo + drift % max(1, hi - lo + 1)
+        pct += drift_shift
         row.append(max(1, round(row[-1]
                                 * (100 + pct) / 100)))
 

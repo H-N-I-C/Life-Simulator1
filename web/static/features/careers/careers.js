@@ -219,6 +219,13 @@ export function mountCareers(root, hooks, data) {
     if (openings.length) {
       const list = el("section", "v2cw-openings");
       list.appendChild(el("h2", "v2cw-title", "Job openings"));
+      /* M13: world condition note — identical on every opening row, so it
+       * renders ONCE above the list (server text verbatim). */
+      const note = (openings.find((o) => o.condition_note) || {})
+        .condition_note;
+      if (note) {
+        list.appendChild(el("p", "v2cw-cond-note", note));
+      }
       let lastPath = null;
       for (const o of openings) {
         if (o.path !== lastPath) {

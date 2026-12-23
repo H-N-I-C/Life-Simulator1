@@ -121,7 +121,8 @@ function isV2PanelOpen() {
                  (justiceOverlay && !justiceOverlay.hidden) ||
                  (businessOverlay && !businessOverlay.hidden) ||
                  (fameOverlay && !fameOverlay.hidden) ||
-                 (royaltyOverlay && !royaltyOverlay.hidden));
+                 (royaltyOverlay && !royaltyOverlay.hidden) ||
+                 (worldOverlay && !worldOverlay.hidden));
 }
 function closeV2Panels(except) {
   const ep = $("editorPanel");
@@ -133,6 +134,7 @@ function closeV2Panels(except) {
   if (businessOverlay && except !== "business") businessOverlay.hidden = true;
   if (fameOverlay && except !== "fame") fameOverlay.hidden = true;
   if (royaltyOverlay && except !== "royalty") royaltyOverlay.hidden = true;
+  if (worldOverlay && except !== "world") worldOverlay.hidden = true;
 }
 function openV2Panel(which, anchor) {
   v2Push({ panel: which, ...(anchor ? { anchor } : {}) });
@@ -430,7 +432,7 @@ function applyPendingPause() {
     "#v2ProjectsMount, #v2PlacesMount, #v2LifeMount, " +
     "#v2CrimesMount, #v2LegacyOverlay, #v2JusticeOverlay, " +
     "#v2BusinessOverlay, #v2FameOverlay, #v2RoyaltyOverlay, " +
-    "#v2RoyaltyEncounterMount").forEach((host) => {
+    "#v2RoyaltyEncounterMount, #v2WorldOverlay").forEach((host) => {
     if (host.hidden) return;
     host.classList.toggle("v2-paused", paused);
     for (const b of host.querySelectorAll("button")) {
@@ -498,6 +500,11 @@ function render() {
   // --- M12 Royal Household screen: same refresh contract.
   if (royaltyHandle && royaltyOverlay && !royaltyOverlay.hidden) {
     royaltyHandle.update();
+  }
+
+  // --- M13 World screen: same refresh contract.
+  if (worldHandle && worldOverlay && !worldOverlay.hidden) {
+    worldHandle.update();
   }
 
   // --- turn progress: player-facing text only (feel-pass F2) — internal
@@ -1808,6 +1815,8 @@ const shellHooks = {
   openFame: (anchor) => openV2Panel("fame", anchor),
   // M12: Royal Household full-screen panel (same pattern as Fame).
   openRoyalty: (anchor) => openV2Panel("royalty", anchor),
+  // M13: the World screen opens from the ⋯ menu (same panel pattern).
+  openWorld: (anchor) => openV2Panel("world", anchor),
   // M8 ruling 2: a living tree node leaves the Legacy screen for the M4
   // Person page (the deceased get a read-only record sheet instead, so
   // they never reach this hook).
@@ -1870,6 +1879,7 @@ function openV2PanelDispatch(which, personId, anchor) {
   if (which === "business") return openBusinessPanel(anchor, true);
   if (which === "fame") return openFamePanel(anchor, true);
   if (which === "royalty") return openRoyaltyPanel(anchor, true);
+  if (which === "world") return openWorldPanel(anchor, true);
   return Promise.resolve();
 }
 
@@ -1886,6 +1896,7 @@ async function ensureV2Shell() {
     onBusiness: () => openV2Panel("business"),
     onFame: () => openV2Panel("fame"),
     onRoyalty: () => openV2Panel("royalty"),
+    onWorld: () => openV2Panel("world"),
     onFamilyTree: () => openV2Panel("familyTree"),
     onM25: () => openV2Panel("m25"),
     // §Editor navigation: exact person ID from the Person module.
@@ -2236,6 +2247,50 @@ async function openRoyaltyPanel(anchor, fromHistory) {
     }
   } else if (typeof royaltyOverlay.scrollTo === "function") {
     royaltyOverlay.scrollTo({ top: 0, behavior: "instant" });
+  }
+  applyPendingPause();
+}
+
+/* M13 World screen (Kimi B, features/world). Full-screen panel like
+ * Fame/Royalty: hidden until state.world, ⋯ menu entry, Back via
+ * {panel:"world"} history, pending-modal safe via closeV2Panels. */
+let worldOverlay = null;
+let worldMountEl = null;
+let worldModule = null;
+let worldHandle = null;
+
+function ensureWorldOverlay() {
+  if (worldOverlay) return worldOverlay;
+  worldOverlay = document.createElement("div");
+  worldOverlay.id = "v2WorldOverlay";
+  worldOverlay.className = "v2wo-overlay";
+  worldOverlay.hidden = true;
+  worldMountEl = document.createElement("div");
+  worldMountEl.id = "v2WorldMount";
+  worldOverlay.appendChild(worldMountEl);
+  gameView.appendChild(worldOverlay);
+  return worldOverlay;
+}
+
+async function openWorldPanel(anchor, fromHistory) {
+  if (!state || !state.world) {
+    if (worldOverlay) worldOverlay.hidden = true;
+    return;
+  }
+  if (!fromHistory) v2Push({ panel: "world", ...(anchor ? { anchor } : {}) });
+  closeV2Panels("world");
+  ensureWorldOverlay();
+  worldOverlay.hidden = false;
+  if (!worldModule) {
+    worldModule = await import("/static/features/world/world.js");
+  }
+  if (!worldHandle) {
+    worldHandle = worldModule.mountWorld(worldMountEl, shellHooks);
+  } else {
+    worldHandle.update();
+  }
+  if (typeof worldOverlay.scrollTo === "function") {
+    worldOverlay.scrollTo({ top: 0, behavior: "instant" });
   }
   applyPendingPause();
 }

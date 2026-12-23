@@ -362,8 +362,48 @@ function buildProfile() {
   if (royalSel && royalSel.value) {
     profile.royal_origin = { kingdom_id: royalSel.value };
   }
+  const yearSel = $("startYear");
+  if (yearSel && yearSel.value) {
+    profile.world_start_year = Number(yearSel.value);
+  }
   return profile;
 }
+
+/* Optional world starting year: choices come only from C's frozen
+ * start_year_choices() via GET /api/world-start-years. Default is the
+ * content's default year (value ""), which omits world_start_year so the
+ * engine uses its own default. */
+(async function loadStartYears() {
+  const yearSel = $("startYear");
+  if (!yearSel) return;
+  const baseOption = document.createElement("option");
+  baseOption.value = "";
+  yearSel.appendChild(baseOption);
+  let rows = [];
+  try {
+    const res = await fetch("/api/world-start-years");
+    if (res.ok) {
+      const body = await res.json();
+      if (body && Array.isArray(body.years)) rows = body.years;
+      if (body && Number.isFinite(body.default)) {
+        baseOption.textContent = "Default (" + body.default + ")";
+      } else {
+        baseOption.textContent = "Default";
+      }
+    }
+  } catch (e) { rows = []; }
+  if (!rows.length) {
+    yearSel.disabled = true;
+    return;
+  }
+  for (const row of rows) {
+    if (!row || !Number.isFinite(row.year) || !row.label) continue;
+    const o = document.createElement("option");
+    o.value = String(row.year);
+    o.textContent = row.label;
+    yearSel.appendChild(o);
+  }
+})();
 
 /* Optional royal-born origin: choices come only from C's frozen
  * creator_kingdom_options() via GET /api/royalty-kingdoms. Default is

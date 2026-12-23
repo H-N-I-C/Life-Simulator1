@@ -262,6 +262,28 @@ class InvestAndRentTests(unittest.TestCase):
         self.assertNotEqual((home.get("rental") or {}).get("status"),
                             "let")
 
+    def test_sold_home_offers_no_tenancy_to_end(self):
+        env = self.env()
+        self.svc.command(self.gid, env["revision"], "buy-1",
+                         "buy_home", {"home_id": "studio_flat"})
+        env = self.env()
+        asset_id = next(a for a, h in env["assets"]["homes"].items()
+                        if h.get("status") == "owned")
+        self.cmd("rent_out_home", {"asset_id": asset_id}, _ForcedRng(0.0))
+
+        def offered():
+            env = self.env()
+            return [s["asset_id"] for s in
+                    ra.action_specs(RuleContext(env, self.svc))
+                    if s["id"] == "end_rental"]
+
+        self.assertEqual(offered(), [asset_id])
+        self.svc.command(self.gid, self.env()["revision"], "sell-1",
+                         "sell_home", {"asset_id": asset_id})
+        self.assertEqual(self.env()["assets"]["homes"][asset_id]["status"],
+                         "sold")
+        self.assertEqual(offered(), [])
+
 
 @unittest.skipUnless(_engine_available(),
                      "A's business engine (features/business) not landed")

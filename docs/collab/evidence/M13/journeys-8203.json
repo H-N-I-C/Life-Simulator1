@@ -1,0 +1,57 @@
+{
+ "seed_base": 8203,
+ "counts": {
+  "PASS": 7
+ },
+ "rows": [
+  {
+   "journey": "m13_j1_clock_creator",
+   "step": "start_year_choices",
+   "title": "B/C: choices served; chosen year is the first world year; off-list -> 400",
+   "status": "PASS",
+   "detail": "choices served (1950..2026, default 2026); chosen year 2026 is the first world year; default falls back; off-list -> 400"
+  },
+  {
+   "journey": "m13_j1_clock_creator",
+   "step": "header_shows_year",
+   "title": "B: the year leads the subtitle row at 390 and 320",
+   "status": "PASS",
+   "detail": "subtitle leads with the year at 390 and 320"
+  },
+  {
+   "journey": "m13_j1_clock_creator",
+   "step": "old_save_migration",
+   "title": "A: pre-M13 save migrates to default+age, steady, empty history; idempotent",
+   "status": "PASS",
+   "detail": "pre-M13 save -> default+0, steady, empty history; second load byte-identical"
+  },
+  {
+   "journey": "m13_j2_downturn_quotes",
+   "step": "downturn_quotes",
+   "title": "forced downturn: new offer scaled+noted; existing payroll/rent legs byte-equal across the boundary",
+   "status": "PASS",
+   "detail": "downturn: new offer 27100->23848 (88); existing payroll [26517, -2983, -5474] and rent [-1800] unchanged; note 'Downturn: new salaries are 88% of the usual rate.'"
+  },
+  {
+   "journey": "m13_j3_undo_resume",
+   "step": "undo_restores_year",
+   "title": "one-level undo restores world.year",
+   "status": "PASS",
+   "detail": "undo restored year 2026 (one level)"
+  },
+  {
+   "journey": "m13_j3_undo_resume",
+   "step": "resume_mid_decision",
+   "title": "pending year: +1 once, reload and resolve never advance again",
+   "status": "PASS",
+   "detail": "pending year: +1 once, reload stable, resolve stable, next year +2 total"
+  },
+  {
+   "journey": "m13_j4_succession_year",
+   "step": "continue_as_child",
+   "title": "freeze ruling 10: the clock belongs to the world, not the life",
+   "status": "PASS",
+   "detail": "continued as e09596c6 in the same year 2056"
+  }
+ ]
+}

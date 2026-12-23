@@ -51,6 +51,7 @@ def run_finance_phase(env, ctx, service, rng):
         for home in a["homes"].values():
             rental = home.get("rental")
             if rental and rental.get("status") == "let" \
+                    and home.get("status") == "owned" \
                     and home.get("owner_id") == player.person_id:
                 rent_due += rental["rent_per_year"]
     available = [player.money + rent_due]

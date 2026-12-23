@@ -37,6 +37,7 @@ const MORE_ROUTES = [
   { id: "royalty",    label: "Royal household" },
   { id: "familyTree", label: "Family tree" },
   { id: "m25",        label: "Dating & weddings" },
+  { id: "world",      label: "World" },
 ];
 
 function el(tag, className, text) {
@@ -49,14 +50,19 @@ function el(tag, className, text) {
 /* Subtitle for the header: real status only — the NAMED career title
  * first when a M3 assignment is active, then actual job/status and
  * country, with student/unemployed/retired fallbacks (codex §1 Home). */
-function headerSubtitle(state) {
+export function headerSubtitle(state) {
+  // M13 (freeze ruling 10): the world year LEADS the subtitle row
+  // ("2041 · Sovereign of ...") whenever A projects state.world.
+  const wYear = state.world && Number.isFinite(state.world.year)
+    ? state.world.year : null;
   // M12: royals show their projected title/kingdom label from royalty_view
   // identity instead of the mapped real country (and never "Not employed").
   const rIdent = state.royalty && state.royalty.identity;
   if (rIdent) {
     const rLabel = rIdent.title_label || rIdent.kingdom_label ||
                    rIdent.membership_label;
-    return String(rLabel || "").replace(" of Kingdom of ", " of ");
+    const rText = String(rLabel || "").replace(" of Kingdom of ", " of ");
+    return wYear !== null ? wYear + " · " + rText : rText;
   }
   const parts = [];
   const c = state.careers && state.careers.assignment;
@@ -71,7 +77,8 @@ function headerSubtitle(state) {
   else if (ed && ed.enrolled) parts.push("Student");
   else if (w) parts.push("Not employed");
   if (state.country) parts.push(state.country);
-  return parts.join(" · ");
+  const text = parts.join(" · ");
+  return wYear !== null ? wYear + " · " + text : text;
 }
 
 function headerMoney(value, compactFrom) {
@@ -155,6 +162,7 @@ export function mountShell(host, hooks, opts = {}) {
   let businessMenuBtn = null; // M10 (ruling 4): hidden until state.business
   let fameMenuBtn = null;     // M11 (ruling 6): hidden until state.fame
   let royaltyMenuBtn = null;  // M12: hidden until state.royalty
+  let worldMenuBtn = null;    // M13: hidden until state.world
   for (const route of MORE_ROUTES) {
     const b = el("button", "", route.label);
     b.type = "button";
@@ -169,6 +177,7 @@ export function mountShell(host, hooks, opts = {}) {
     if (route.id === "business") businessMenuBtn = b;
     if (route.id === "fame") fameMenuBtn = b;
     if (route.id === "royalty") royaltyMenuBtn = b;
+    if (route.id === "world") worldMenuBtn = b;
     moreMenu.appendChild(b);
   }
   header.appendChild(moreMenu);
@@ -661,10 +670,13 @@ export function mountShell(host, hooks, opts = {}) {
     const famous = fameIsRelevant(state.fame);
     fameChip.hidden = !famous;
     if (famous) {
-      fameChip.textContent = "\u2605 " + fameChipText(state.fame);
-      fameChip.title = fameChipText(state.fame);
-      fameChip.setAttribute("aria-label",
-                            "Fame: " + fameChipText(state.fame));
+      // The band word arrives lower-case (A's frozen vocabulary); the chip
+      // is display text, so it reads "Famous", "Known", ...
+      const band = fameChipText(state.fame);
+      const chipLabel = band.charAt(0).toUpperCase() + band.slice(1);
+      fameChip.textContent = "\u2605 " + chipLabel;
+      fameChip.title = band;
+      fameChip.setAttribute("aria-label", "Fame: " + band);
     }
     // M8 (ruling 1): the Legacy screen hides until A projects
     // state.legacy — pre-M8 saves never see the entry.
@@ -679,6 +691,12 @@ export function mountShell(host, hooks, opts = {}) {
     // state.fame — pre-M11 saves never see the entry.
     if (fameMenuBtn) fameMenuBtn.hidden = !state.fame;
     if (royaltyMenuBtn) royaltyMenuBtn.hidden = !state.royalty;
+    // M13 (freeze ruling 7): the World screen hides until A projects
+    // state.world — pre-M13 saves never see the entry.
+    if (worldMenuBtn) {
+      worldMenuBtn.hidden = !(state.world &&
+                              Number.isFinite(state.world.year));
+    }
     renderStats(state);
     renderAge(state);
     renderUndo(state);

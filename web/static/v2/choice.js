@@ -58,6 +58,11 @@ export function mountChoiceSheet(box, opts) {
   box.appendChild(head);
 
   if (d.text) box.appendChild(el("p", "v2c-text", d.text));
+  // M13: world condition note on the offer (server text verbatim) — the
+  // player can see WHY the salary/price moved (freeze ruling 10).
+  if (d.conditionNote) {
+    box.appendChild(el("p", "v2c-cond-note", d.conditionNote));
+  }
 
   const pp = el("div", "v2c-people");
   for (const p of opts.people || []) {

@@ -252,6 +252,9 @@ V3_CONDITION_KINDS = CONDITION_KINDS | {
     "rental_vacant",
     # generic stat floor for the v3 tree (legacy requires-clause parity)
     "min_stat",
+    # M13 world cycle gate: reads env["world"]["state"] through A's
+    # read-only matches_state probe (freeze 8); absent -> False
+    "world_state",
 }
 # M12 Batch 3 C2 pinned royal condition leaves (valid|stale|none for
 # royal_designation per reconciled contract §03 line 15).
@@ -846,7 +849,7 @@ def _v3_validate_effects(ev, person_roles, effects, where):
     structural_keys = ("lose_partner", "divorce", "gain_partner",
                        "partner_death", "terminal", "add_illness",
                        "remove_illness", "learn_trait", "lose_trait",
-                       "set_flag")
+                       "set_flag", "end_job")
     allowed = (set(STAT_KEYS) | {"stats", "money", "relationship"}
                | set(structural_keys) | V3_DOMAIN_EFFECTS)
     # Which effect keys carry role references, and whether they must be
@@ -1156,7 +1159,7 @@ class EventEngine:
     _STRUCTURAL_KEYS = ("lose_partner", "divorce", "gain_partner",
                         "partner_death", "terminal", "add_illness",
                         "remove_illness", "learn_trait", "lose_trait",
-                        "set_flag")
+                        "set_flag", "end_job")
 
     @classmethod
     def _split_structural(cls, effects):
@@ -1807,6 +1810,30 @@ def _v3_node(node, context, bindings, people, pid):
     if kind == "bound":
         return (bindings or {}).get(node.get("role")) is not None
 
+    if kind == "world_state":
+        # M13 (freeze 8): {"kind": "world_state", "in": [...]} — read
+        # env["world"]["state"] through A's read-only probe; absent
+        # world -> False; never writes, never draws RNG.
+        try:
+            from src.game.features.world import matches_state
+        except ImportError:
+            return False
+        return matches_state(env, node.get("in") or ())
+
+    if kind == "employed":
+        # Base-kind parity for the v3 tree: the legacy requires clause
+        # probes only the flat has_job flag, but M13's layoff content
+        # must also see A's careers assignments — a person is employed
+        # when EITHER job type is active.
+        person = people.get(pid)
+        if person is not None and getattr(person, "has_job", False):
+            return True
+        try:
+            from src.game.features.careers import core as _careers_core
+            return _careers_core.active_assignment(env, pid) is not None
+        except Exception:
+            return False
+
     if kind == "active_assignment":
         # M3 workplace events: gated by an ACTIVE named-career assignment
         # through A's frozen envelope accessor (read-only). Optional
@@ -2178,9 +2205,14 @@ def _v3_node(node, context, bindings, people, pid):
     if kind in ("fame_level_at_least", "followers_at_least",
                 "reputation_at_least", "has_active_scandal",
                 "has_account", "deals_signed_at_least",
-                "music_next_step_ready"):
+                "music_next_step_ready") and not (
+            kind == "reputation_at_least"
+            and any(k in node for k in ("observer", "role", "scope"))):
         # M11: delegate to A's read-only fame probes; absent ->
-        # False
+        # False. The knowledge-scoped reputation dialect (observer/
+        # role/scope fields, M2.5 drama design) falls through to the
+        # knowledge handler below — presence of those fields decides,
+        # so fame cannot shadow scoped reputation (Codex BUG 2).
         try:
             from src.game.features import fame as fame_mod
         except ImportError:

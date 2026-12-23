@@ -34,6 +34,15 @@ RULE_PHASES = ("work_income", "education", "debt_service",
 def _year_start(env, ctx, service, rng):
     from src.menus import rule_actions
     player = env["player"]
+    # §World (M13): the ONE clock move. It happens here, at year_start,
+    # and nowhere else; the occurrence is the year's turn_id (stamped
+    # with the same formula rule_adapter uses) so a pending/resumed
+    # year never advances the world twice. Undo restores via snapshot;
+    # succession keeps the envelope.
+    turn = env["turn"]
+    turn.setdefault("turn_id", f"t_{env['revision'] + 1:06d}")
+    from src.game.features.world import advance_year
+    advance_year(env, turn["turn_id"])
     player.total_happiness += player.happiness
     rule_actions.increment_age(player)
     # legacy per-year reset (Player.age_up's reset_already_did): annual

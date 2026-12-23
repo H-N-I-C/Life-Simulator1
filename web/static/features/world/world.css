@@ -1,0 +1,162 @@
+/* v2 World panel (Kimi B, M13 §B). Scope class .v2wo-scope is set by
+ * mountWorld on the host; the host itself is positioned by game.js under
+ * the sticky header (justice pattern), so these rules own only the
+ * interior. Cards own their inner layout; the .screen container owns the
+ * gap between cards (v2 layout rule — no module margins). */
+
+.v2wo-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The screen owns the gap between cards (v2 layout rule): the legacy
+ * base .card carries margin-bottom: 16px, which would double it. */
+.v2wo-screen > .card { margin-bottom: 0; }
+
+/* Panel interior inside the fixed overlay host (mirrors .v2ju-scope). */
+.v2wo-scope {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 14px 24px;
+}
+
+.v2wo-scope .card {
+  background: #fff;
+  border: 1px solid #e3e6ee;
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.v2wo-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+/* ---- current condition ---- */
+
+.v2wo-now-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.v2wo-year {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2wo-chip {
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef1f7;
+  color: #3c4356;
+  white-space: nowrap;
+}
+
+.v2wo-chip[data-state="boom"]      { background: #e2f6e8; color: #1c7c38; }
+.v2wo-chip[data-state="steady"]    { background: #eef1f7; color: #3c4356; }
+.v2wo-chip[data-state="recovery"]  { background: #e4eefb; color: #2456b3; }
+.v2wo-chip[data-state="downturn"]  { background: #fdeaea; color: #b02a2a; }
+
+.v2wo-cond {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.v2wo-reason {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #4a5165;
+}
+
+/* ---- history ---- */
+
+.v2wo-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.v2wo-row {
+  border-top: 1px solid #eceff5;
+  padding-top: 10px;
+  min-width: 0;
+}
+
+.v2wo-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.v2wo-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.v2wo-row-year {
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2wo-row-kind {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #8a91a5;
+}
+
+.v2wo-row-title {
+  margin-top: 2px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.v2wo-row-line {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #4a5165;
+}
+
+.v2wo-row-effects {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #4a5165;
+}
+
+.v2wo-row-effect + .v2wo-row-effect {
+  margin-top: 2px;
+}
+
+/* ---- friendly empty state ---- */
+
+.v2wo-empty-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6a7186;
+}
+
+/* ---- narrow phones: nothing wraps badly, but tighten the hero ---- */
+
+@media (max-width: 360px) {
+  .v2wo-year { font-size: 26px; }
+  .v2wo-scope .card { padding: 12px; }
+}

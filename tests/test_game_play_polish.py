@@ -172,6 +172,28 @@ class PlayPolishTests(unittest.TestCase):
                     self.assertEqual(env["player"].money, 0)
                     self.assertEqual(len(env["ledger"]), rows)
 
+    def test_loans_need_an_adult(self):
+        from src.game.service import GameError
+        gid = self._royal(5)
+        for age, ok in ((0, False), (17, False), (18, True)):
+            with self.subTest(age=age):
+                env = self.svc._load(gid)
+                env["player"].age = age
+                self.svc._save(env)
+                state = self.svc.get_state(gid)
+                spec = next(a for a in state["available_actions"]
+                            if a["id"] == "take_loan")
+                self.assertEqual(spec["enabled"], ok)
+                command = (gid, state["revision"], "loan-%d" % age,
+                           "take_loan", {"product_id": "personal_loan",
+                                         "amount": 5000})
+                if ok:
+                    self.assertGreaterEqual(
+                        self.svc.command(*command)["money"], 5000)
+                else:
+                    with self.assertRaises(GameError):
+                        self.svc.command(*command)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -167,6 +167,14 @@ class AssetActionTests(unittest.TestCase):
         self.assertIn("cannot afford", e.message)
 
     def test_buy_home_creates_mortgage(self):
+        # buyer who can cover the deposit but not the price, with the
+        # steady income the mortgage affordability rule requires
+        env = self.env()
+        env["player"].money = 8000
+        env["balances"][env["player"].person_id] = 8000
+        env["player"].has_job = True
+        env["player"].salary = 50000
+        self.svc._save(env)
         self.cmd("buy_home", {"home_id": "studio_flat"})
         env = self.env()
         loan = next(l for l in self.assets(env)["loans"].values())
@@ -181,6 +189,17 @@ class AssetActionTests(unittest.TestCase):
         # product is allowed, but a personal loan is a different kind
         self.cmd("take_loan", {"product_id": "personal_loan",
                                "amount": 3000})
+
+    def test_buy_home_cash_buyer_pays_price_no_loan(self):
+        # M13 spec/dispatch parity (freeze 3): a cash buyer pays exactly
+        # the advertised price + fees and takes no mortgage — the same
+        # number the spec showed for "Price + fees"
+        self.cmd("buy_home", {"home_id": "studio_flat"})
+        env = self.env()
+        self.assertEqual(self.assets(env)["loans"], {})
+        home = next(h for h in self.assets(env)["homes"].values()
+                    if h.get("status") == "owned")
+        self.assertEqual(home["mortgage_id"], None)
 
     def test_take_and_repay_loan(self):
         self.cmd("take_loan", {"product_id": "personal_loan",

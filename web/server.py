@@ -125,6 +125,16 @@ def _royalty_kingdoms():
         return []
 
 
+def _world_start_years():
+    try:
+        from src.game.content.world import (default_start_year,
+                                            start_year_choices)
+        return {"default": default_start_year(),
+                "years": start_year_choices()}
+    except Exception:
+        return {"default": None, "years": []}
+
+
 def render_svg(app_dict, age, size):
     return avatar_render.render_avatar_svg(app_dict, age, size)
 
@@ -451,6 +461,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/royalty-kingdoms":
             self._json(_royalty_kingdoms())
             return
+        if path == "/api/world-start-years":
+            self._json(_world_start_years())
+            return
         if path == "/api/people":
             self._json(load_people())
             return
@@ -599,6 +612,10 @@ class Handler(BaseHTTPRequestHandler):
                     "appearance", "seed", "scenario")}
                 if payload.get("royal_origin") is not None:
                     profile["royal_origin"] = payload["royal_origin"]
+                if payload.get("world_start_year") is not None:
+                    profile["world_start_year"] = \
+                        _bounded_int(payload["world_start_year"],
+                                     1800, 2300, "world_start_year")
                 request_id = self._require_request_id(payload)
                 self._current_request_id = request_id
                 state = self.server.service.new_game(profile, request_id)

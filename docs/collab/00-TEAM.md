@@ -16,6 +16,11 @@ Collision rules
 4. Before editing a shared file, re-read it fresh, because another agent may have changed it.
 5. Interfaces between agents are written down in docs/collab/M<n>/ specs. No silent signature changes.
 
+Test rule (from the user, 2026-12-22): **Kimi agents run focused tests only, never the full suite.**
+- Run the test files for what you changed, plus the few modules that directly use it. Name them in your report.
+- No `unittest discover`, no loop over all of `tests/`, no repeated full runs "to be safe". Run at most 3 modules at once.
+- If you think a wider run is needed, say so in your report. The full suite belongs to the milestone review (Codex, see 00-PROCESS.md; Claude may run it beforehand and hand Codex the results).
+
 Quality rules (from the user): correct logic first, with clear names, small functions and real tests that would fail on the bug. No placeholder features. When a design choice is unclear, ask Claude instead of guessing.
 
 Decision (Claude, 2026-11-16): Kimi A owns the yearly phase map and the ledger/entry schema (src/game/). Kimi C's rule functions conform to them. Kimi C proposes changes, and Kimi A decides; if they disagree, ask Claude. There is exactly ONE phase map: docs/collab/M2/phase-map.md, edited by Kimi A only.

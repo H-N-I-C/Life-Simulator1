@@ -49,6 +49,10 @@ def run_m10_pl_phase(env, ctx, service, rng):
 
     # 1. business P&L (owner-scoped, ONE active business per life)
     st = ensure_businesses(env)
+    # M13: every business reads the same saved snapshot; a steady world
+    # (100) leaves revenue byte-identical
+    from src.game.features.world import world_snapshot
+    _demand_pct = world_snapshot(env)["business_demand_pct"]
     for b in st["entries"].values():
         if b.get("owner_id") != pid or b["status"] != "active":
             continue
@@ -83,6 +87,7 @@ def run_m10_pl_phase(env, ctx, service, rng):
             revenue = max(0, round(per_staff
                                    * max(1, len(b["staff"]))
                                    * (100 + cond) / 100))
+        revenue = round(revenue * _demand_pct / 100)
         _post(env, entries, b["business_id"],
               f"m10:pl:{b['business_id']}:{turn}", "income",
               revenue, f"Revenue: {b['label']}", turn)

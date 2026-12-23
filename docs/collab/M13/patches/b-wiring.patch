@@ -1,0 +1,887 @@
+--- a/web/server.py
++++ b/web/server.py
+@@ -125,6 +125,16 @@
+         return []
+ 
+ 
++def _world_start_years():
++    try:
++        from src.game.content.world import (default_start_year,
++                                            start_year_choices)
++        return {"default": default_start_year(),
++                "years": start_year_choices()}
++    except Exception:
++        return {"default": None, "years": []}
++
++
+ def render_svg(app_dict, age, size):
+     return avatar_render.render_avatar_svg(app_dict, age, size)
+ 
+@@ -451,6 +461,9 @@
+         if path == "/api/royalty-kingdoms":
+             self._json(_royalty_kingdoms())
+             return
++        if path == "/api/world-start-years":
++            self._json(_world_start_years())
++            return
+         if path == "/api/people":
+             self._json(load_people())
+             return
+@@ -599,6 +612,10 @@
+                     "appearance", "seed", "scenario")}
+                 if payload.get("royal_origin") is not None:
+                     profile["royal_origin"] = payload["royal_origin"]
++                if payload.get("world_start_year") is not None:
++                    profile["world_start_year"] = \
++                        _bounded_int(payload["world_start_year"],
++                                     1800, 2300, "world_start_year")
+                 request_id = self._require_request_id(payload)
+                 self._current_request_id = request_id
+                 state = self.server.service.new_game(profile, request_id)
+--- a/web/static/adapter.js
++++ b/web/static/adapter.js
+@@ -127,6 +127,10 @@
+     fame: raw.fame || null,
+     // M12 (FROZEN §Projection): pure pass-through of A's royalty_view.
+     royalty: raw.royalty || null,
++    // M13 (FROZEN 03-freeze.md ruling 7): pure pass-through of A's
++    // world_view — {year, state, label, reason_line, history}; the header
++    // year, the World entry gate and the World panel all read this.
++    world: raw.world || null,
+     generation: raw.generation ?? 1,
+     completedLives: Array.isArray(raw.completed_lives) ? raw.completed_lives
+                                                        : [],
+@@ -240,6 +244,9 @@
+     effects: Array.isArray(a.effects) ? a.effects : null,
+     approvalDelta: Number.isInteger(a.approval_delta) ? a.approval_delta : null,
+     stressDelta: Number.isInteger(a.stress_delta) ? a.stress_delta : null,
++    // M13: world condition note on a quoted offer (home/rent), server
++    // text verbatim; null in a steady world.
++    conditionNote: a.condition_note || null,
+     // Frozen M2 shape: ineligible/used actions are projected with
+     // enabled:false and a precise reason.
+     enabled: a.enabled !== false,
+@@ -285,6 +292,9 @@
+     inputs: (d.inputs || []).map(normalizeInput),
+     options: (d.options || []).map(normalizeOption),
+     continuation: d.continuation_after_resolve || null,
++    // M13: world condition note (A attaches it to the pending offer),
++    // server text verbatim; null in steady state.
++    conditionNote: d.condition_note || null,
+     // v2 §Choice (A, frozen v1): pure display metadata, null when unmapped.
+     displayCategory: d.display_category || null,
+   };
+--- a/web/static/creator.html
++++ b/web/static/creator.html
+@@ -70,6 +70,12 @@
+       house's family line from birth. It does not make you the reigning
+       sovereign: the crown passes by that kingdom's succession rules.</p>
+     <p class="muted" id="royalOriginSummary" hidden></p>
++    <label class="field" for="startYear">Starting year (optional)
++      <select id="startYear"></select>
++    </label>
++    <p class="muted" id="startYearNote">The world calendar starts in the chosen
++      year and advances one year per birthday. Leave as default for a
++      present-day start.</p>
+   </section>
+ </main>
+ <script type="module" src="/static/creator.js"></script>
+--- a/web/static/creator.js
++++ b/web/static/creator.js
+@@ -362,9 +362,49 @@
+   if (royalSel && royalSel.value) {
+     profile.royal_origin = { kingdom_id: royalSel.value };
+   }
++  const yearSel = $("startYear");
++  if (yearSel && yearSel.value) {
++    profile.world_start_year = Number(yearSel.value);
++  }
+   return profile;
+ }
+ 
++/* Optional world starting year: choices come only from C's frozen
++ * start_year_choices() via GET /api/world-start-years. Default is the
++ * content's default year (value ""), which omits world_start_year so the
++ * engine uses its own default. */
++(async function loadStartYears() {
++  const yearSel = $("startYear");
++  if (!yearSel) return;
++  const baseOption = document.createElement("option");
++  baseOption.value = "";
++  yearSel.appendChild(baseOption);
++  let rows = [];
++  try {
++    const res = await fetch("/api/world-start-years");
++    if (res.ok) {
++      const body = await res.json();
++      if (body && Array.isArray(body.years)) rows = body.years;
++      if (body && Number.isFinite(body.default)) {
++        baseOption.textContent = "Default (" + body.default + ")";
++      } else {
++        baseOption.textContent = "Default";
++      }
++    }
++  } catch (e) { rows = []; }
++  if (!rows.length) {
++    yearSel.disabled = true;
++    return;
++  }
++  for (const row of rows) {
++    if (!row || !Number.isFinite(row.year) || !row.label) continue;
++    const o = document.createElement("option");
++    o.value = String(row.year);
++    o.textContent = row.label;
++    yearSel.appendChild(o);
++  }
++})();
++
+ /* Optional royal-born origin: choices come only from C's frozen
+  * creator_kingdom_options() via GET /api/royalty-kingdoms. Default is
+  * ordinary (value "") and omits royal_origin from the profile. */
+--- a/web/static/v2/shell.js
++++ b/web/static/v2/shell.js
+@@ -37,6 +37,7 @@
+   { id: "royalty",    label: "Royal household" },
+   { id: "familyTree", label: "Family tree" },
+   { id: "m25",        label: "Dating & weddings" },
++  { id: "world",      label: "World" },
+ ];
+ 
+ function el(tag, className, text) {
+@@ -49,14 +50,19 @@
+ /* Subtitle for the header: real status only — the NAMED career title
+  * first when a M3 assignment is active, then actual job/status and
+  * country, with student/unemployed/retired fallbacks (codex §1 Home). */
+-function headerSubtitle(state) {
++export function headerSubtitle(state) {
++  // M13 (freeze ruling 10): the world year LEADS the subtitle row
++  // ("2041 · Sovereign of ...") whenever A projects state.world.
++  const wYear = state.world && Number.isFinite(state.world.year)
++    ? state.world.year : null;
+   // M12: royals show their projected title/kingdom label from royalty_view
+   // identity instead of the mapped real country (and never "Not employed").
+   const rIdent = state.royalty && state.royalty.identity;
+   if (rIdent) {
+     const rLabel = rIdent.title_label || rIdent.kingdom_label ||
+                    rIdent.membership_label;
+-    return String(rLabel || "").replace(" of Kingdom of ", " of ");
++    const rText = String(rLabel || "").replace(" of Kingdom of ", " of ");
++    return wYear !== null ? wYear + " · " + rText : rText;
+   }
+   const parts = [];
+   const c = state.careers && state.careers.assignment;
+@@ -71,7 +77,8 @@
+   else if (ed && ed.enrolled) parts.push("Student");
+   else if (w) parts.push("Not employed");
+   if (state.country) parts.push(state.country);
+-  return parts.join(" · ");
++  const text = parts.join(" · ");
++  return wYear !== null ? wYear + " · " + text : text;
+ }
+ 
+ function headerMoney(value, compactFrom) {
+@@ -155,6 +162,7 @@
+   let businessMenuBtn = null; // M10 (ruling 4): hidden until state.business
+   let fameMenuBtn = null;     // M11 (ruling 6): hidden until state.fame
+   let royaltyMenuBtn = null;  // M12: hidden until state.royalty
++  let worldMenuBtn = null;    // M13: hidden until state.world
+   for (const route of MORE_ROUTES) {
+     const b = el("button", "", route.label);
+     b.type = "button";
+@@ -169,6 +177,7 @@
+     if (route.id === "business") businessMenuBtn = b;
+     if (route.id === "fame") fameMenuBtn = b;
+     if (route.id === "royalty") royaltyMenuBtn = b;
++    if (route.id === "world") worldMenuBtn = b;
+     moreMenu.appendChild(b);
+   }
+   header.appendChild(moreMenu);
+@@ -661,10 +670,13 @@
+     const famous = fameIsRelevant(state.fame);
+     fameChip.hidden = !famous;
+     if (famous) {
+-      fameChip.textContent = "\u2605 " + fameChipText(state.fame);
+-      fameChip.title = fameChipText(state.fame);
+-      fameChip.setAttribute("aria-label",
+-                            "Fame: " + fameChipText(state.fame));
++      // The band word arrives lower-case (A's frozen vocabulary); the chip
++      // is display text, so it reads "Famous", "Known", ...
++      const band = fameChipText(state.fame);
++      const chipLabel = band.charAt(0).toUpperCase() + band.slice(1);
++      fameChip.textContent = "\u2605 " + chipLabel;
++      fameChip.title = band;
++      fameChip.setAttribute("aria-label", "Fame: " + band);
+     }
+     // M8 (ruling 1): the Legacy screen hides until A projects
+     // state.legacy — pre-M8 saves never see the entry.
+@@ -679,6 +691,12 @@
+     // state.fame — pre-M11 saves never see the entry.
+     if (fameMenuBtn) fameMenuBtn.hidden = !state.fame;
+     if (royaltyMenuBtn) royaltyMenuBtn.hidden = !state.royalty;
++    // M13 (freeze ruling 7): the World screen hides until A projects
++    // state.world — pre-M13 saves never see the entry.
++    if (worldMenuBtn) {
++      worldMenuBtn.hidden = !(state.world &&
++                              Number.isFinite(state.world.year));
++    }
+     renderStats(state);
+     renderAge(state);
+     renderUndo(state);
+--- a/web/static/v2/theme.css
++++ b/web/static/v2/theme.css
+@@ -517,6 +517,16 @@
+   overflow-y: auto;
+ }
+ 
++/* ---- M13 World screen host (Kimi B) — same surface ------- */
++.v2wo-overlay[hidden] { display: none; }
++.v2wo-overlay {
++  position: fixed;
++  inset: var(--v2-header-h) 0 0;
++  z-index: 21;
++  background: var(--v2-page);
++  overflow-y: auto;
++}
++
+ /* ---- misc states ----------------------------------------------------- */
+ .v2-loading, .v2-error {
+   padding: 24px 16px;
+@@ -692,6 +702,12 @@
+   text-transform: uppercase;
+ }
+ .v2c-text { color: var(--v2-ink-soft); line-height: 1.45; }
++.v2c-cond-note {
++  margin: 6px 0 0;
++  font-size: 12.5px;
++  line-height: 1.4;
++  color: var(--v2-muted);
++}
+ .v2c-people { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+ .v2c-form { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; }
+ .v2c-form .field { display: flex; flex-direction: column; gap: 4px;
+--- a/web/static/v2/choice.js
++++ b/web/static/v2/choice.js
+@@ -58,6 +58,11 @@
+   box.appendChild(head);
+ 
+   if (d.text) box.appendChild(el("p", "v2c-text", d.text));
++  // M13: world condition note on the offer (server text verbatim) — the
++  // player can see WHY the salary/price moved (freeze ruling 10).
++  if (d.conditionNote) {
++    box.appendChild(el("p", "v2c-cond-note", d.conditionNote));
++  }
+ 
+   const pp = el("div", "v2c-people");
+   for (const p of opts.people || []) {
+--- a/web/static/v2/event.js
++++ b/web/static/v2/event.js
+@@ -127,6 +127,11 @@
+     card.appendChild(head);
+ 
+     if (d.text) card.appendChild(el("p", "v2e-text", d.text));
++    // M13: world condition note on the offer (server text verbatim) — the
++    // player can see WHY the salary/price moved (freeze ruling 10).
++    if (d.conditionNote) {
++      card.appendChild(el("p", "v2e-cond-note", d.conditionNote));
++    }
+ 
+     const pp = el("div", "v2e-people");
+     for (const p of opts.people || []) {
+--- a/web/static/v2/event.css
++++ b/web/static/v2/event.css
+@@ -97,6 +97,14 @@
+   color: var(--v2-ink-soft);
+ }
+ 
++/* M13: world condition note on an offer (server text verbatim). */
++.v2e-cond-note {
++  margin: 8px 0 0;
++  font-size: .8rem;
++  line-height: 1.4;
++  color: var(--v2-muted);
++}
++
+ .v2e-people {
+   display: flex;
+   flex-wrap: wrap;
+--- a/web/static/game.js
++++ b/web/static/game.js
+@@ -121,7 +121,8 @@
+                  (justiceOverlay && !justiceOverlay.hidden) ||
+                  (businessOverlay && !businessOverlay.hidden) ||
+                  (fameOverlay && !fameOverlay.hidden) ||
+-                 (royaltyOverlay && !royaltyOverlay.hidden));
++                 (royaltyOverlay && !royaltyOverlay.hidden) ||
++                 (worldOverlay && !worldOverlay.hidden));
+ }
+ function closeV2Panels(except) {
+   const ep = $("editorPanel");
+@@ -133,6 +134,7 @@
+   if (businessOverlay && except !== "business") businessOverlay.hidden = true;
+   if (fameOverlay && except !== "fame") fameOverlay.hidden = true;
+   if (royaltyOverlay && except !== "royalty") royaltyOverlay.hidden = true;
++  if (worldOverlay && except !== "world") worldOverlay.hidden = true;
+ }
+ function openV2Panel(which, anchor) {
+   v2Push({ panel: which, ...(anchor ? { anchor } : {}) });
+@@ -430,7 +432,7 @@
+     "#v2ProjectsMount, #v2PlacesMount, #v2LifeMount, " +
+     "#v2CrimesMount, #v2LegacyOverlay, #v2JusticeOverlay, " +
+     "#v2BusinessOverlay, #v2FameOverlay, #v2RoyaltyOverlay, " +
+-    "#v2RoyaltyEncounterMount").forEach((host) => {
++    "#v2RoyaltyEncounterMount, #v2WorldOverlay").forEach((host) => {
+     if (host.hidden) return;
+     host.classList.toggle("v2-paused", paused);
+     for (const b of host.querySelectorAll("button")) {
+@@ -500,6 +502,11 @@
+     royaltyHandle.update();
+   }
+ 
++  // --- M13 World screen: same refresh contract.
++  if (worldHandle && worldOverlay && !worldOverlay.hidden) {
++    worldHandle.update();
++  }
++
+   // --- turn progress: player-facing text only (feel-pass F2) — internal
+   // turn ids and phase names never reach the player view ---
+   const tc = $("turnCard");
+@@ -1808,6 +1815,8 @@
+   openFame: (anchor) => openV2Panel("fame", anchor),
+   // M12: Royal Household full-screen panel (same pattern as Fame).
+   openRoyalty: (anchor) => openV2Panel("royalty", anchor),
++  // M13: the World screen opens from the ⋯ menu (same panel pattern).
++  openWorld: (anchor) => openV2Panel("world", anchor),
+   // M8 ruling 2: a living tree node leaves the Legacy screen for the M4
+   // Person page (the deceased get a read-only record sheet instead, so
+   // they never reach this hook).
+@@ -1870,6 +1879,7 @@
+   if (which === "business") return openBusinessPanel(anchor, true);
+   if (which === "fame") return openFamePanel(anchor, true);
+   if (which === "royalty") return openRoyaltyPanel(anchor, true);
++  if (which === "world") return openWorldPanel(anchor, true);
+   return Promise.resolve();
+ }
+ 
+@@ -1886,6 +1896,7 @@
+     onBusiness: () => openV2Panel("business"),
+     onFame: () => openV2Panel("fame"),
+     onRoyalty: () => openV2Panel("royalty"),
++    onWorld: () => openV2Panel("world"),
+     onFamilyTree: () => openV2Panel("familyTree"),
+     onM25: () => openV2Panel("m25"),
+     // §Editor navigation: exact person ID from the Person module.
+@@ -2239,6 +2250,50 @@
+   }
+   applyPendingPause();
+ }
++
++/* M13 World screen (Kimi B, features/world). Full-screen panel like
++ * Fame/Royalty: hidden until state.world, ⋯ menu entry, Back via
++ * {panel:"world"} history, pending-modal safe via closeV2Panels. */
++let worldOverlay = null;
++let worldMountEl = null;
++let worldModule = null;
++let worldHandle = null;
++
++function ensureWorldOverlay() {
++  if (worldOverlay) return worldOverlay;
++  worldOverlay = document.createElement("div");
++  worldOverlay.id = "v2WorldOverlay";
++  worldOverlay.className = "v2wo-overlay";
++  worldOverlay.hidden = true;
++  worldMountEl = document.createElement("div");
++  worldMountEl.id = "v2WorldMount";
++  worldOverlay.appendChild(worldMountEl);
++  gameView.appendChild(worldOverlay);
++  return worldOverlay;
++}
++
++async function openWorldPanel(anchor, fromHistory) {
++  if (!state || !state.world) {
++    if (worldOverlay) worldOverlay.hidden = true;
++    return;
++  }
++  if (!fromHistory) v2Push({ panel: "world", ...(anchor ? { anchor } : {}) });
++  closeV2Panels("world");
++  ensureWorldOverlay();
++  worldOverlay.hidden = false;
++  if (!worldModule) {
++    worldModule = await import("/static/features/world/world.js");
++  }
++  if (!worldHandle) {
++    worldHandle = worldModule.mountWorld(worldMountEl, shellHooks);
++  } else {
++    worldHandle.update();
++  }
++  if (typeof worldOverlay.scrollTo === "function") {
++    worldOverlay.scrollTo({ top: 0, behavior: "instant" });
++  }
++  applyPendingPause();
++}
+ 
+ /* Global error boundary "Retry": re-render from the server's current
+  * state — always safe, never a mutation. Falls back to the lives list. */
+--- a/web/static/game.html
++++ b/web/static/game.html
+@@ -23,6 +23,7 @@
+ <link rel="stylesheet" href="/static/features/business/business.css">
+ <link rel="stylesheet" href="/static/features/fame/fame.css">
+ <link rel="stylesheet" href="/static/features/royalty/royalty.css">
++<link rel="stylesheet" href="/static/features/world/world.css">
+ </head>
+ <body>
+ <header class="topbar">
+--- a/web/static/features/careers/careers.js
++++ b/web/static/features/careers/careers.js
+@@ -235,6 +235,11 @@
+         head.appendChild(el("span", "v2cw-pay",
+                             money(o.pay_min) + " – " + money(o.pay_max)));
+         row.appendChild(head);
++        /* M13: world condition note on this offer (A's condition_note),
++         * server text verbatim — honest UI, zero client math. */
++        if (o.condition_note) {
++          row.appendChild(el("p", "v2cw-cond-note", o.condition_note));
++        }
+         const shownAsRoutes = renderRoutes(row, o.requirements || {});
+         if (!shownAsRoutes) {
+           const reqs = requirementLine(o.requirements || {});
+--- a/web/static/features/careers/careers.css
++++ b/web/static/features/careers/careers.css
+@@ -193,3 +193,11 @@
+ 
+ .v2cw-none,
+ .v2cw-empty { color: var(--v2-muted, var(--v2cw-fallback-muted)); }
++
++/* M13: world condition note on a job offer (server text verbatim). */
++.v2cw-cond-note {
++  margin: 6px 0 0;
++  font-size: 12px;
++  line-height: 1.4;
++  color: var(--v2-muted, #6a7186);
++}
+--- a/web/static/features/assets/assets.js
++++ b/web/static/features/assets/assets.js
+@@ -286,6 +286,11 @@
+       t.appendChild(lab);
+       const cost = costText(a.knownCosts);
+       if (cost) t.appendChild(el("span", "v2as-tile-cost", cost));
++      /* M13: world condition note on this quote (C's condition_note), server
++       * text verbatim — the player can see WHY the price moved. */
++      if (a.conditionNote) {
++        t.appendChild(el("span", "v2as-cond-note", a.conditionNote));
++      }
+       const confirming = pendingConfirm && pendingConfirm.id === a.id &&
+         pendingConfirm.targetId === a.targetId;
+       if (!a.enabled) {
+@@ -323,6 +328,10 @@
+     if (cost) {
+       panel.appendChild(el("div", "v2as-confirm-cost", cost));
+     }
++    // M13: world condition note (C's condition_note), verbatim.
++    if (action.conditionNote) {
++      panel.appendChild(el("div", "v2as-cond-note", action.conditionNote));
++    }
+     // Advertised inputs (e.g. repay_loan's amount) — rendered verbatim,
+     // required ones must be filled before Confirm.
+     const inputEls = [];
+--- a/web/static/features/assets/assets.css
++++ b/web/static/features/assets/assets.css
+@@ -189,3 +189,11 @@
+   cursor: pointer;
+   color: var(--v2-muted, var(--v2as-fallback-muted));
+ }
++
++/* M13: world condition note on a home/rent quote (server text verbatim). */
++.v2as-cond-note {
++  margin-top: 6px;
++  font-size: 12px;
++  line-height: 1.4;
++  color: var(--v2-muted, #6a7186);
++}
+--- a/web/static/features/fame/fame.css
++++ b/web/static/features/fame/fame.css
+@@ -10,7 +10,7 @@
+   align-items: center;
+   gap: 4px;
+   margin-left: 0;
+-  margin-top: 3px;
++  margin-top: 5px;
+   max-width: 100%;
+   padding: 1px 8px;
+   border-radius: 999px;
+--- a/web/static/features/world/world.css
++++ b/web/static/features/world/world.css
+@@ -7,9 +7,13 @@
+ .v2wo-screen {
+   display: flex;
+   flex-direction: column;
+-  gap: var(--v2-gap, 10px);
++  gap: 12px;
+ }
+ 
++/* The screen owns the gap between cards (v2 layout rule): the legacy
++ * base .card carries margin-bottom: 16px, which would double it. */
++.v2wo-screen > .card { margin-bottom: 0; }
++
+ /* Panel interior inside the fixed overlay host (mirrors .v2ju-scope). */
+ .v2wo-scope {
+   max-width: 760px;
+--- a/tests/test_web_m13_world.py
++++ b/tests/test_web_m13_world.py
+@@ -0,0 +1,356 @@
++"""M13 B-owned HTTP transport tests: GET /api/world-start-years backed by
++C's start_year_choices()/default_start_year(), POST /api/games
++world_start_year whitelist forwarding (and omission for the default), a
++400 for an out-of-list value, static asset delivery, and the world DOM
++suite (node) as a subprocess gate. Real web.server + real GameService on
++a temp save dir.
++
++Run: python3 -m unittest tests.test_web_m13_world
++"""
++
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tempfile
++import threading
++import types
++import unittest
++import urllib.error
++import urllib.request
++from unittest import mock
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++if ROOT not in sys.path:
++    sys.path.insert(0, ROOT)
++
++import web.server as server  # noqa: E402
++
++from src.game.content import world as world_content  # noqa: E402
++
++
++class WorldHttpCase(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.save_dir = tempfile.mkdtemp(prefix="m13-b-web-")
++        cls.httpd = server.make_server(0, save_dir=cls.save_dir)
++        cls.port = cls.httpd.server_port
++        cls.thread = threading.Thread(target=cls.httpd.serve_forever,
++                                      daemon=True)
++        cls.thread.start()
++
++    @classmethod
++    def tearDownClass(cls):
++        cls.httpd.shutdown()
++        cls.httpd.server_close()
++        shutil.rmtree(cls.save_dir, ignore_errors=True)
++
++    def req(self, method, path, body=None):
++        data = json.dumps(body).encode("utf-8") if body is not None else None
++        headers = {"Content-Type": "application/json"} if data else {}
++        req = urllib.request.Request(
++            f"http://127.0.0.1:{self.port}{path}",
++            data=data, method=method, headers=headers)
++        try:
++            with urllib.request.urlopen(req, timeout=20) as res:
++                return res.status, res.read().decode("utf-8")
++        except urllib.error.HTTPError as exc:
++            return exc.code, exc.read().decode("utf-8")
++
++    def test_start_years_endpoint_matches_c_loader(self):
++        status, body = self.req("GET", "/api/world-start-years")
++        self.assertEqual(status, 200)
++        doc = json.loads(body)
++        choices = world_content.start_year_choices()
++        self.assertEqual(doc["years"], choices)
++        self.assertEqual(doc["default"], world_content.default_start_year())
++        self.assertTrue(choices, "C's start_years.json must not be empty")
++        self.assertIn(doc["default"],
++                      [y["year"] for y in doc["years"]])
++
++    def test_start_years_endpoint_falls_back_empty_when_loader_breaks(self):
++        fake = types.ModuleType("src.game.content.world")
++        with mock.patch.dict(sys.modules,
++                             {"src.game.content.world": fake}):
++            status, body = self.req("GET", "/api/world-start-years")
++        self.assertEqual(status, 200)
++        self.assertEqual(json.loads(body), {"default": None, "years": []})
++
++    def test_new_game_whitelist_forwards_world_start_year_only_when_set(self):
++        svc = self.httpd.service
++        orig_new_game = svc.new_game
++        captured = []
++
++        def spy_new_game(profile, request_id):
++            captured.append(dict(profile))
++            return orig_new_game(profile, request_id)
++
++        base = {"first_name": "Rowan", "last_name": "Vale",
++                "gender": "female", "country": "Australia"}
++        chosen = world_content.default_start_year()
++        with mock.patch.object(svc, "new_game", side_effect=spy_new_game):
++            st1, _ = self.req("POST", "/api/games", {
++                **base, "world_start_year": chosen,
++                "request_id": "m13-b-year-1"})
++            self.assertIn(st1, (200, 201))
++            self.assertEqual(captured[-1].get("world_start_year"), chosen)
++
++            st2, _ = self.req("POST", "/api/games", {
++                **base, "request_id": "m13-b-year-2"})
++            self.assertIn(st2, (200, 201))
++            self.assertNotIn("world_start_year", captured[-1])
++
++            st3, _ = self.req("POST", "/api/games", {
++                **base, "world_start_year": None,
++                "request_id": "m13-b-year-3"})
++            self.assertIn(st3, (200, 201))
++            self.assertNotIn("world_start_year", captured[-1])
++
++    def test_new_game_rejects_out_of_range_world_start_year(self):
++        base = {"first_name": "Rowan", "last_name": "Vale",
++                "gender": "female", "country": "Australia"}
++        status, body = self.req("POST", "/api/games", {
++            **base, "world_start_year": 1500,
++            "request_id": "m13-b-year-bad"})
++        self.assertEqual(status, 400)
++        self.assertIn("world_start_year", body)
++
++    def test_static_module_assets_and_game_html_link_served(self):
++        st_js, body_js = self.req("GET",
++                                  "/static/features/world/world.js")
++        self.assertEqual(st_js, 200)
++        self.assertIn("export function mountWorld", body_js)
++        st_css, _ = self.req("GET",
++                             "/static/features/world/world.css")
++        self.assertEqual(st_css, 200)
++        st_game, html = self.req("GET", "/game")
++        self.assertEqual(st_game, 200)
++        self.assertIn("/static/features/world/world.css", html)
++        # The overlay host rule lives in the shared theme (freeze ruling 14
++        # touch points): panel sits under the sticky header like Justice.
++        st_theme, css = self.req("GET", "/static/v2/theme.css")
++        self.assertEqual(st_theme, 200)
++        self.assertIn(".v2wo-overlay", css)
++
++    def test_world_dom_suite_passes(self):
++        dom = os.path.join(ROOT, "tests", "web_v2_world_dom.mjs")
++        result = subprocess.run(["node", dom], capture_output=True,
++                                text=True, timeout=120)
++        self.assertEqual(result.returncode, 0,
++                         result.stdout + result.stderr)
++        self.assertIn("23 checks passed", result.stdout)
++
++    def test_panel_and_header_against_real_world_view(self):
++        """Drive a real game through the service: new_game with a chosen
++        start year, then six completed age_ups (pending decisions drained
++        with free options). The panel must render A's real world_view
++        projection verbatim, and the header subtitle must lead with the
++        same engine-truth year. Sample fixtures prove the wiring; this
++        proves the contract against the real projection."""
++        svc = self.httpd.service
++        start_year = world_content.default_start_year()
++        st = svc.new_game({
++            "first_name": "Rowan", "last_name": "Vale",
++            "gender": "female", "country": "Australia",
++            "world_start_year": start_year}, "m13-b-real-1")
++        gid = st["game_id"]
++
++        completed = 0
++        for i in range(6):
++            st = svc.command(gid, st["revision"],
++                             "m13-b-age-%d" % i, "age_up", {})
++            pending = st.get("pending_decision")
++            n = 0
++            while pending:
++                free = [o for o in pending["options"] if o.get("enabled")]
++                self.assertTrue(free,
++                                "pending %r has no free option" %
++                                pending.get("id"))
++                st = svc.command(
++                    gid, st["revision"],
++                    "m13-b-drain-%d-%d" % (i, n), "resolve_decision",
++                    {"decision_id": pending["id"],
++                     "option_id": free[-1]["id"]})
++                pending = st.get("pending_decision")
++                n += 1
++                self.assertLess(n, 25, "decision chain did not drain")
++            completed += 1
++
++        world = st.get("world")
++        self.assertIsInstance(world, dict,
++                              "A must project state.world after migration")
++        self.assertIsInstance(world.get("year"), int)
++        self.assertEqual(world["year"], start_year + completed,
++                         "the clock moves exactly +1 per completed age_up")
++        self.assertIn(world.get("state"),
++                      ("boom", "steady", "downturn", "recovery"))
++        for row in world.get("history", []):
++            self.assertIn("year", row)
++            self.assertIn("title", row)
++
++        # Render the REAL projection in the actual panel module (node).
++        script = os.path.join(self.save_dir, "m13_real_render.mjs")
++        with open(script, "w", encoding="utf-8") as f:
++            f.write("""import { mountWorld } from %s;
++import { headerSubtitle } from %s;
++import { readFileSync } from "node:fs";
++const world = JSON.parse(readFileSync(process.argv[2], "utf8"));
++class El {
++  constructor(tag) {
++    this.tagName = tag.toUpperCase(); this.children = [];
++    this.attributes = {}; this.dataset = {}; this._text = "";
++    this._classes = new Set(); this.style = {};
++  }
++  get className() { return [...this._classes].join(" "); }
++  set className(v) {
++    this._classes = new Set(String(v).split(/\\s+/).filter(Boolean)); }
++  get textContent() {
++    const p = [];
++    if (this._text) p.push(this._text);
++    for (const c of this.children) p.push(c.textContent);
++    return p.join("");
++  }
++  set textContent(v) { this.children = []; this._text = String(v); }
++  appendChild(n) { n.parent = this; this.children.push(n); return n; }
++  setAttribute(k, v) { this.attributes[k] = String(v); }
++  classList = { add: (...cs) => cs.forEach((c) => this._classes.add(c)),
++                remove: (...cs) => cs.forEach((c) => this._classes.delete(c)) };
++  query(pred, out = []) {
++    for (const c of this.children) {
++      if (pred(c)) out.push(c);
++      if (typeof c.query === "function") c.query(pred, out);
++    }
++    return out;
++  }
++}
++globalThis.document = { createElement: (t) => new El(t) };
++const root = new El("div");
++mountWorld(root, { getState: () => ({ world }) });
++const texts = (cls) => root.query((n) =>
++  n.className.split(" ").indexOf(cls) >= 0).map((n) => n.textContent);
++const out = {
++  year: texts("v2wo-year")[0] || null,
++  chip: texts("v2wo-chip")[0] || null,
++  reason: texts("v2wo-reason")[0] || null,
++  rowYears: texts("v2wo-row-year"),
++  rowKinds: texts("v2wo-row-kind"),
++  rowTitles: texts("v2wo-row-title"),
++  rowLines: texts("v2wo-row-line"),
++  rowEffects: texts("v2wo-row-effect"),
++  header: headerSubtitle({ world, sections: { work: {}, education: {} } }),
++  headerNoWorld: headerSubtitle({ sections: { work: {}, education: {} } }),
++  fullText: root.textContent,
++};
++console.log(JSON.stringify(out));
++""" % (json.dumps(os.path.join(
++                ROOT, "web/static/features/world/world.js")),
++                json.dumps(os.path.join(ROOT, "web/static/v2/shell.js"))))
++        world_path = os.path.join(self.save_dir, "m13_world.json")
++        with open(world_path, "w", encoding="utf-8") as f:
++            json.dump(world, f)
++        result = subprocess.run(["node", script, world_path],
++                                capture_output=True, text=True, timeout=120)
++        self.assertEqual(result.returncode, 0,
++                         result.stdout + result.stderr)
++        out = json.loads(result.stdout.strip().splitlines()[-1])
++
++        self.assertEqual(out["year"], str(world["year"]),
++                         "panel year renders the real projection")
++        self.assertEqual(out["chip"], world["label"])
++        self.assertEqual(out["reason"], world["reason_line"])
++        hist = world.get("history", [])
++        self.assertEqual(len(out["rowYears"]), len(hist))
++        for i, row in enumerate(hist):
++            self.assertEqual(out["rowYears"][i], str(row["year"]))
++            self.assertEqual(out["rowTitles"][i], row.get("title") or "")
++            if row.get("line"):
++                self.assertEqual(out["rowLines"][i], row["line"])
++        # Verbatim contract (freeze Amendment 1): the view sends kind as
++        # the display word 'Economy' and effects as finished sentences;
++        # the panel renders both verbatim, row by row, in order.
++        self.assertEqual(out["rowKinds"],
++                         [str(row.get("kind")) for row in hist])
++        expected_fx = []
++        for row in hist:
++            fx = row.get("effects")
++            if isinstance(fx, list):
++                expected_fx.extend(str(e) for e in fx)
++        self.assertEqual(out["rowEffects"], expected_fx)
++        # 100 (neutral) percentages are skipped, never shown as sentences.
++        self.assertFalse(any("100%" in e for e in out["rowEffects"]))
++        self.assertTrue(out["header"].startswith(str(world["year"]) + " ·"),
++                        "header subtitle leads with the engine-truth year")
++        self.assertFalse(out["headerNoWorld"].startswith(str(world["year"])),
++                         "no projection: no year prefix (pre-M13 parity)")
++        self.assertNotIn("[object Object]", out["fullText"])
++        self.assertNotIn("None", out["fullText"])
++
++    def test_continue_as_keeps_world_year(self):
++        """Freeze ruling 10: succession keeps the world clock. A real
++        game: adult player with one adult child, forced death through the
++        production age_up (death_check mocked), then continue_as — the
++        projected world year must be identical and the header subtitle
++        leads with it."""
++        from unittest import mock
++        from src.game.features.family_graph.graph import add_parentage
++        from src.lifesim_lib.lifesim_lib import Gender
++        from src.people.classes.child import Child
++        from src.people.classes.person import Person
++        from tests.test_game_m12_royalty import make_person
++
++        svc = self.httpd.service
++        start_year = world_content.default_start_year()
++        st = svc.new_game({
++            "first_name": "Rowan", "last_name": "Vale",
++            "gender": "female", "country": "Australia",
++            "world_start_year": start_year}, "m13-b-cont-1")
++        gid = st["game_id"]
++
++        env = svc._load(gid)
++        player = env["player"]
++        player.age = 45
++        child = make_person(Child, "Kid", player.lastname, 20,
++                            Gender.Female, mother=player)
++        player.relations.append(child)
++        player.children.append(child)
++        add_parentage(env["graph"], child, player, "biological", "birth",
++                      turn=0, birth_order=0)
++        svc._save(env)
++
++        revision = svc.get_state(gid)["revision"]
++        orig_check = Person.death_check
++        with mock.patch.object(
++                Person, "death_check", autospec=True,
++                side_effect=lambda self: True
++                if self.person_id == player.person_id
++                else orig_check(self)):
++            st = svc.command(gid, revision, "m13-b-cont-age", "age_up", {})
++        pending = st.get("pending_decision")
++        n = 0
++        while pending:
++            free = [o for o in pending["options"] if o.get("enabled")]
++            self.assertTrue(free)
++            st = svc.command(gid, st["revision"], "m13-b-cont-d%d" % n,
++                             "resolve_decision",
++                             {"decision_id": pending["id"],
++                              "option_id": free[-1]["id"]})
++            pending = st.get("pending_decision")
++            n += 1
++            self.assertLess(n, 25)
++
++        self.assertEqual(st.get("status"), "dead")
++        year_before = st["world"]["year"]
++        cont = svc.command(gid, st["revision"], "m13-b-cont-go",
++                           "continue_as", {"target_id": child.person_id})
++        self.assertEqual(cont["player_id"], child.person_id)
++        self.assertIsInstance(cont.get("world"), dict)
++        self.assertEqual(cont["world"]["year"], year_before,
++                         "succession keeps the world year (ruling 10)")
++        self.assertEqual(cont["world"]["year"],
++                         start_year + 1,
++                         "exactly one completed age_up moved the clock")
++
++
++if __name__ == "__main__":
++    unittest.main()

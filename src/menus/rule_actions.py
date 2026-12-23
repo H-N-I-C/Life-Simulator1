@@ -1142,7 +1142,8 @@ def apply_action(context, action_id, payload, rng):
         _check(not p.has_job, "not_allowed", "you already have a job")
         _check(not p.is_in_school(), "not_allowed",
                "you cannot work while enrolled in school")
-        salary = sample_job_offer(p, rng)
+        env = getattr(context, "_env", None)
+        salary = _offer_price(env, sample_job_offer(p, rng), "salary")
         interview = sample_job_interview(p, salary, rng)
         return _result(pending_decision={
             "kind": "job_offer",
@@ -1152,6 +1153,8 @@ def apply_action(context, action_id, payload, rng):
             "options": [{"id": "apply", "label": "Apply"},
                         {"id": "walk_away", "label": "Walk away"}],
             "sampled": {"salary": salary, **interview},
+            "condition_note": _condition_note(
+                getattr(context, "_env", None), "salary"),
         })
     _check(isinstance(payload, dict), "invalid_input",
            "payload must be an object")
@@ -2878,6 +2881,22 @@ def _apply_structural(context, player, pending, structural, events, money,
         player.partner = stored
         if stored not in player.relations:
             player.relations.append(stored)
+    if structural.get("end_job"):
+        # M13 (Amendment 2): a player-chosen layoff ends the job through
+        # the EXISTING job-ending code — A's careers dismiss for named
+        # assignments, Player.lose_job for the legacy job — never a
+        # second implementation, never automatic.
+        end_job = structural.get("end_job") or {}
+        env = getattr(context, "_env", None)
+        _check(isinstance(env, dict), "not_available",
+               "employment records are not reachable here")
+        reason = str(end_job.get("reason") or "layoff")
+        from src.game.features.careers import core as _careers_core
+        _careers_core.dismiss(env, player, reason=reason)
+        # The chosen option's own story reports the loss; a second line
+        # here would replace that story in the outcome pop-up.
+        if getattr(player, "has_job", False):
+            player.lose_job()
     return structural
 
 
@@ -4383,7 +4402,6 @@ def _car_insured(state, asset_id):
 
 def _rent_gate(env, person, home):
     """Single source for advertised specs AND dispatch. Pure read."""
-    from src.game.content import assets as assets_content
     if getattr(person, "age", 0) < home.get("min_age", 18):
         return False, "you must be %d or older to rent this place" \
             % home.get("min_age", 18)
@@ -4391,8 +4409,7 @@ def _rent_gate(env, person, home):
         return False, "this home is not for rent"
     if _tenanted_home(_assets_state(env)) is not None:
         return False, "you are already renting a home"
-    deposit = assets_content.home_deposit(home, _country(env))
-    rent = assets_content.home_rent(home, _country(env))
+    deposit, rent = _rent_quote(env, person, home)
     if person.money < deposit + rent:
         return False, "cannot afford the deposit and the first year's rent"
     return True, None
@@ -4407,9 +4424,12 @@ def _buy_home_gate(env, person, home):
         return False, "this home is not for sale"
     if _owned_home(_assets_state(env), person) is not None:
         return False, "you already own a home"
-    price = assets_content.home_price(home, _country(env))
-    # Cash buyers skip the income rule entirely (Amendment 1)
-    if person.money >= price:
+    price = _offer_price(env, assets_content.home_price(
+        home, _country(env)), "home")
+    # Cash buyers skip the income rule entirely (Amendment 1). Cash
+    # means the FULL price + purchase fees — the same figure the spec
+    # advertises and the cash dispatch charges (spec/dispatch parity).
+    if person.money >= price + _purchase_fees(price):
         return True, None
     product = assets_content.loan_product("home_mortgage")
     deposit = price * product["deposit_fraction"]
@@ -4443,6 +4463,8 @@ MORTGAGE_INCOME_COVER = 2.5
 def _take_loan_gate(env, person, product):
     if product["kind"] == "mortgage":
         return False, "mortgages are arranged when you buy a home"
+    if getattr(person, "age", 0) < 18:
+        return False, "you must be 18 or older to take out a loan"
     # A's loan records do not carry product ids, so the one-active-
     # product-per-life rule rides C's own bookkeeping
     book = _asset_book(env)["loan_products"]
@@ -4487,10 +4509,9 @@ def cmd_rent_home(context, p, payload, rng):
     ok, reason = _rent_gate(env, p, home)
     _check(ok, "not_allowed", reason)
     engine = _require_assets_engine()
-    rent = assets_content.home_rent(home, _country(env))
+    deposit, rent = _rent_quote(env, p, home)
     _engine_call(engine.rent_home, env, p, home_id=hid, label=home["label"],
                  tier=_a_tier(env), rent_per_year=rent)
-    deposit = assets_content.home_deposit(home, _country(env))
     money = []
     if deposit:
         money.append(_money("finance", "fin:rent:deposit:%s" % hid,
@@ -4522,7 +4543,18 @@ def cmd_buy_home(context, p, payload, rng):
     _check(ok, "not_allowed", reason)
     engine = _require_assets_engine()
     product = assets_content.loan_product("home_mortgage")
-    price = assets_content.home_price(home, _country(env))
+    price = _offer_price(env, assets_content.home_price(
+        home, _country(env)), "home")
+    fees = _purchase_fees(price)
+    if p.money >= price + fees:
+        # cash buyers pay price + fees, exactly as the spec advertised
+        # (Amendment 1 gate parity — the mortgage branch is only for
+        # buyers who need the loan)
+        _engine_call(engine.acquire_home, env, p, home_id=hid,
+                     label=home["label"], tier=_a_tier(env), price=price,
+                     funding="cash")
+        return _result(events=[_event("assets", _asset_line(
+            p, "bought_home", label=home["label"]), p)])
     deposit = int(round(price * product["deposit_fraction"]))
     principal = price - deposit
     rate = product["rate_bp_by_band"][
@@ -4763,26 +4795,27 @@ def asset_specs(context):
     for home in assets_content.homes():
         if "rent" in home["tenure"]:
             ok, reason = _rent_gate(env, p, home)
-            deposit = assets_content.home_deposit(home, country)
-            rent = assets_content.home_rent(home, country)
+            deposit, rent = _rent_quote(env, p, home)
             costs = [{"label": "Deposit", "amount": deposit}]
             if home.get("deposit_months", 0) != 1 or deposit != rent:
                 costs.append({"label": "Rent per year", "amount": rent})
             specs.append({**base, "id": "rent_home",
                           "label": "Rent %s" % home["label"],
                           "home_id": home["home_id"], "enabled": ok,
-                          "reason": reason, "known_costs": costs})
+                          "reason": reason, "known_costs": costs,
+                          "condition_note": _condition_note(env, "rent")})
         if "buy" in home["tenure"]:
             ok, reason = _buy_home_gate(env, p, home)
             product = assets_content.loan_product("home_mortgage")
-            price = assets_content.home_price(home, country)
+            price = _offer_price(env, assets_content.home_price(
+                home, country), "home")
             deposit = int(round(price * product["deposit_fraction"]))
             # D finding: the preview must match the charge — A's
             # purchase leg covers deposit + fees, so the advertised
             # figure is deposit + purchase_fee(price)
             fees = _purchase_fees(price)
             costs = []
-            if person_cash >= price:
+            if person_cash >= price + fees:
                 costs.append({"label": "Price + fees", "amount": price
                               + fees})
             else:
@@ -4791,7 +4824,8 @@ def asset_specs(context):
             specs.append({**base, "id": "buy_home",
                           "label": "Buy %s" % home["label"],
                           "home_id": home["home_id"], "enabled": ok,
-                          "reason": reason, "known_costs": costs})
+                          "reason": reason, "known_costs": costs,
+                          "condition_note": _condition_note(env, "home")})
     for car in assets_content.cars():
         for condition in ("used", "new"):
             price = assets_content.car_price(car, country, condition)
@@ -4826,6 +4860,11 @@ def asset_specs(context):
                                                      "my home"),
                       "enabled": True, "reason": None, "known_costs": []})
     for car in (state.get("cars") or {}).values():
+        # only cars this player currently owns are sellable/insurable
+        # (quality guide §3: a sold car's record must not be advertised)
+        if car.get("status") != "owned" or car.get("owner_id") not in (
+                None, getattr(p, "person_id", None)):
+            continue
         specs.append({**base, "id": "sell_car",
                       "label": "Sell %s" % car.get("label", "my car"),
                       "target_id": car.get("asset_id"),
@@ -4865,6 +4904,9 @@ def asset_specs(context):
         if loan.get("status") != "active":
             continue
         remaining = loan.get("principal_remaining", 0)
+        # same gate as dispatch (quality guide §3): an unaffordable
+        # repayment is advertised disabled with the dispatch reason
+        ok, reason = _repay_loan_gate(env, p, loan, remaining)
         specs.append({**base, "id": "repay_loan",
                       "label": "Repay %s (%s%d left)" % (
                           (loan.get("kind") or "loan").replace("_", " "),
@@ -4872,8 +4914,8 @@ def asset_specs(context):
                       "target_id": loan.get("loan_id"),
                       "target_label": (loan.get("kind") or "loan"
                                        ).replace("_", " "),
-                      "loan_id": loan.get("loan_id"), "enabled": True,
-                      "reason": None,
+                      "loan_id": loan.get("loan_id"), "enabled": ok,
+                      "reason": reason,
                       "known_costs": [{"label": "Outstanding balance",
                                        "amount": remaining}]})
     for item in (state.get("possessions") or {}).values():
@@ -5427,6 +5469,38 @@ def _places_engine():
     return engine
 
 
+def _offer_price(env, quoted, kind):
+    """M13 (freeze 2/3): scale a NEW quote by the world snapshot through
+    A's offer_price — the only new-quote authority. An env without a
+    world block (pre-migration save, standalone content load) keeps the
+    unadjusted quote; steady state changes nothing."""
+    if not isinstance(env, dict) or not isinstance(env.get("world"), dict):
+        return quoted
+    from src.game.features import world as _world_engine
+    return _world_engine.offer_price(env, quoted, kind)
+
+
+def _condition_note(env, kind):
+    """M13 (freeze 4): the verbatim reason line for a quoted price, or
+    None in steady / without a world block."""
+    if not isinstance(env, dict) or not isinstance(env.get("world"), dict):
+        return None
+    from src.game.features import world as _world_engine
+    return _world_engine.price_note(env, kind)
+
+
+def _rent_quote(env, person, home):
+    """M13: the advertised rent/deposit pair for a listing — base tier
+    quote adjusted by the world snapshot, deposit derived from the
+    ALREADY-ADJUSTED rent (freeze 3). Single source for gates, dispatch
+    and specs so all three show the same number."""
+    from src.game.content import assets as assets_content
+    base = assets_content.home_rent(home, _country(env))
+    rent = _offer_price(env, base, "rent")
+    deposit = rent * home.get("deposit_months", 1) // 12
+    return deposit, rent
+
+
 def _require_places_engine():
     engine = _places_engine()
     _check(engine is not None, "not_allowed",
@@ -5944,6 +6018,10 @@ def place_specs(context):
         age = getattr(p, "age", 0)
         if age < pkg.get("min_age", 0):
             ok, reason = False, "you are too young for that trip"
+        elif _residence_city(env) is None:
+            # same residence check as cmd_book_holiday (Codex BUG 1:
+            # advertised != dispatched for a homeless player)
+            ok, reason = False, "settle somewhere first"
         elif p.money < cost:
             ok, reason = False, "cannot afford it"
         else:
@@ -6100,7 +6178,7 @@ def m7_events_phase(context, rng):
                   "m7_lic_", "m8_", "m9_pol_", "m9_court_", "m9_pri_",
                   "m9_juv_", "m9_rehab_", "m10_biz_", "m10_mkt_",
                   "m10_ten_", "m10_rent_", "m11_aud_", "m11_sca_",
-                  "m11_spon_", "m11_mus_"),
+                  "m11_spon_", "m11_mus_", "m13_world_"),
         actor_id=player.person_id)
     if ev is None:
         return _result(continuation=done)
@@ -7187,9 +7265,9 @@ def cmd_rent_out_home(context, p, payload, rng):
     engine = _require_business_engine()
     catalogue = assets_content.home(home.get("catalogue_id") or "")
     bills = (catalogue or {}).get("bills_estimate_per_year", 1000)
-    rent = max(1, _local_quote(
+    rent = max(1, _offer_price(env, _local_quote(
         env, p, int(round(bills * content.rent_constants()[
-            "rent_multiplier_of_upkeep"]))))
+            "rent_multiplier_of_upkeep"]))), "rent"))
     _engine_call(engine.advertise_rental, env, p, home_id=asset_id,
                  rent_per_year=rent)
     draw_rng = rng if rng is not None else __import__("random")
@@ -8539,6 +8617,11 @@ def business_specs(context):
                       "reason": None, "known_costs": []})
     for asset_id, home in ((env.get("assets") or {})
                            .get("homes") or {}).items():
+        # a sold home keeps its old lease record; only a home still
+        # owned has a tenancy to end (the engine's own rule)
+        if home.get("status") != "owned" or home.get("owner_id") \
+                != getattr(p, "person_id", None):
+            continue
         _status = (home.get("rental") or {}).get("status")
         if _status == "let":
             _label = "End the tenancy (%s)" \
